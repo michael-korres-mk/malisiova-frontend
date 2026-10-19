@@ -7,6 +7,12 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "build:mobile": "tsc -b && vite build --mode mobile && cap sync",
+    "mobile:dev": "tsc -b && vite build --mode mobile-dev && cross-env CAP_ENV=dev cap sync",
+    "android:reverse": "adb reverse tcp:8080 tcp:8080 && adb reverse tcp:8180 tcp:8180",
+    "android:dev": "npm run mobile:dev && npm run android:reverse && cross-env CAP_ENV=dev cap run android",
+    "android:open": "cap open android",
+    "ios:open": "cap open ios",
     "typecheck": "tsc -b",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
@@ -16,6 +22,12 @@
     "test:e2e:ui": "playwright test --project=setup --project=ui"
   },
   "dependencies": {
+    "@aparajita/capacitor-secure-storage": "8.0.1",
+    "@capacitor/android": "8.5.2",
+    "@capacitor/app": "8.1.1",
+    "@capacitor/core": "8.5.2",
+    "@capacitor/ios": "8.5.2",
+    "@capacitor/push-notifications": "8.1.2",
     "@emotion/react": "11.14.0",
     "@emotion/styled": "11.14.1",
     "@mui/icons-material": "7.3.11",
@@ -38,6 +50,7 @@
     "react-i18next": "17.0.15"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.5.2",
     "@eslint/js": "9.39.5",
     "@playwright/test": "1.63.0",
     "@tanstack/router-plugin": "1.168.42",
@@ -49,6 +62,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "4.7.0",
+    "cross-env": "10.1.0",
     "eslint": "9.39.5",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-react-refresh": "0.5.7",

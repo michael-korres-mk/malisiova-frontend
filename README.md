@@ -130,3 +130,34 @@ need the backend stack.
 
 `docker/nginx.production.dockerfile` builds the app and serves `dist/` with nginx (unknown paths fall back to
 `index.html`, as the routes are client-side).
+
+## Mobile apps (Android, iOS)
+
+The same app is packaged with [Capacitor](https://capacitorjs.com) (`android/`, `ios/`, `capacitor.config.ts`). Inside
+the apps it is served from `https://app.malisiova.local` (Android) or `capacitor://app.malisiova.local` (iOS).
+
+- **Sign-in**: the Keycloak client `malisiova-mobile`. The login page opens inside the app (Capacitor's
+  `allowNavigation`), so it looks like the app's own screen. The app asks for an offline session and keeps the tokens
+  in the phone's secure storage (Keychain / Keystore, `src/lib/secureStore.ts`): users sign in once, and later
+  launches resume silently until they sign out or an administrator ends the session (`src/lib/keycloak.ts`).
+- **Push notifications** (`src/lib/push.ts`): after sign-in the device registers its Firebase token
+  (`POST /firebase-tokens`) and removes it on sign-out. Off until Firebase is configured: add
+  `android/app/google-services.json` and the APNs key in Firebase, then build with `VITE_PUSH_ENABLED=1`.
+- **Android back button** walks back through the app's pages and leaves the app on the first one
+  (`src/lib/nativeShell.ts`).
+
+Local development on the Android emulator (needs Android Studio with an emulator, and the backend stack running):
+
+```bash
+npm run android:dev
+```
+
+This builds with `.env.mobile-dev` (API and Keycloak on this machine), syncs the native project with `CAP_ENV=dev`
+(plain http allowed on the emulator only), maps the emulator's `localhost:8080` and `:8180` to this machine with
+`adb reverse` (so tokens keep the issuer the backend expects) and starts the app. `npm run android:open` opens the
+project in Android Studio.
+
+Store builds: copy `.env.mobile.example` to `.env.mobile`, set the production API and Keycloak addresses, then run
+`npm run build:mobile` and build and sign in Android Studio / Xcode (iOS needs a Mac: `npm run ios:open`). The
+production API must allow the apps' origins (`CORS_ALLOWED_ORIGINS`), and the production realm needs the
+`malisiova-mobile` client (as in the backend's `docker/keycloak/malisiova-realm.json`).

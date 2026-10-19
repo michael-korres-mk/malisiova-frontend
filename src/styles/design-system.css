@@ -82,6 +82,9 @@ button { font: inherit; }
 
 /* ----- Header (navigation bar) ------------------------------------------- */
 .mv-header { background: var(--mv-brand); color: var(--mv-on-brand); border-bottom: 4px solid var(--mv-brand-900); }
+/* Phones draw the status bar and notch over the app (mobile apps, installed web app): keep content clear of them. */
+.mv-header { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+body { padding-bottom: env(safe-area-inset-bottom); }
 .mv-header__container { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
 .mv-appbar { display: flex; align-items: center; gap: 8px; min-height: 64px; }
 .mv-header-logo { display: inline-flex; align-items: center; margin-right: 16px; border-radius: var(--mv-radius); }

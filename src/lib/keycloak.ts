@@ -1,20 +1,51 @@
-import Keycloak from 'keycloak-js'
+import Keycloak, { type KeycloakInitOptions } from 'keycloak-js'
 import { env } from './env'
+import { isNativeApp } from './native'
+import { clearTokens, readTokens, saveTokens } from './secureStore'
 
-// Single Keycloak client for the SPA (public client, Authorization Code + PKCE).
+// One public client per platform (Authorization Code + PKCE): malisiova-web in browsers, malisiova-mobile in the apps.
 const keycloak = new Keycloak({
   url: env.keycloakUrl,
   realm: env.keycloakRealm,
   clientId: env.keycloakClientId,
 })
 
-/** The app has no anonymous pages: sign in (or resume the session) before anything renders. */
-export const initKeycloak = () =>
-  keycloak.init({
-    onLoad: 'login-required',
-    pkceMethod: 'S256',
-    checkLoginIframe: false,
-  })
+const baseOptions: KeycloakInitOptions = {
+  onLoad: 'login-required',
+  pkceMethod: 'S256',
+  checkLoginIframe: false,
+}
+
+/**
+ * The app has no anonymous pages: sign in (or resume the session) before anything renders.
+ *
+ * In the Android/iOS app the Keycloak login page opens inside the app (the WebView), and the tokens are kept in the
+ * phone's secure storage with a long-lived offline refresh token: users sign in once, and later launches resume
+ * silently until they sign out (or an administrator ends the session).
+ */
+export async function initKeycloak(): Promise<boolean> {
+  if (!isNativeApp()) {
+    return keycloak.init(baseOptions)
+  }
+  keycloak.onAuthSuccess = persistTokens
+  keycloak.onAuthRefreshSuccess = persistTokens
+  keycloak.onAuthRefreshError = () => void clearTokens()
+  const stored = await readTokens()
+  return keycloak.init({ ...baseOptions, scope: 'openid offline_access', ...(stored ?? {}) })
+}
+
+function persistTokens() {
+  if (keycloak.token && keycloak.refreshToken) {
+    void saveTokens({ token: keycloak.token, refreshToken: keycloak.refreshToken, idToken: keycloak.idToken })
+  }
+}
+
+/** Work done while still signed in, just before signing out (e.g. stopping push notifications to this phone). */
+const beforeLogout: (() => Promise<void>)[] = []
+
+export function onBeforeLogout(task: () => Promise<void>) {
+  beforeLogout.push(task)
+}
 
 /** A valid access token, refreshed when it expires within 30 seconds. */
 export async function getAccessToken(): Promise<string | undefined> {
@@ -26,9 +57,14 @@ export async function getAccessToken(): Promise<string | undefined> {
   return keycloak.token
 }
 
-export function logout() {
+export async function logout() {
   sessionStorage.removeItem('selectedStudent')
-  return keycloak.logout({ redirectUri: env.appUrl })
+  await Promise.allSettled(beforeLogout.map(task => task()))
+  if (isNativeApp()) {
+    await clearTokens()
+  }
+  // The apps are served from their own origin (https://app.malisiova.local on Android, capacitor://… on iOS).
+  return keycloak.logout({ redirectUri: isNativeApp() ? `${window.location.origin}/` : env.appUrl })
 }
 
 export default keycloak

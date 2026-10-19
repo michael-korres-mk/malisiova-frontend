@@ -9,6 +9,7 @@ import i18n from '@/lib/i18n'
 import '@/styles/design-system.css'
 import { initKeycloak } from '@/lib/keycloak'
 import { loadProfile } from '@/lib/session'
+import { setUpNativeShell } from '@/lib/nativeShell'
 import { queryClient } from '@/lib/queryClient'
 import { theme } from '@/lib/theme'
 import { createAppRouter } from './router'
@@ -33,6 +34,7 @@ initKeycloak()
         </ThemeProvider>
       </StrictMode>,
     )
+    setUpNativeShell()
   })
   .catch(error => {
     console.error(error)
