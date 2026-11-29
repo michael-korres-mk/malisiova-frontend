@@ -1,0 +1,83 @@
+# Frontend CI/CD: checks on every push and pull request; on master also the image (GHCR) and deployment to the VM.
+#
+# Repository secrets: VM_HOST, VM_USER, VM_SSH_KEY (private key of the deploy user), VM_KNOWN_HOSTS
+# (output of `ssh-keyscan <VM_HOST>`). The image is pushed with the workflow's own token.
+# The Playwright end-to-end tests need the backend stack and are run locally.
+name: CI/CD
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.15.0'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npx vite build
+
+  image:
+    needs: checks
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/nginx.production.dockerfile
+          push: true
+          build-args: |
+            VITE_APP_URL=https://ena.malisiova.licnosoft.gr/
+            VITE_API_URL=https://ena.malisiova.licnosoft.gr/api/
+            VITE_KEYCLOAK_URL=https://auth.malisiova.licnosoft.gr
+          tags: |
+            ghcr.io/michael-korres-mk/malisiova-frontend:${{ github.sha }}
+            ghcr.io/michael-korres-mk/malisiova-frontend:latest
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+  deploy:
+    needs: image
+    runs-on: ubuntu-24.04
+    environment: production
+    steps:
+      - name: SSH key
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.VM_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          echo "${{ secrets.VM_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+      - name: Update the web app
+        run: |
+          ssh -i ~/.ssh/deploy_key "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" "
+            set -e
+            cd /opt/malisiova
+            export FRONTEND_TAG=${{ github.sha }}
+            docker compose -f compose.prod.yaml pull frontend
+            docker compose -f compose.prod.yaml up -d frontend
+            docker image prune -f
+          "
