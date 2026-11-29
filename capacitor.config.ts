@@ -11,16 +11,22 @@ import type { CapacitorConfig } from '@capacitor/cli'
 const dev = process.env.CAP_ENV === 'dev'
 const envFile = dev ? '.env.mobile-dev' : '.env.mobile'
 
-function keycloakHost(): string | undefined {
+/**
+ * Hosts whose pages stay inside the app: Keycloak (the login pages) and the API (its mobile-callback.html return page,
+ * which continues from Keycloak to the app).
+ */
+function inAppHosts(): string[] {
   if (!existsSync(envFile)) {
     console.warn(`capacitor.config.ts: ${envFile} not found (see .env.mobile.example); the login page will open in the browser.`)
-    return undefined
+    return []
   }
-  const line = readFileSync(envFile, 'utf8').split(/\r?\n/).find(entry => entry.startsWith('VITE_KEYCLOAK_URL='))
-  return line ? new URL(line.slice('VITE_KEYCLOAK_URL='.length).trim()).hostname : undefined
+  const lines = readFileSync(envFile, 'utf8').split(/\r?\n/)
+  const hostOf = (key: string) => {
+    const line = lines.find(entry => entry.startsWith(`${key}=`))
+    return line ? new URL(line.slice(key.length + 1).trim()).hostname : undefined
+  }
+  return [...new Set([hostOf('VITE_KEYCLOAK_URL'), hostOf('VITE_API_URL')].filter((host): host is string => !!host))]
 }
-
-const host = keycloakHost()
 
 const config: CapacitorConfig = {
   appId: 'gr.licnosoft.malisiova',
@@ -31,7 +37,7 @@ const config: CapacitorConfig = {
     // Keycloak (malisiova-mobile) and the API's CORS settings allow exactly these.
     hostname: 'app.malisiova.local',
     androidScheme: 'https',
-    allowNavigation: host ? [host] : [],
+    allowNavigation: inAppHosts(),
     // The local stack has no TLS: allow plain http on the emulator only.
     cleartext: dev,
   },

@@ -11,6 +11,7 @@ vi.mock('./secureStore', () => ({
 }))
 
 const stored = { token: 'stored-access', refreshToken: 'stored-refresh', idToken: 'stored-id' }
+const appReturnUrl = `http://api.test/api/mobile-callback.html?app=${encodeURIComponent(window.location.origin)}`
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -22,7 +23,7 @@ describe('in a browser', () => {
   it('signs in with the standard flow and keeps nothing on the device', async () => {
     await initKeycloak()
 
-    expect(keycloak.init).toHaveBeenCalledWith({ onLoad: 'login-required', pkceMethod: 'S256', checkLoginIframe: false })
+    expect(keycloak.init).toHaveBeenCalledWith({ adapter: 'default', onLoad: 'login-required', pkceMethod: 'S256', checkLoginIframe: false })
     expect(readTokens).not.toHaveBeenCalled()
   })
 
@@ -42,7 +43,10 @@ describe('in the mobile app', () => {
   it('asks for a long-lived (offline) session on first sign-in', async () => {
     await initKeycloak()
 
-    expect(keycloak.init).toHaveBeenCalledWith(expect.objectContaining({ onLoad: 'login-required', scope: 'openid offline_access' }))
+    // The redirect flow inside the WebView, not keycloak-js's Cordova adapter (Capacitor defines window.cordova).
+    expect(keycloak.init).toHaveBeenCalledWith(expect.objectContaining({ adapter: 'default', onLoad: 'login-required', scope: 'openid offline_access' }))
+    // Keycloak returns through the API host's return page, which continues to the app's own origin.
+    expect(keycloak.init).toHaveBeenCalledWith(expect.objectContaining({ redirectUri: appReturnUrl }))
     expect(vi.mocked(keycloak.init).mock.calls[0][0]).not.toHaveProperty('refreshToken')
   })
 
@@ -88,6 +92,6 @@ describe('in the mobile app', () => {
     await logout()
 
     expect(order).toEqual(['unregister push', 'clear tokens', 'logout'])
-    expect(keycloak.logout).toHaveBeenCalledWith({ redirectUri: `${window.location.origin}/` })
+    expect(keycloak.logout).toHaveBeenCalledWith({ redirectUri: appReturnUrl })
   })
 })

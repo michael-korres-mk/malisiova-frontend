@@ -137,7 +137,10 @@ The same app is packaged with [Capacitor](https://capacitorjs.com) (`android/`, 
 the apps it is served from `https://app.malisiova.local` (Android) or `capacitor://app.malisiova.local` (iOS).
 
 - **Sign-in**: the Keycloak client `malisiova-mobile`. The login page opens inside the app (Capacitor's
-  `allowNavigation`), so it looks like the app's own screen. The app asks for an offline session and keeps the tokens
+  `allowNavigation`), so it looks like the app's own screen. Keycloak returns through the API's
+  `mobile-callback.html`, which continues to the app (Android's WebView cannot follow Keycloak's redirect into the
+  app's own origin). keycloak-js is told to use its plain redirect adapter: it would pick its Cordova adapter in the
+  apps, because Capacitor defines `window.cordova`. The app asks for an offline session and keeps the tokens
   in the phone's secure storage (Keychain / Keystore, `src/lib/secureStore.ts`): users sign in once, and later
   launches resume silently until they sign out or an administrator ends the session (`src/lib/keycloak.ts`).
 - **Push notifications** (`src/lib/push.ts`): after sign-in the device registers its Firebase token
@@ -152,6 +155,10 @@ Local development on the Android emulator (needs Android Studio with an emulator
 npm run android:dev
 ```
 
+If `cap run` reports that `gradlew` is not recognized, build and install with Gradle directly
+(`android\gradlew.bat assembleDebug`, then `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`) or run
+from Android Studio.
+
 This builds with `.env.mobile-dev` (API and Keycloak on this machine), syncs the native project with `CAP_ENV=dev`
 (plain http allowed on the emulator only), maps the emulator's `localhost:8080` and `:8180` to this machine with
 `adb reverse` (so tokens keep the issuer the backend expects) and starts the app. `npm run android:open` opens the
@@ -159,5 +166,6 @@ project in Android Studio.
 
 Store builds: copy `.env.mobile.example` to `.env.mobile`, set the production API and Keycloak addresses, then run
 `npm run build:mobile` and build and sign in Android Studio / Xcode (iOS needs a Mac: `npm run ios:open`). The
-production API must allow the apps' origins (`CORS_ALLOWED_ORIGINS`), and the production realm needs the
+production API must allow the apps' origins (`CORS_ALLOWED_ORIGINS`), the production `malisiova-mobile` client must
+allow `https://<API host>/api/mobile-callback.html*` as redirect and post-logout URI, and the production realm needs the
 `malisiova-mobile` client (as in the backend's `docker/keycloak/malisiova-realm.json`).

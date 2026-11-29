@@ -43,8 +43,14 @@ below is already implemented and tested; what remains is mostly procedural (serv
   **`capacitor://app.malisiova.local`** (iOS).
 - **Sign-in (in-app, seamless):**
   - Keycloak client **`malisiova-mobile`** (public, Authorization Code + PKCE S256, audience mapper
-    `malisiova-api`, redirect URIs `https://app.malisiova.local/*` and `capacitor://app.malisiova.local/*`, the same
-    two as web origins and post-logout URIs). Defined in `malisiova-backend/docker/keycloak/malisiova-realm.json`.
+    `malisiova-api`; redirect and post-logout URI: the API's return page `http://localhost:8080/api/mobile-callback.html*`
+    in development, `https://<API host>/api/mobile-callback.html*` in production; web origins
+    `https://app.malisiova.local` and `capacitor://app.malisiova.local`).
+  - Keycloak returns to `mobile-callback.html` (served by the backend, public), which continues to the app with a
+    script navigation: Android's WebView does not let Capacitor serve a page reached through an HTTP redirect.
+  - keycloak-js is forced to its `default` adapter (Capacitor defines `window.cordova`, which would select the
+    Cordova adapter and redirect to `http://localhost`).
+  - Users need Keycloak's default roles, which include `offline_access` (users created in Keycloak get them). Defined in `malisiova-backend/docker/keycloak/malisiova-realm.json`.
   - The Keycloak login page opens **inside the app's WebView** (Capacitor `server.allowNavigation` = the Keycloak
     host), so it looks like the app's own screen. No system browser, no password handling in the app.
   - The app requests scope `openid offline_access`; tokens (access, refresh, id) are kept in **Keychain/Keystore**
@@ -101,7 +107,8 @@ npm run build:mobile     # store build with .env.mobile, then cap sync
       `KEYCLOAK_ISSUER_URI`, `KEYCLOAK_AUDIENCE`, `CORS_ALLOWED_ORIGINS`, `APP_API_URL`, `APP_FRONT_URL`,
       `LIQUIBASE_CONTEXTS=default` (never `dev`), mail settings, `SCHEDULING_ENABLED`. Keycloak image with the theme:
       `docker/keycloak/Dockerfile`. Web image: `docker/nginx.production.dockerfile` (frontend).
-- [ ] Production Keycloak realm: clients `malisiova-web` and `malisiova-mobile` (no `malisiova-dev-cli`, no test
+- [ ] Production Keycloak realm: clients `malisiova-web` and `malisiova-mobile` (redirect URI
+      `https://<API host>/api/mobile-callback.html*`; no `malisiova-dev-cli`, no test
       users), SMTP for password reset, brute-force protection (already on), token/session lifetimes.
 - [ ] **Account provisioning**: creating a user in the app does not create a Keycloak account; users are linked by
       username at first login. Decide the flow (admin creates both? invitation e-mail with "set password" via
@@ -109,7 +116,8 @@ npm run build:mobile     # store build with .env.mobile, then cap sync
 - [ ] Database backups and restore procedure; logging/monitoring.
 
 ### Phase B: Android build on a real phone
-- [ ] Install Android Studio (SDK + emulator). Run `npm run android:dev` against the local stack.
+- [x] Android Studio installed; the debug app runs on the emulator against the local stack: in-app sign-in,
+      return to the app, data from the API, and silent resume after restarting the app are verified.
 - [ ] Create `.env.mobile` pointing to the test server; `npm run build:mobile`; install on a real phone.
 - [ ] App icon and splash screen (Malisiova brand, primary colour `#2a7a45`), e.g. with `@capacitor/assets`.
 - [ ] Android: generate an **upload keystore** and back it up safely; enable Play App Signing.

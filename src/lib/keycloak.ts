@@ -11,6 +11,9 @@ const keycloak = new Keycloak({
 })
 
 const baseOptions: KeycloakInitOptions = {
+  // Always the plain redirect flow: keycloak-js would otherwise pick its Cordova adapter in the apps (Capacitor
+  // defines window.cordova), which returns to http://localhost through an in-app browser plugin.
+  adapter: 'default',
   onLoad: 'login-required',
   pkceMethod: 'S256',
   checkLoginIframe: false,
@@ -31,7 +34,17 @@ export async function initKeycloak(): Promise<boolean> {
   keycloak.onAuthRefreshSuccess = persistTokens
   keycloak.onAuthRefreshError = () => void clearTokens()
   const stored = await readTokens()
-  return keycloak.init({ ...baseOptions, scope: 'openid offline_access', ...(stored ?? {}) })
+  return keycloak.init({ ...baseOptions, scope: 'openid offline_access', redirectUri: appReturnUrl(), ...(stored ?? {}) })
+}
+
+/**
+ * Where Keycloak sends the apps back to after sign-in and sign-out: a return page on the API's host
+ * (mobile-callback.html in the backend), which continues to the app's own origin (https://app.malisiova.local on
+ * Android, capacitor://app.malisiova.local on iOS). Android's WebView cannot follow Keycloak's HTTP redirect into the
+ * app's origin directly.
+ */
+function appReturnUrl() {
+  return `${env.apiUrl}mobile-callback.html?app=${encodeURIComponent(window.location.origin)}`
 }
 
 function persistTokens() {
@@ -63,8 +76,7 @@ export async function logout() {
   if (isNativeApp()) {
     await clearTokens()
   }
-  // The apps are served from their own origin (https://app.malisiova.local on Android, capacitor://… on iOS).
-  return keycloak.logout({ redirectUri: isNativeApp() ? `${window.location.origin}/` : env.appUrl })
+  return keycloak.logout({ redirectUri: isNativeApp() ? appReturnUrl() : env.appUrl })
 }
 
 export default keycloak
