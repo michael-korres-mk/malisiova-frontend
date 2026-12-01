@@ -32,11 +32,24 @@ api.interceptors.response.use(
   (error: AxiosError) => {
     activity.set(state => ({ pending: Math.max(0, state.pending - 1), failed: true }))
     if (error.response?.status === 401) {
-      keycloak.login()
+      signInAgainOnce()
     }
     return Promise.reject(error)
   },
 )
+
+const SIGN_IN_AGAIN_KEY = 'malisiova.signInAgainAt'
+
+/**
+ * A refused token is renewed by signing in again, at most once a minute. When the API keeps refusing a fresh token
+ * (e.g. a Keycloak account with no Malisiova user yet), signing in again cannot help and would loop forever.
+ */
+function signInAgainOnce() {
+  const last = Number(sessionStorage.getItem(SIGN_IN_AGAIN_KEY) ?? 0)
+  if (Date.now() - last < 60_000) return
+  sessionStorage.setItem(SIGN_IN_AGAIN_KEY, String(Date.now()))
+  void keycloak.login()
+}
 
 /** RFC 7807 problem details, as the API answers every error (messages already in the requested language). */
 export interface ProblemDetail {

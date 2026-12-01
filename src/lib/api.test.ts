@@ -35,6 +35,7 @@ describe('requests', () => {
 
   beforeEach(() => {
     sent.length = 0
+    sessionStorage.clear()
     const adapter: AxiosAdapter = config => {
       sent.push(config)
       if (config.url === 'fails') return Promise.reject(problem(401, {}))
@@ -71,5 +72,12 @@ describe('requests', () => {
     await expect(api.get('fails')).rejects.toBeInstanceOf(AxiosError)
     expect(keycloak.login).toHaveBeenCalled()
     expect(activity.get().failed).toBe(true)
+  })
+
+  it('do not loop through sign-in when the API keeps refusing a fresh token', async () => {
+    vi.mocked(keycloak.login).mockClear()
+    await expect(api.get('fails')).rejects.toBeInstanceOf(AxiosError)
+    await expect(api.get('fails')).rejects.toBeInstanceOf(AxiosError)
+    expect(keycloak.login).toHaveBeenCalledTimes(1)
   })
 })
