@@ -10,10 +10,8 @@ React 19 + TypeScript single-page app for the Malisiova tutoring center manageme
 | Auth | Keycloak (keycloak-js, Authorization Code + PKCE); the app signs in before it renders |
 | i18n | i18next with the Greek / English files in `src/locales` |
 | Rich text | Tiptap |
-| Tests | Vitest + Testing Library unit tests; Playwright end-to-end (`e2e/`): API and UI tests against the real stack |
+| Tests | Vitest + Testing Library unit tests; Playwright end-to-end UI tests (`e2e/ui`) against the real stack |
 | Lint | ESLint 9 flat config (`eslint.config.js`) |
-
-The previous Vue 3 / Vuetify version is archived in `../malisiova-frontend-vue-backup-2026-10-15.tgz`.
 
 ## Development
 
@@ -119,12 +117,15 @@ npm run lint         # ESLint (typescript-eslint, react-hooks, react-refresh), n
 npm test             # unit tests (Vitest + Testing Library, jsdom)
 npm run test:watch   # unit tests in watch mode
 npm run test:e2e     # all Playwright tests (starts the dev server if needed)
-npm run test:e2e:api # API tests only
-npm run test:e2e:ui  # UI tests only
+npm run test:e2e:ui  # the same UI tests, named explicitly (setup + ui projects)
 ```
 
-Unit tests live next to the code (`*.test.ts(x)`); the API module and Keycloak are mocked. End-to-end tests (`e2e/`)
-need the backend stack.
+Unit tests live next to the code (`*.test.ts(x)`); the API module and Keycloak are mocked. End-to-end tests
+(`e2e/ui`) drive the UI and need the backend stack; API behaviour is tested in the backend (Java integration and unit
+tests). End-to-end tests are tagged with the requirement IDs they verify (`{ tag: '@SCH-RES-001' }`).
+
+Product, engineering and test documentation (requirements, acceptance criteria, UAT, user manuals) lives in the
+separate `malisiova-docs` repository.
 
 ## Deployment
 

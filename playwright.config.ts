@@ -10,6 +10,10 @@ import { defineConfig, devices } from '@playwright/test'
  *
  * Test-user passwords come from the dev Keycloak realm file (E2E_REALM_FILE) or from
  * E2E_PASSWORD_<USERNAME> environment variables. See e2e/support/env.ts.
+ *
+ * Only UI tests live here (e2e/ui). API behaviour is covered by the backend's Java tests (*IntegrationTests, *Test).
+ * Tests are tagged with the requirement IDs they verify, e.g. test('…', { tag: '@SCH-RES-001' }, …);
+ * the requirements live in the malisiova-docs repository.
  */
 export default defineConfig({
   testDir: './e2e',
@@ -27,7 +31,6 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'api', testMatch: /api\/.*\.spec\.ts/ },
     { name: 'setup', testMatch: /ui\/auth\.setup\.ts/ },
     {
       name: 'ui',
