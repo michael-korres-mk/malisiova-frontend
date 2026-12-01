@@ -23,7 +23,7 @@ export function setLanguage(language: Language) {
   return i18n.changeLanguage(language)
 }
 
-// The locale files are shared with the previous (Vue) app: flat keys that may contain dots,
+// The locale files use flat keys that may contain dots,
 // and "{name}" placeholders, so the separators and interpolation markers are set to match.
 i18n.use(initReactI18next).init({
   resources: { el: { translation: el }, en: { translation: en } },
