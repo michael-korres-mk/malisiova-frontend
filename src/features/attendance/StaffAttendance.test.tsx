@@ -4,7 +4,6 @@ import api from '@/lib/api'
 import { isoDate } from '@/lib/format'
 import { session } from '@/lib/session'
 import { successToast } from '@/lib/toast'
-import { forgetAll } from '@/components/entity/listMemory'
 import { renderPage } from '@/test/render'
 import { answerGets } from '@/test/mockApi'
 import StaffAttendance from './StaffAttendance'
@@ -22,8 +21,7 @@ const entries = [
 
 beforeEach(() => {
   vi.resetAllMocks()
-  forgetAll()
-  session.set({ profile: { id: 1, userType: 'STAFF', students: [], authorities: [], school: { id: 9, title: 'Κέντρο' } } })
+  session.setState({ profile: { id: 1, userType: 'STAFF', students: [], authorities: [], school: { id: 9, title: 'Κέντρο' } } })
   answerGets({
     'structures/departments/list': [{ id: 5, title: 'Α1' }],
     'structures/departments/5/lessons': [{ id: 3, title: 'Μαθηματικά' }],

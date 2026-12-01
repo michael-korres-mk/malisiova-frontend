@@ -4,9 +4,9 @@ import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios
 import api from '@/lib/api'
 import { successToast } from '@/lib/toast'
 import { renderPage } from '@/test/render'
-import EntityPage, { type SubmitAction } from './EntityPage'
-import { useEntityEditor, type EntityEditorOptions, type EntityMode } from './useEntityEditor'
-import type { FieldConfig, SectionConfig } from './types'
+import RecordForm, { type SubmitAction } from './RecordForm'
+import { useRecordForm, type FormMode, type RecordFormOptions } from './useRecordForm'
+import type { FieldConfig, GroupConfig } from './types'
 
 vi.mock('@/lib/api', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -22,15 +22,15 @@ const fields: FieldConfig[] = [
 
 function UserPage({ id, mode, options, sections = [{ title: 'Βασικά Στοιχεία', fields }], submitActions, stay }: {
   id?: string
-  mode: EntityMode
-  options?: Partial<EntityEditorOptions>
-  sections?: SectionConfig[]
+  mode: FormMode
+  options?: Partial<RecordFormOptions>
+  sections?: GroupConfig[]
   submitActions?: SubmitAction[]
   stay?: boolean
 }) {
-  const editor = useEntityEditor({ endpoint: 'users', id, initial: { enabled: true }, ...options })
+  const editor = useRecordForm({ endpoint: 'users', id, initial: { enabled: true }, ...options })
   return (
-    <EntityPage title="Χρήστη" listLink={{ to: '/users-list' }} mode={mode} editor={editor} sections={sections}
+    <RecordForm title="Χρήστη" listLink={{ to: '/users-list' }} mode={mode} editor={editor} groups={sections}
       submitActions={submitActions} stay={stay} />
   )
 }
@@ -42,7 +42,7 @@ const problem = (data: unknown) => {
 
 beforeEach(() => vi.resetAllMocks())
 
-describe('EntityPage', () => {
+describe('RecordForm', () => {
   it('loads a record, saves it with PUT and returns to the list', async () => {
     vi.mocked(api.get).mockResolvedValueOnce({ data: { id: 5, firstName: 'Ελένη', email: 'eleni@malisiova.test', enabled: true } })
     vi.mocked(api.put).mockResolvedValueOnce({ data: { id: 5 } })
@@ -61,27 +61,27 @@ describe('EntityPage', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/users-list'))
     expect(api.put).toHaveBeenCalledWith('users', { id: 5, firstName: 'Ελένη Μ.', email: 'eleni@malisiova.test', enabled: true })
-    expect(successToast).toHaveBeenCalledWith('Η Εγγραφή Ολοκληρώθηκε Επιτυχώς')
+    expect(successToast).toHaveBeenCalledWith('Η αποθήκευση ολοκληρώθηκε')
   })
 
   it('does not save an invalid form: shows every error once the user tries', async () => {
-    const { user } = await renderPage(<UserPage mode="insert" />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Εισαγωγή Χρήστη')
+    const { user } = await renderPage(<UserPage mode="new" />)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Προσθήκη Χρήστη')
     await user.type(screen.getByLabelText(/E-mail/), 'not-an-email')
     // Touched fields show their error straight away; untouched ones wait for the save attempt.
     await user.tab()
-    expect(screen.getByText('Παρακαλώ εισάγετε ένα έγκυρο e-mail.')).toBeInTheDocument()
-    expect(screen.queryByText('Πρέπει να συμπληρώσετε το πεδίο.')).not.toBeInTheDocument()
+    expect(screen.getByText('Εισαγάγετε έγκυρη διεύθυνση e-mail.')).toBeInTheDocument()
+    expect(screen.queryByText('Συμπληρώστε το πεδίο.')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Αποθήκευση' }))
-    expect(screen.getByText('Πρέπει να συμπληρώσετε το πεδίο.')).toBeInTheDocument()
+    expect(screen.getByText('Συμπληρώστε το πεδίο.')).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Διορθώστε τα επισημασμένα πεδία.')
     expect(api.post).not.toHaveBeenCalled()
   })
 
   it('creates with POST and shows the API\'s own message when saving fails', async () => {
     vi.mocked(api.post).mockRejectedValueOnce(problem({ detail: 'Invalid', errors: ['Το e-mail χρησιμοποιείται ήδη.'] }))
-    const { user, router } = await renderPage(<UserPage mode="insert" />, { path: '/users-edit' })
+    const { user, router } = await renderPage(<UserPage mode="new" />, { path: '/users-edit' })
     await user.type(screen.getByLabelText(/Όνομα/), 'Νίκος')
     await user.type(screen.getByLabelText(/E-mail/), 'nikos@malisiova.test')
     await user.click(screen.getByRole('button', { name: 'Αποθήκευση' }))
@@ -106,7 +106,7 @@ describe('EntityPage', () => {
       { title: 'Save as draft', variant: 'outlined', transform: body => ({ ...body, complete: false }), successMessage: 'Draft saved' },
       { title: 'Publish to parents', transform: body => ({ ...body, complete: true }), successMessage: 'Grades published' },
     ]
-    const { user } = await renderPage(<UserPage mode="insert" submitActions={actions} />)
+    const { user } = await renderPage(<UserPage mode="new" submitActions={actions} />)
     await user.type(screen.getByLabelText(/Όνομα/), 'Τεστ')
     await user.type(screen.getByLabelText(/E-mail/), 'test@malisiova.test')
     await user.click(screen.getByRole('button', { name: 'Δημοσίευση στους γονείς' }))
@@ -119,14 +119,14 @@ describe('EntityPage', () => {
   it('stays put when asked: custom load and save paths, toolbar actions and the saved record', async () => {
     vi.mocked(api.get).mockResolvedValueOnce({ data: { entries: [{ name: 'Άννα', present: false }, { name: 'Νίκος', present: false }] } })
     vi.mocked(api.put).mockResolvedValueOnce({ data: { entries: [{ name: 'Άννα', present: true }, { name: 'Νίκος', present: true }], saved: true } })
-    const sheet: SectionConfig = {
+    const sheet: GroupConfig = {
       title: 'Λίστα',
       fields: [{
         id: 'entries', type: 'grid', rowLabel: 'name',
         columns: [{ id: 'name', type: 'text', readonly: true }, { id: 'present', type: 'checkbox', optionLabel: 'Παρών' }],
       }],
-      summary: entity => `Παρόντες: ${(entity.entries ?? []).filter((row: { present: boolean }) => row.present).length}`,
-      actions: [{ title: 'Mark all present', onClick: entity => ({ ...entity, entries: entity.entries.map((row: object) => ({ ...row, present: true })) }) }],
+      summary: record => `Παρόντες: ${(record.entries ?? []).filter((row: { present: boolean }) => row.present).length}`,
+      actions: [{ title: 'Mark all present', onClick: record => ({ ...record, entries: record.entries.map((row: object) => ({ ...row, present: true })) }) }],
     }
     const { user, router } = await renderPage(
       <UserPage mode="edit" stay sections={[sheet]}

@@ -1,4 +1,4 @@
-import type { Entity } from '@/components/entity/types'
+import type { RecordData } from '@/components/records/types'
 
 export interface Evaluation {
   id: number
@@ -15,7 +15,7 @@ export interface Evaluation {
 export const EVALUATION_MAX_LENGTH = 4000
 
 /** Form state → request body: only what staff write (author, date and class are the API's). */
-export const evaluationPayload = (form: Entity): Entity => ({
+export const evaluationPayload = (form: RecordData): RecordData => ({
   id: form.id,
   studentId: form.studentId,
   periodLabel: form.periodLabel?.trim(),

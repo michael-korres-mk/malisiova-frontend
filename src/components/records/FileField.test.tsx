@@ -4,8 +4,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import api from '@/lib/api'
 import { errorToast } from '@/lib/toast'
-import FormField from './FormField'
-import type { Entity, FieldConfig } from './types'
+import FieldInput from './FieldInput'
+import type { FieldConfig, RecordData } from './types'
 
 vi.mock('@/lib/api', async importOriginal => ({ ...(await importOriginal<object>()), default: { get: vi.fn(), post: vi.fn() } }))
 vi.mock('@/lib/toast', () => ({ successToast: vi.fn(), errorToast: vi.fn(), toastApiError: vi.fn() }))
@@ -14,11 +14,11 @@ const pdf = (name = 'diagonisma.pdf', content = '%PDF-1.4 test') => new File([co
 const single: FieldConfig = { id: 'document', type: 'file', label: 'PDF διαγωνίσματος', testId: 'test-pdf-input' }
 const multiple: FieldConfig = { id: 'files', type: 'file', multiple: true, maxBytes: 30 * 1024 * 1024, testId: 'material-pdf-input' }
 
-function Harness({ field, initial = {}, onChange = () => undefined }: { field: FieldConfig; initial?: Entity; onChange?: (value: unknown) => void }) {
-  const [entity, setEntity] = useState<Entity>(initial)
+function Harness({ field, initial = {}, onChange = () => undefined }: { field: FieldConfig; initial?: RecordData; onChange?: (value: unknown) => void }) {
+  const [record, setRecord] = useState<RecordData>(initial)
   return (
-    <FormField field={field} entity={entity} onChange={(id, value) => {
-      setEntity(current => ({ ...current, [id]: value }))
+    <FieldInput field={field} value={record[field.id]} record={record} onChange={value => {
+      setRecord(current => ({ ...current, [field.id]: value }))
       onChange(value)
     }} />
   )
@@ -56,8 +56,8 @@ describe('file field', () => {
     const onChange = vi.fn()
     render(<Harness field={single} initial={{ document: { id: 1, title: 'old.pdf' } }} onChange={onChange} />)
     expect(screen.queryByRole('button', { name: 'Επιλογή PDF' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Αντικατάσταση' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Αφαίρεση' }))
+    expect(screen.getByRole('button', { name: 'Αντικατάσταση PDF' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Αφαίρεση PDF' }))
     expect(onChange).toHaveBeenLastCalledWith(null)
     expect(screen.getByRole('button', { name: 'Επιλογή PDF' })).toBeInTheDocument()
   })

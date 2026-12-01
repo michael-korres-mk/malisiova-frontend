@@ -1,10 +1,10 @@
 import LinearProgress from '@mui/material/LinearProgress'
 import { activity } from '@/lib/api'
-import { useStore } from '@/lib/store'
+import { useStore } from 'zustand'
 
 /** Thin bar at the very top while API calls are in flight (amber: visible on the green bar and on white). */
 export default function ActivityBar() {
-  const { pending } = useStore(activity)
+  const pending = useStore(activity, state => state.pending)
   if (!pending) return null
   return (
     <LinearProgress

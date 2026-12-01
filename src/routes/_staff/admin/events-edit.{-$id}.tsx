@@ -1,10 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { validateEntitySearch } from '@/components/entity/useEntityEditor'
+import { validateRecordSearch } from '@/components/records/searchParams'
 import { EventEdit } from '@/features/events/Events'
+import { tKey } from '@/lib/i18n'
 
 export const Route = createFileRoute('/_staff/admin/events-edit/{-$id}')({
-  validateSearch: validateEntitySearch,
-  staticData: { breadcrumb: 'Events' },
+  validateSearch: validateRecordSearch,
+  staticData: { breadcrumb: tKey('Events') },
   component: Page,
 })
 

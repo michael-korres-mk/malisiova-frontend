@@ -9,7 +9,7 @@ vi.mock('@/lib/api', async importOriginal => ({ ...(await importOriginal<object>
 
 beforeEach(() => {
   vi.resetAllMocks()
-  session.set({ student: { id: 7, firstName: 'Μαρία', lastName: 'Παπά' } })
+  session.setState({ student: { id: 7, firstName: 'Μαρία', lastName: 'Παπά' } })
 })
 
 describe('parent pages', () => {
@@ -21,7 +21,7 @@ describe('parent pages', () => {
       },
     })
     await renderPage(<GuardianGrades />)
-    expect(await screen.findByText('Μαθηματικά · μ.ό. 1 βαθμών')).toHaveClass('mv-stat__label')
+    expect(await screen.findByText('Μαθηματικά · μ.ό. 1 βαθμού')).toHaveClass('mv-stat__label')
     expect(screen.getByRole('heading', { name: 'Βαθμολογίες' })).toBeInTheDocument()
     expect(screen.getByText('Παπά Μαρία')).toBeInTheDocument()
     const row = screen.getByText('Μπράβο').closest('tr')!

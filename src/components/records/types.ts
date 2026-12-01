@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react'
-import type { RuleName } from '@/lib/validation'
+import type { FormatRule } from '@/lib/schemas'
 import type { LinkTarget } from '@/lib/links'
 
 export type { LinkTarget }
 
 /**
- * Metadata for the generic entity screens. A feature describes its form (sections of fields) and its list
- * (columns, filters, actions) as data; EntityList and EntityPage render, validate, load and save from it.
+ * Metadata of the record screens. A feature describes its form (groups of fields) and its list (columns, filters,
+ * actions) as data; ResourceList and RecordForm render, validate, load and save from it.
  */
 
-export type Entity = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
+/** One record of an API resource: a list row, or the values of a form. */
+export type RecordData = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export type OptionId = string | number | boolean
 
@@ -37,12 +38,12 @@ export interface FieldConfig {
   /** Shown but not editable (greyed out). */
   disabled?: boolean
   /** Per record (or grid row): not editable while this returns true. */
-  disabledWhen?: (entity: Entity) => boolean
+  disabledWhen?: (record: RecordData) => boolean
   /** Shown as plain text-like, not editable. */
   readonly?: boolean
   hidden?: boolean
-  /** Only shown (and validated) when this other field has a value. */
-  dependency?: string
+  /** Only shown (and validated) while this other field has a value. */
+  visibleWhen?: string
   /** select / radio / choice */
   options?: Option[]
   multiple?: boolean
@@ -50,22 +51,22 @@ export interface FieldConfig {
   object?: boolean
   /** select: picks the only option by itself (e.g. a teacher with a single class). */
   autoSelect?: boolean
-  noDataText?: string
+  /** select: the (disabled) entry shown when there are no options; grid: the text shown when there are no rows. */
+  emptyText?: string
   clearable?: boolean
   /** Width on medium screens and up, in twelfths (default: full width). */
   colSize?: number
-  rules?: RuleName[]
+  /** Format checks (e-mail, phone, URL, IBAN, Greek VAT number). */
+  rules?: FormatRule[]
   /** Text must match (an empty value is left to `required`). */
   pattern?: RegExp
   /** Message when `pattern` does not match (translation key). */
   patternMessage?: string
   /** Any other check: an error message, or '' when valid. */
-  validate?: (value: unknown, entity: Entity) => string
-  minvalue?: number
-  maxvalue?: number
-  /** date / datetime-local bounds, in the input's own format. */
-  min?: string
-  max?: string
+  validate?: (value: unknown, record: RecordData) => string
+  /** number: the allowed range (validated); date / datetime-local: bounds in the input's own format (offered by the input). */
+  min?: number | string
+  max?: number | string
   rows?: number
   /** text / textarea: maximum length; with `counter`, the length is shown under the field. */
   maxLength?: number
@@ -90,23 +91,23 @@ export interface FieldConfig {
   testId?: string
 }
 
-export interface SectionAction {
+export interface GroupAction {
   title: string
   icon?: ReactNode
   /** Returns the updated record (e.g. every row marked present). */
-  onClick: (entity: Entity) => Entity
-  disabled?: (entity: Entity) => boolean
+  onClick: (record: RecordData) => RecordData
+  disabled?: (record: RecordData) => boolean
 }
 
-export interface SectionConfig {
+export interface GroupConfig {
   title?: string
   /** Short text under the title (e.g. what to choose first). */
   description?: string
   hidden?: boolean
   fields: FieldConfig[]
-  /** Toolbar of the section: a status line and actions that change the record. */
-  summary?: (entity: Entity) => ReactNode
-  actions?: SectionAction[]
+  /** Toolbar of the group: a status line and actions that change the record. */
+  summary?: (record: RecordData) => ReactNode
+  actions?: GroupAction[]
 }
 
 export type ColumnFormat = 'date' | 'datetime' | 'longdate' | 'translate' | 'boolean' | 'yesno' | 'html'
@@ -115,7 +116,7 @@ export interface ColumnConfig {
   /** Property path, e.g. "department.schoolClass.title". */
   key: string
   title: string
-  format?: ColumnFormat | ((value: unknown, row: Entity) => ReactNode)
+  format?: ColumnFormat | ((value: unknown, row: RecordData) => ReactNode)
   sortable?: boolean
   align?: 'left' | 'center' | 'right'
 }
@@ -126,10 +127,10 @@ export interface RowAction {
   color?: 'primary' | 'success' | 'error' | 'warning' | 'info' | 'secondary'
   variant?: 'contained' | 'outlined' | 'text'
   /** Only rendered when this returns true. */
-  show?: (row: Entity) => boolean
-  disabled?: (row: Entity) => boolean
-  link?: (row: Entity) => LinkTarget
-  onClick?: (row: Entity) => void | Promise<void>
+  show?: (row: RecordData) => boolean
+  disabled?: (row: RecordData) => boolean
+  link?: (row: RecordData) => LinkTarget
+  onClick?: (row: RecordData) => void | Promise<void>
 }
 
 /** A key figure above a list (e.g. an average or a total). */

@@ -1,27 +1,27 @@
+import { useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { useSession } from '@/lib/session'
-import EntityList from '@/components/entity/EntityList'
-import EntityPage from '@/components/entity/EntityPage'
-import { useRememberedState } from '@/components/entity/listMemory'
-import { useEntityEditor, modeOf, type EntitySearch } from '@/components/entity/useEntityEditor'
-import type { Entity, FieldConfig } from '@/components/entity/types'
+import ResourceList from '@/components/records/ResourceList'
+import RecordForm from '@/components/records/RecordForm'
+import { modeOf, useRecordForm } from '@/components/records/useRecordForm'
+import { evaluationsListSearchSchema, type EvaluationSearch } from './search'
+import type { FieldConfig } from '@/components/records/types'
 import { useDepartmentOptions, useLessonOptions, useStudentOptions } from '@/features/academics/schoolOptions'
 import { evaluationPayload, EVALUATION_MAX_LENGTH } from './types'
 import EvaluationCard from './EvaluationCard'
+import { tKey } from '@/lib/i18n'
 
-/** Written evaluations of one student (class → student), newest first, one page at a time. */
+/** Written evaluations of one student (class → student, kept in the URL), newest first, one page at a time. */
 export function EvaluationsList() {
   const { t } = useTranslation()
   const { hasAuthority } = useSession()
   const canWrite = hasAuthority('evaluations_edit')
-  const [filters, setFilters] = useRememberedState<Entity>('staff-evaluations', {})
+  const { department, student } = evaluationsListSearchSchema.parse(useSearch({ strict: false }))
   const departments = useDepartmentOptions()
-  const students = useStudentOptions(filters.department ?? undefined)
-  const department: number | undefined = filters.department ?? undefined
-  const student: number | undefined = filters.student ?? undefined
+  const students = useStudentOptions(department)
 
   return (
-    <EntityList
+    <ResourceList
       className="mv-page"
       endpoint="evaluations"
       title={t('Student evaluations')}
@@ -30,15 +30,13 @@ export function EvaluationsList() {
       renderCard={row => <EvaluationCard evaluation={row} staff />}
       filters={[
         { id: 'department', type: 'select', label: t('Class'), options: departments, required: true, autoSelect: true,
-          noDataText: t('No classes available'), colSize: 6 },
-        { id: 'student', type: 'select', label: t('Student'), options: students.options, required: true, dependency: 'department',
-          noDataText: t('No students in this class'), colSize: 6 },
+          emptyText: t('No classes available'), colSize: 6 },
+        { id: 'student', type: 'select', label: t('Student'), options: students.options, required: true, visibleWhen: 'department',
+          emptyText: t('No students in this class'), colSize: 6 },
       ]}
-      filterValues={filters}
-      onFiltersChange={setFilters}
       prompt={t('Select a student')}
-      createLink={canWrite && student ? { to: '/staff/evaluations-edit/{-$id}', search: { insert: true, student, department } } : undefined}
-      createTitle="New evaluation"
+      createLink={canWrite && student ? { to: '/staff/evaluations-edit/{-$id}', search: { mode: 'new', student, department } } : undefined}
+      createTitle={tKey('New evaluation')}
       editLink={canWrite ? row => ({ to: '/staff/evaluations-edit/{-$id}', params: { id: String(row.id) }, search: { department } }) : undefined}
       allowDelete={canWrite}
       emptyText={t('No evaluations yet')}
@@ -46,44 +44,39 @@ export function EvaluationsList() {
   )
 }
 
-export interface EvaluationSearch extends EntitySearch {
-  student?: number
-  department?: number
-}
-
 /** Writes or edits one evaluation; it stays private to staff unless shared with the parents. */
 export function EvaluationEdit({ id, search }: { id?: string; search: EvaluationSearch }) {
   const { t } = useTranslation()
   const mode = modeOf(id, search)
-  const editor = useEntityEditor({
+  const editor = useRecordForm({
     endpoint: 'evaluations',
     id,
     initial: { studentId: search.student, periodLabel: '', lessonId: null, content: '', sharedWithGuardians: false },
-    dataTransformation: evaluationPayload,
+    toRequest: evaluationPayload,
   })
-  const entity = editor.entity
-  const department = search.department ?? entity.departmentId
+  const record = editor.record
+  const department = search.department ?? record.departmentId
   const lessons = useLessonOptions(department ?? undefined)
   const students = useStudentOptions(department ?? undefined)
-  const studentName = students.options.find(option => option.id === entity.studentId)?.title
+  const studentName = students.options.find(option => option.id === record.studentId)?.title
 
   const fields: FieldConfig[] = [
     { id: 'periodLabel', type: 'text', label: t('Period (e.g. 1st term)'), required: true, maxLength: 100, colSize: 6 },
     { id: 'lessonId', type: 'select', label: t('Lesson (optional)'), options: lessons, colSize: 6 },
     { id: 'content', type: 'textarea', label: t('Evaluation'), required: true, rows: 4, maxLength: EVALUATION_MAX_LENGTH, counter: true },
-    { id: 'sharedWithGuardians', type: 'switch', optionLabel: entity.sharedWithGuardians ? t('Visible to parents') : t('Private (staff only)') },
+    { id: 'sharedWithGuardians', type: 'switch', optionLabel: record.sharedWithGuardians ? t('Visible to parents') : t('Private (staff only)') },
   ]
 
   return (
-    <EntityPage
+    <RecordForm
       caption={t('Student evaluations')}
-      heading={mode === 'insert' ? t('New evaluation') : mode === 'edit' ? t('Edit evaluation') : t('Evaluation')}
+      heading={mode === 'new' ? t('New evaluation') : mode === 'edit' ? t('Edit evaluation') : t('Evaluation')}
       description={studentName}
-      listLink={{ to: '/staff/evaluations' }}
+      listLink={{ to: '/staff/evaluations', search: { department, student: record.studentId ?? search.student } }}
       mode={mode}
       editor={editor}
-      sections={[{ fields }]}
-      successMessage="Evaluation saved"
+      groups={[{ fields }]}
+      successMessage={tKey('Evaluation saved')}
     />
   )
 }

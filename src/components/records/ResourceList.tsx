@@ -1,11 +1,17 @@
 import { useState, type ReactNode } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import {
+  createColumnHelper, rowPaginationFeature, rowSortingFeature, tableFeatures, useTable,
+  type PaginationState, type SortingState,
+} from '@tanstack/react-table'
 import { useTranslation } from 'react-i18next'
 import Button from '@mui/material/Button'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
 import TableCell from '@mui/material/TableCell'
 import TableHead from '@mui/material/TableHead'
+import TablePagination from '@mui/material/TablePagination'
 import TableRow from '@mui/material/TableRow'
 import TableSortLabel from '@mui/material/TableSortLabel'
 import LinearProgress from '@mui/material/LinearProgress'
@@ -16,6 +22,7 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import AddIcon from '@mui/icons-material/Add'
+import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined'
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
@@ -24,23 +31,22 @@ import { theme } from '@/lib/theme'
 import BackLink from '@/components/common/BackLink'
 import { ButtonLink } from '@/components/common/ButtonLink'
 import ErrorSummary from '@/components/common/ErrorSummary'
-import ListPager from './ListPager'
-import FormField from './FormField'
+import FieldInput from './FieldInput'
 import { renderCell } from './formatters'
-import { remember, rememberedValue } from './listMemory'
-import type { ColumnConfig, Entity, FieldConfig, KeyFigure, LinkTarget, RowAction } from './types'
+import { valueAt } from './fields'
+import type { ColumnConfig, FieldConfig, KeyFigure, LinkTarget, RecordData, RowAction } from './types'
 
-export interface EntityListProps {
+export interface ResourceListProps {
   /** API resource, e.g. "announcements": rows are deleted at `${endpoint}/${id}`; saving it refreshes the list. */
   endpoint: string
   /** Where the rows come from (default: `${endpoint}/search` when paged, else `endpoint`), possibly built from the filters. */
-  path?: string | ((filters: Entity) => string)
+  path?: string | ((filters: RecordData) => string)
   /** Server-paged Spring page (default), or one response holding every row. */
   paged?: boolean
   /** Non-paged: picks the rows out of the response (default: the response is the array of rows). */
-  select?: (data: Entity) => Entity[]
+  select?: (data: RecordData) => RecordData[]
   /** Key figures shown above the rows, taken from the whole response (e.g. averages, totals). */
-  keyFigures?: (data: Entity) => KeyFigure[]
+  keyFigures?: (data: RecordData) => KeyFigure[]
   keyFiguresLabel?: string
   title?: string
   /** Text under the title. */
@@ -48,104 +54,134 @@ export interface EntityListProps {
   columns?: ColumnConfig[]
   /** A table (default) or one card per row, drawn by renderCard. */
   layout?: 'table' | 'cards'
-  renderCard?: (row: Entity) => ReactNode
-  rowKey?: (row: Entity) => string | number
+  renderCard?: (row: RecordData) => ReactNode
+  rowKey?: (row: RecordData) => string | number
   /** Fixed query parameters (e.g. { school: 1 } or { student: 5 }). */
   query?: Record<string, unknown>
   /**
-   * Filter fields shown above the rows; their values are sent as query parameters. Nothing is loaded while a
-   * required filter is empty (`prompt` is shown instead).
+   * Filter fields shown above the rows; their values are sent as query parameters and kept in the page's URL (so
+   * they survive a reload and can be shared as a link). Nothing is loaded while a required filter is empty (`prompt`
+   * is shown instead).
    */
   filters?: FieldConfig[]
-  /** Controlled filter values (for filters whose options depend on another filter). */
-  filterValues?: Entity
-  onFiltersChange?: (values: Entity) => void
-  /** Filters are remembered for the visit under this key (default: endpoint and query). */
-  stateKey?: string
+  /** Controlled filter values, for a page that keeps them itself (it then also handles onFiltersChange). */
+  filterValues?: RecordData
+  onFiltersChange?: (values: RecordData) => void
   prompt?: string
-  /** "New record" button target and title. */
+  /** "New" button target and title. */
   createLink?: LinkTarget
   createTitle?: string
   backLink?: LinkTarget
-  /** Row actions: view / edit links, delete, and any extra action. */
-  viewLink?: (row: Entity) => LinkTarget
+  /** Row actions: view / edit / copy links, delete, and any extra action. */
+  viewLink?: (row: RecordData) => LinkTarget
   viewTitle?: string
-  editLink?: (row: Entity) => LinkTarget
+  editLink?: (row: RecordData) => LinkTarget
+  /** Opens a new record that starts as a copy of this row. */
+  copyLink?: (row: RecordData) => LinkTarget
   allowDelete?: boolean
   rowActions?: RowAction[]
   defaultSort?: { key: string; order: 'asc' | 'desc' }
-  resultsPerPage?: number
+  pageSize?: number
   emptyText?: string
   className?: string
   /** Extra content between the filters and the rows. */
   children?: ReactNode
 }
 
+const PAGE_SIZES = [5, 10, 25, 50, 100]
+const features = tableFeatures({ rowSortingFeature, rowPaginationFeature })
+const columnHelper = createColumnHelper<typeof features, RecordData>()
+
 const hasValue = (value: unknown) => value != null && value !== '' && !(Array.isArray(value) && !value.length)
 
-/** Generic list of an API resource (paged table, or every row of one response), rendered from metadata. */
-export default function EntityList({
+/**
+ * List of an API resource: a TanStack Table over the rows TanStack Query loads (a server-paged and server-sorted
+ * Spring page, or every row of one response), drawn as a Material UI table, stacked rows on phones, or cards.
+ */
+export default function ResourceList({
   endpoint, path, paged = true, select, keyFigures, keyFiguresLabel, title, description, columns = [], layout = 'table',
   renderCard, rowKey = row => row.id ?? JSON.stringify(row), query = {}, filters = [], filterValues, onFiltersChange,
-  stateKey, prompt, createLink, createTitle, backLink, viewLink, viewTitle, editLink, allowDelete, rowActions = [],
-  defaultSort = { key: 'id', order: 'desc' }, resultsPerPage = 10, emptyText, className, children,
-}: EntityListProps) {
+  prompt, createLink, createTitle, backLink, viewLink, viewTitle, editLink, copyLink, allowDelete, rowActions = [],
+  defaultSort = { key: 'id', order: 'desc' }, pageSize = 10, emptyText, className, children,
+}: ResourceListProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const search = useSearch({ strict: false }) as RecordData
   const phone = useMediaQuery(theme.breakpoints.down('sm'))
-  const memoryKey = stateKey ?? `${endpoint}|${JSON.stringify(query)}`
-  const [page, setPage] = useState(1)
-  const [perPage, setPerPage] = useState(resultsPerPage)
-  const [sort, setSort] = useState(defaultSort)
-  const [ownFilters, setOwnFilters] = useState<Entity>(() => rememberedValue<Entity>(memoryKey) ?? {})
+  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize })
+  const [sorting, setSorting] = useState<SortingState>([{ id: defaultSort.key, desc: defaultSort.order === 'desc' }])
   const [deleteId, setDeleteId] = useState<number | null>(null)
   const [busyAction, setBusyAction] = useState(false)
-  const values = filterValues ?? ownFilters
+  const values: RecordData = filterValues ?? Object.fromEntries(filters.map(filter => [filter.id, search[filter.id]]))
 
-  const activeFilters = filters.filter(field => !field.hidden && (!field.dependency || hasValue(values[field.dependency])))
+  const activeFilters = filters.filter(field => !field.hidden && (!field.visibleWhen || hasValue(values[field.visibleWhen])))
   const waiting = activeFilters.some(field => field.required && !hasValue(values[field.id]))
-    || filters.some(field => field.required && field.dependency && !hasValue(values[field.dependency]))
+    || filters.some(field => field.required && field.visibleWhen && !hasValue(values[field.visibleWhen]))
+  const sort = sorting[0]
   const params = {
     ...query,
     ...Object.fromEntries(Object.entries(values).filter(([, value]) => hasValue(value))),
-    ...(paged ? { page: page - 1, size: perPage, sort: `${sort.key},${sort.order}` } : {}),
+    ...(paged ? { page: pagination.pageIndex, size: pagination.pageSize, sort: `${sort.id},${sort.desc ? 'desc' : 'asc'}` } : {}),
   }
   const source = typeof path === 'function' ? path(values) : path ?? (paged ? `${endpoint}/search` : endpoint)
   const listQuery = useQuery({
-    queryKey: ['entities', endpoint, source, params],
+    queryKey: ['records', endpoint, source, params],
     queryFn: async () => (await api.get<unknown>(source, { params })).data,
     enabled: !waiting,
     placeholderData: keepPreviousData,
   })
   const data = waiting ? undefined : listQuery.data
-  const rows: Entity[] = !data ? [] : paged ? (data as Page<Entity>).content ?? []
-    : select ? select(data as Entity) : Array.isArray(data) ? data : []
-  const total = paged ? (data as Page<Entity> | undefined)?.totalElements ?? 0 : rows.length
-  const figures = data && keyFigures ? keyFigures(data as Entity) : []
+  const rows: RecordData[] = !data ? [] : paged ? (data as Page<RecordData>).content ?? []
+    : select ? select(data as RecordData) : Array.isArray(data) ? data : []
+  const total = paged ? (data as Page<RecordData> | undefined)?.totalElements ?? 0 : rows.length
+  const figures = data && keyFigures ? keyFigures(data as RecordData) : []
   const empty = !waiting && !rows.length && !listQuery.isFetching
 
+  const table = useTable({
+    features,
+    columns: columns.map(column => columnHelper.accessor(row => valueAt(row, column.key), {
+      id: column.key,
+      header: column.title,
+      cell: context => renderCell(column, context.row.original),
+      enableSorting: paged && column.sortable !== false,
+    })),
+    data: rows,
+    getRowId: row => String(rowKey(row)),
+    manualPagination: true,
+    manualSorting: true,
+    rowCount: total,
+    state: { pagination, sorting },
+    onPaginationChange: setPagination,
+    onSortingChange: setSorting,
+  })
+  const columnOf = (id: string) => columns.find(column => column.key === id)
+  const firstPage = () => setPagination(current => ({ ...current, pageIndex: 0 }))
+
   // Past the last page (e.g. its only row was deleted): step back once the real page has loaded.
-  if (paged && page > 1 && data && !listQuery.isPlaceholderData && !rows.length) {
-    setPage(page - 1)
+  if (paged && pagination.pageIndex > 0 && data && !listQuery.isPlaceholderData && !rows.length) {
+    setPagination({ ...pagination, pageIndex: pagination.pageIndex - 1 })
   }
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['entities', endpoint] })
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['records', endpoint] })
   const remove = useMutation({
     mutationFn: (id: number) => api.delete(`${endpoint}/${id}`),
     onSuccess: refresh,
   })
 
   const changeFilter = (id: string, value: unknown) => {
-    const next: Entity = { ...values, [id]: value }
-    // Filters that depend on this one (e.g. department on class) start over.
-    filters.filter(filter => filter.dependency === id).forEach(filter => delete next[filter.id])
-    remember(memoryKey, next)
-    if (!filterValues) setOwnFilters(next)
-    setPage(1)
-    onFiltersChange?.(next)
+    const next: RecordData = { ...values, [id]: value }
+    // Filters shown only for this one (e.g. the student of a class) start over.
+    filters.filter(filter => filter.visibleWhen === id).forEach(filter => { next[filter.id] = undefined })
+    if (!filterValues) {
+      const kept = Object.fromEntries(Object.entries(next).map(([key, item]) => [key, hasValue(item) ? item : undefined]))
+      navigate({ to: '.', search: ((current: RecordData) => ({ ...current, ...kept })) as never, replace: true })
+    }
+    firstPage()
+    onFiltersChange?.(Object.fromEntries(Object.entries(next).filter(([, item]) => item !== undefined)))
   }
 
-  const runAction = async (action: RowAction, row: Entity) => {
+  const runAction = async (action: RowAction, row: RecordData) => {
     if (!action.onClick) return
     setBusyAction(true)
     try {
@@ -156,8 +192,8 @@ export default function EntityList({
     }
   }
 
-  const hasActions = !!(viewLink || editLink || allowDelete || rowActions.length)
-  const actionsFor = (row: Entity) => (
+  const hasActions = !!(viewLink || editLink || copyLink || allowDelete || rowActions.length)
+  const actionsFor = (row: RecordData) => (
     <div className="mv-row-actions">
       {viewLink && (
         <ButtonLink {...viewLink(row)} size="small" variant="contained" startIcon={<VisibilityOutlinedIcon />}>
@@ -167,6 +203,11 @@ export default function EntityList({
       {editLink && (
         <ButtonLink {...editLink(row)} size="small" variant="outlined" startIcon={<EditOutlinedIcon />}>
           {t('Edit')}
+        </ButtonLink>
+      )}
+      {copyLink && (
+        <ButtonLink {...copyLink(row)} size="small" variant="outlined" startIcon={<ContentCopyOutlinedIcon />}>
+          {t('Copy')}
         </ButtonLink>
       )}
       {rowActions.filter(action => !action.show || action.show(row)).map(action =>
@@ -190,25 +231,42 @@ export default function EntityList({
     </div>
   )
 
+  const pageLabels = { first: t('Go to first page'), last: t('Go to last page'), next: t('Go to next page'), previous: t('Go to previous page') }
   const emptyMessage = <p className="mv-body mv-light mv-empty">{emptyText ?? t('No records')}</p>
   const pager = paged && (
-    <ListPager className={layout === 'cards' ? 'mv-eval__pager' : undefined} page={page} perPage={perPage} total={total}
-      onPageChange={setPage} onPerPageChange={setPerPage} />
+    <TablePagination
+      component="div"
+      className={['mv-list__footer', layout === 'cards' ? 'mv-eval__pager' : ''].filter(Boolean).join(' ')}
+      count={total}
+      page={total ? pagination.pageIndex : 0}
+      rowsPerPage={pagination.pageSize}
+      rowsPerPageOptions={PAGE_SIZES}
+      // A new page size starts again from the first page, so the user never lands past the end.
+      onRowsPerPageChange={event => table.setPagination({ pageIndex: 0, pageSize: Number(event.target.value) })}
+      onPageChange={(_, page) => table.setPageIndex(page)}
+      showFirstButton
+      showLastButton
+      labelRowsPerPage={t('Rows per page')}
+      labelDisplayedRows={({ from, to, count }) => t('Rows shown', { from, to, total: count })}
+      getItemAriaLabel={type => pageLabels[type]}
+    />
   )
+  const rowModel = table.getRowModel().rows
+  const headers = table.getHeaderGroups()[0]?.headers ?? []
 
-  const table = phone ? (
+  const tableView = phone ? (
     <div className="mobileTable">
-      {rows.map(row => (
-        <div key={rowKey(row)} className="mv-mobile-row">
+      {rowModel.map(row => (
+        <div key={row.id} className="mv-mobile-row">
           <dl>
-            {columns.map(column => (
-              <div key={column.key} className="mv-mobile-row__item">
-                <dt>{column.title}</dt>
-                <dd>{renderCell(column, row)}</dd>
+            {row.getAllCells().map(cell => (
+              <div key={cell.id} className="mv-mobile-row__item">
+                <dt>{columnOf(cell.column.id)?.title}</dt>
+                <dd><table.FlexRender cell={cell} /></dd>
               </div>
             ))}
           </dl>
-          {hasActions && actionsFor(row)}
+          {hasActions && actionsFor(row.original)}
         </div>
       ))}
       {empty && emptyMessage}
@@ -218,27 +276,33 @@ export default function EntityList({
       <Table className="desktopTable" size="small">
         <TableHead>
           <TableRow>
-            {columns.map(column => (
-              <TableCell key={column.key} align={column.align}>
-                {!paged || column.sortable === false ? column.title : (
-                  <TableSortLabel
-                    active={sort.key === column.key}
-                    direction={sort.key === column.key ? sort.order : 'asc'}
-                    onClick={() => setSort(current => ({ key: column.key, order: current.key === column.key && current.order === 'asc' ? 'desc' : 'asc' }))}
-                  >
-                    {column.title}
-                  </TableSortLabel>
-                )}
-              </TableCell>
-            ))}
+            {headers.map(header => {
+              const sorted = header.column.getIsSorted()
+              return (
+                <TableCell key={header.id} align={columnOf(header.column.id)?.align}>
+                  {!header.column.getCanSort() ? <table.FlexRender header={header} /> : (
+                    <TableSortLabel
+                      active={!!sorted}
+                      direction={sorted || 'asc'}
+                      // A new column sorts ascending; the sorted one flips.
+                      onClick={() => header.column.toggleSorting(sorted === 'asc')}
+                    >
+                      <table.FlexRender header={header} />
+                    </TableSortLabel>
+                  )}
+                </TableCell>
+              )
+            })}
             {hasActions && <TableCell align="center">{t('actions')}</TableCell>}
           </TableRow>
         </TableHead>
         <TableBody>
-          {rows.map(row => (
-            <TableRow key={rowKey(row)}>
-              {columns.map(column => <TableCell key={column.key} align={column.align}>{renderCell(column, row)}</TableCell>)}
-              {hasActions && <TableCell align="right">{actionsFor(row)}</TableCell>}
+          {rowModel.map(row => (
+            <TableRow key={row.id}>
+              {row.getAllCells().map(cell => (
+                <TableCell key={cell.id} align={columnOf(cell.column.id)?.align}><table.FlexRender cell={cell} /></TableCell>
+              ))}
+              {hasActions && <TableCell align="right">{actionsFor(row.original)}</TableCell>}
             </TableRow>
           ))}
           {empty && (
@@ -262,7 +326,7 @@ export default function EntityList({
       )}
       {createLink && (
         <div className="mv-list__toolbar">
-          <ButtonLink {...createLink} variant="contained" startIcon={<AddIcon />}>{t(createTitle ?? 'New Record')}</ButtonLink>
+          <ButtonLink {...createLink} variant="contained" startIcon={<AddIcon />}>{t(createTitle ?? 'New')}</ButtonLink>
         </div>
       )}
 
@@ -271,7 +335,7 @@ export default function EntityList({
           <Grid container spacing={2}>
             {activeFilters.map(field => (
               <Grid key={field.id} size={{ xs: 12, md: field.colSize ?? 4 }}>
-                <FormField field={{ clearable: true, ...field }} entity={values} onChange={changeFilter} />
+                <FieldInput field={{ clearable: true, ...field }} value={values[field.id]} record={values} onChange={value => changeFilter(field.id, value)} />
               </Grid>
             ))}
           </Grid>
@@ -296,11 +360,11 @@ export default function EntityList({
       ) : layout === 'cards' ? (
         <div className="mv-cards">
           {listQuery.isFetching && <LinearProgress />}
-          {rows.map(row => (
-            <article key={rowKey(row)} className="mv-card mv-card--border mv-mb-4">
+          {rowModel.map(row => (
+            <article key={row.id} className="mv-card mv-card--border mv-mb-4">
               <div className="mv-card__body">
-                {renderCard?.(row)}
-                {hasActions && actionsFor(row)}
+                {renderCard?.(row.original)}
+                {hasActions && actionsFor(row.original)}
               </div>
             </article>
           ))}
@@ -310,7 +374,7 @@ export default function EntityList({
       ) : (
         <div className={paged ? 'mv-table mv-paged-table' : 'mv-table'}>
           {listQuery.isFetching && <LinearProgress />}
-          {table}
+          {tableView}
           {pager}
         </div>
       )}

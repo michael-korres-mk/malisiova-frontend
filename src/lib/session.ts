@@ -1,8 +1,10 @@
 import api from './api'
 import keycloak from './keycloak'
-import { createStore, useStore } from './store'
+import { createStore } from 'zustand/vanilla'
+import { useStore } from 'zustand'
 
-export interface PlainEntity {
+/** Something the API names by id and title (a school, a class, a role). */
+export interface NamedItem {
   id: number
   title: string
   enabled?: boolean
@@ -15,7 +17,7 @@ export interface StudentSummary {
   title?: string
   gender?: string
   registrationNumber?: string
-  department?: PlainEntity & { schoolClass?: PlainEntity }
+  department?: NamedItem & { schoolClass?: NamedItem }
 }
 
 export interface Profile {
@@ -24,11 +26,11 @@ export interface Profile {
   lastName?: string
   email?: string
   userType: 'STAFF' | 'GUARDIAN'
-  school?: PlainEntity
-  schools?: PlainEntity[]
+  school?: NamedItem
+  schools?: NamedItem[]
   students: StudentSummary[]
   authorities: { authority: string }[]
-  roles?: PlainEntity[]
+  roles?: NamedItem[]
 }
 
 interface SessionState {
@@ -45,25 +47,26 @@ function readSelectedStudent(): StudentSummary | null {
   }
 }
 
-export const session = createStore<SessionState>({ profile: null, student: readSelectedStudent() })
+/** Readable outside React (router guards, the API client) and subscribed to by components through useSession. */
+export const session = createStore<SessionState>()(() => ({ profile: null, student: readSelectedStudent() }))
 
 export async function loadProfile() {
   if (!keycloak.authenticated) {
     return
   }
   const { data } = await api.get<Profile>('users/profile')
-  session.set({ profile: data })
+  session.setState({ profile: data })
 }
 
 /** Remembers which child a guardian views; the API still checks guardianship on every call. */
 export function selectStudent(student: StudentSummary) {
   sessionStorage.setItem('selectedStudent', JSON.stringify(student))
-  session.set({ student })
+  session.setState({ student })
 }
 
-export const isStaff = (state = session.get()) => state.profile?.userType === 'STAFF'
-export const isGuardian = (state = session.get()) => state.profile?.userType === 'GUARDIAN'
-export const hasAuthority = (authority: string, state = session.get()) =>
+export const isStaff = (state = session.getState()) => state.profile?.userType === 'STAFF'
+export const isGuardian = (state = session.getState()) => state.profile?.userType === 'GUARDIAN'
+export const hasAuthority = (authority: string, state = session.getState()) =>
   !!state.profile?.authorities?.some(right => right.authority === authority)
 
 /** Session state and the helpers derived from it, for components. */

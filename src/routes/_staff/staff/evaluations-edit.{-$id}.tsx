@@ -1,14 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { searchId, validateEntitySearch } from '@/components/entity/useEntityEditor'
-import { EvaluationEdit, type EvaluationSearch } from '@/features/evaluations/StaffEvaluations'
+import { EvaluationEdit } from '@/features/evaluations/StaffEvaluations'
+import { evaluationSearchSchema } from '@/features/evaluations/search'
+import { tKey } from '@/lib/i18n'
 
 export const Route = createFileRoute('/_staff/staff/evaluations-edit/{-$id}')({
-  validateSearch: (search: Record<string, unknown>): EvaluationSearch => ({
-    ...validateEntitySearch(search),
-    student: searchId(search.student),
-    department: searchId(search.department),
-  }),
-  staticData: { breadcrumb: 'Student evaluations' },
+  validateSearch: evaluationSearchSchema,
+  staticData: { breadcrumb: tKey('Student evaluations') },
   component: Page,
 })
 

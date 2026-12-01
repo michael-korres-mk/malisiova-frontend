@@ -1,16 +1,19 @@
-import { useState } from 'react'
+import { useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import dayjs from 'dayjs'
 import { isoDate } from '@/lib/format'
 import { useLookup } from '@/lib/lookups'
 import { useSession } from '@/lib/session'
 import type { UploadedFile } from '@/lib/files'
-import EntityList from '@/components/entity/EntityList'
-import EntityPage from '@/components/entity/EntityPage'
-import { useEntityEditor, modeOf, type EntitySearch } from '@/components/entity/useEntityEditor'
-import type { Entity, FieldConfig, Option } from '@/components/entity/types'
+import ResourceList from '@/components/records/ResourceList'
+import RecordForm from '@/components/records/RecordForm'
+import { useRecordForm, modeOf } from '@/components/records/useRecordForm'
+import type { RecordSearch } from '@/components/records/searchParams'
+import { materialsSearchSchema } from './search'
+import type { RecordData, FieldConfig, Option } from '@/components/records/types'
 import { useSchoolOptions } from '@/features/academics/schoolOptions'
 import type { Area } from '@/features/announcements/Announcements'
+import { tKey } from '@/lib/i18n'
 
 const listPath = (area: Area) => `/${area}/taught-materials-list` as const
 const editPath = (area: Area) => `/${area}/taught-materials-edit/{-$id}` as const
@@ -22,12 +25,13 @@ export function MaterialsList({ area }: { area: Area }) {
   const { profile, student } = useSession()
   const school = useSchoolOptions(area === 'admin')
   const studentLessons = useLookup('structures/lessons/list', { student: student?.id }, area === 'guardian' && !!student?.id)
-  const [selectedClass, setSelectedClass] = useState<unknown>(null)
+  // The department filter lists the chosen class's departments.
+  const selectedClass = materialsSearchSchema.parse(useSearch({ strict: false })).schoolClass
 
   const filters: FieldConfig[] = area === 'admin'
     ? [
         { id: 'schoolClass', type: 'select', label: t('Grade level'), options: school.classOptions, colSize: 6 },
-        { id: 'department', type: 'select', label: t('Department'), colSize: 6, dependency: 'schoolClass',
+        { id: 'department', type: 'select', label: t('Department'), colSize: 6, visibleWhen: 'schoolClass',
           options: selectedClass ? school.departmentsOfClasses([selectedClass]) : [] },
         { id: 'taughtfrom', type: 'date', label: t('Taught Date From'), colSize: 4 },
         { id: 'taughto', type: 'date', label: t('Taught Date To'), colSize: 4 },
@@ -40,7 +44,7 @@ export function MaterialsList({ area }: { area: Area }) {
       ]
 
   return (
-    <EntityList
+    <ResourceList
       className="mv-page"
       endpoint="taught-materials"
       title={t('Taught Materials')}
@@ -55,39 +59,37 @@ export function MaterialsList({ area }: { area: Area }) {
       defaultSort={{ key: 'taughtDate', order: 'desc' }}
       query={area === 'admin' ? { school: profile?.school?.id } : { student: student?.id }}
       filters={filters}
-      // The department filter lists the chosen class's departments.
-      onFiltersChange={values => setSelectedClass(values.schoolClass ?? null)}
-      createLink={area === 'admin' ? { to: editPath(area), search: { insert: true } } : undefined}
-      viewLink={row => ({ to: editPath(area), params: { id: String(row.id) }, search: { view: true } })}
+      createLink={area === 'admin' ? { to: editPath(area), search: { mode: 'new' } } : undefined}
+      viewLink={row => ({ to: editPath(area), params: { id: String(row.id) }, search: { mode: 'view' } })}
       editLink={area === 'admin' ? row => ({ to: editPath(area), params: { id: String(row.id) } }) : undefined}
-      viewTitle="Taught Material"
+      viewTitle={tKey('Taught Material')}
     />
   )
 }
 
-export function MaterialEdit({ area, id, search }: { area: Area; id?: string; search: EntitySearch }) {
+export function MaterialEdit({ area, id, search }: { area: Area; id?: string; search: RecordSearch }) {
   const { t } = useTranslation()
   const mode = area === 'guardian' ? 'view' : modeOf(id, search)
   const staff = area === 'admin'
   const school = useSchoolOptions(staff)
-  const editor = useEntityEditor({
+  const editor = useRecordForm({
     endpoint: 'taught-materials',
     id,
-    duplicate: search.duplicate,
+    copy: search.mode === 'copy',
     initial: { files: [], students: [] },
-    editTransformation: entity => ({
-      ...entity,
-      schoolClass: entity.department?.schoolClass ?? null,
-      files: entity.files ?? [],
-      students: (entity.students ?? []).map((s: Entity) => ({ id: s.id, title: s.title ?? `${s.lastName} ${s.firstName}` })),
+    toForm: record => ({
+      ...record,
+      schoolClass: record.department?.schoolClass ?? null,
+      files: record.files ?? [],
+      students: (record.students ?? []).map((s: RecordData) => ({ id: s.id, title: s.title ?? `${s.lastName} ${s.firstName}` })),
     }),
-    dataTransformation: ({ schoolClass: _schoolClass, ...entity }) => ({
-      ...entity,
-      files: (entity.files ?? []).map((file: UploadedFile) => ({ id: file.id, title: file.title })),
+    toRequest: ({ schoolClass: _schoolClass, ...record }) => ({
+      ...record,
+      files: (record.files ?? []).map((file: UploadedFile) => ({ id: file.id, title: file.title })),
     }),
   })
-  const entity = editor.entity
-  const departmentId = entity.department?.id
+  const record = editor.record
+  const departmentId = record.department?.id
   const lessons = useLookup(`structures/departments/${departmentId}/lessons`, undefined, staff && !!departmentId)
   const students = useLookup<{ id: number; firstName: string; lastName: string }>('structures/students/list', { department: departmentId }, staff && !!departmentId)
 
@@ -97,12 +99,12 @@ export function MaterialEdit({ area, id, search }: { area: Area; id?: string; se
   const fields: FieldConfig[] = [
     { id: 'schoolClass', type: 'select', object: true, label: t('Grade level'), options: school.classOptions, required: true, hidden: !staff, colSize: 6 },
     { id: 'department', type: 'select', object: true, label: t('Department'), required: true, hidden: !staff, colSize: 6,
-      options: entity.schoolClass ? school.departmentsOfClasses([entity.schoolClass.id]) : [] },
+      options: record.schoolClass ? school.departmentsOfClasses([record.schoolClass.id]) : [] },
     { id: 'lesson', type: 'select', object: true, label: t('Lesson'), required: true, colSize: 6,
-      options: staff ? (lessons.data ?? []) as Option[] : entity.lesson ? [entity.lesson] : [] },
+      options: staff ? (lessons.data ?? []) as Option[] : record.lesson ? [record.lesson] : [] },
     { id: 'taughtDate', type: 'date', label: t('Taught Date'), required: true, min: weekAgo, max: today, colSize: 6 },
     { id: 'creator', type: 'select', object: true, label: t('Teacher'), hidden: mode !== 'view', disabled: true,
-      options: entity.creator ? [entity.creator] : [] },
+      options: record.creator ? [record.creator] : [] },
     { id: 'students', type: 'select', object: true, multiple: true, label: t('Students'), required: true, hidden: !staff,
       options: (students.data ?? []).map(s => ({ id: s.id, title: `${s.lastName} ${s.firstName}` })) },
     { id: 'availableUntil', type: 'date', label: t('Available Until'), hidden: !staff },
@@ -113,24 +115,24 @@ export function MaterialEdit({ area, id, search }: { area: Area; id?: string; se
 
   return (
     <>
-      <EntityPage
+      <RecordForm
         caption={t('Taught Materials')}
         title={t('Taught Material(gen)')}
         listLink={{ to: listPath(area) }}
         mode={mode}
         editor={editor}
-        sections={[{ title: t('Basic Information'), fields }, { title: t('Uploaded Files'), fields: [files], hidden: mode === 'view' && !entity.files?.length }]}
+        groups={[{ title: t('Basic Information'), fields }, { title: t('Attachments'), fields: [files], hidden: mode === 'view' && !record.files?.length }]}
         onFieldChange={(field, _value, next) => {
           if (field === 'schoolClass') return { ...next, department: null, lesson: null, students: [] }
           if (field === 'department') return { ...next, lesson: null, students: [] }
           return next
         }}
       />
-      {staff && entity.id && mode !== 'insert' && (
-        <EntityList
+      {staff && record.id && mode !== 'new' && (
+        <ResourceList
           endpoint="taught-materials"
-          path={`taught-materials/${entity.id}/recipients`}
-          title={t('Informed Guardians')}
+          path={`taught-materials/${record.id}/recipients`}
+          title={t('Parents informed')}
           defaultSort={{ key: 'guardianName', order: 'asc' }}
           columns={[
             { key: 'guardianName', title: t('Parent') },
