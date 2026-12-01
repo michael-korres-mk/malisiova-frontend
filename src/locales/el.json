@@ -512,5 +512,6 @@
   "IBAN Invalid": "Το IBAN δεν είναι έγκυρο",
   "Value below minimum": "Η τιμή είναι μικρότερη από την ελάχιστη επιτρεπόμενη ({min}).",
   "Value above maximum": "Η τιμή είναι μεγαλύτερη από τη μέγιστη επιτρεπόμενη ({max}).",
-  "Sign-in failed, please try again shortly": "Η σύνδεση δεν ήταν δυνατή. Δοκιμάστε ξανά σε λίγο."
+  "Sign-in failed, please try again shortly": "Η σύνδεση δεν ήταν δυνατή. Δοκιμάστε ξανά σε λίγο.",
+  "Your account is not set up in Malisiova yet": "Ο λογαριασμός σας δεν έχει ρυθμιστεί ακόμη στο Malisiova. Επικοινωνήστε με το φροντιστήριο."
 }

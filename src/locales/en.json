@@ -512,5 +512,6 @@
   "IBAN Invalid": "The IBAN is not valid",
   "Value below minimum": "The value is below the minimum allowed ({min}).",
   "Value above maximum": "The value is above the maximum allowed ({max}).",
-  "Sign-in failed, please try again shortly": "Sign-in failed. Please try again shortly."
+  "Sign-in failed, please try again shortly": "Sign-in failed. Please try again shortly.",
+  "Your account is not set up in Malisiova yet": "Your account is not set up in Malisiova yet. Please contact the tutoring center."
 }

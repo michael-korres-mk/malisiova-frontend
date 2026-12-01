@@ -7,7 +7,8 @@ import CssBaseline from '@mui/material/CssBaseline'
 import { SnackbarProvider } from 'notistack'
 import i18n from '@/lib/i18n'
 import '@/styles/design-system.css'
-import { initKeycloak } from '@/lib/keycloak'
+import { isAxiosError } from 'axios'
+import { initKeycloak, logout } from '@/lib/keycloak'
 import { loadProfile } from '@/lib/session'
 import { setUpNativeShell } from '@/lib/nativeShell'
 import { queryClient } from '@/lib/queryClient'
@@ -38,10 +39,13 @@ initKeycloak()
   })
   .catch(error => {
     console.error(error)
+    // Signed in with Keycloak, but the API refuses the profile: the account has no Malisiova user (yet).
+    const notSetUp = isAxiosError(error) && error.response?.status === 401
     root.render(
       <div style={{ padding: 32, fontFamily: 'system-ui, sans-serif' }}>
         <h1>Malisiova</h1>
-        <p>{i18n.t('Sign-in failed, please try again shortly')}</p>
+        <p>{i18n.t(notSetUp ? 'Your account is not set up in Malisiova yet' : 'Sign-in failed, please try again shortly')}</p>
+        {notSetUp && <button type="button" onClick={() => void logout()}>{i18n.t('Logout')}</button>}
       </div>,
     )
   })
