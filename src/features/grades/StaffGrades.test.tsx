@@ -3,7 +3,6 @@ import { screen, waitFor } from '@testing-library/react'
 import api from '@/lib/api'
 import { session } from '@/lib/session'
 import { successToast } from '@/lib/toast'
-import { forgetAll } from '@/components/entity/listMemory'
 import { renderPage } from '@/test/render'
 import { answerGets } from '@/test/mockApi'
 import { GradeEdit, GradesList } from './StaffGrades'
@@ -23,8 +22,7 @@ const lookups = {
 
 beforeEach(() => {
   vi.resetAllMocks()
-  forgetAll()
-  session.set({ profile: { id: 1, userType: 'STAFF', students: [], authorities: [], school: { id: 9, title: 'Κέντρο' } } })
+  session.setState({ profile: { id: 1, userType: 'STAFF', students: [], authorities: [], school: { id: 9, title: 'Κέντρο' } } })
 })
 
 describe('tests list', () => {
@@ -39,14 +37,16 @@ describe('tests list', () => {
         totalElements: 2,
       },
     })
-    await renderPage(<GradesList />)
+    const { router } = await renderPage(<GradesList />, { path: '/staff/grades' })
 
     expect(await screen.findByText('Πρόχειρο')).toBeInTheDocument()
     expect(api.get).toHaveBeenCalledWith('assessments/search', { params: { department: 5, page: 0, size: 10, sort: 'evaluationDate,desc' } })
     expect(screen.getByText('Δημοσιευμένο')).toBeInTheDocument()
+    // The class picked by itself is kept in the URL.
+    expect(router.state.location.search).toEqual({ department: 5 })
     expect(screen.getByRole('link', { name: 'Συνέχεια' })).toHaveAttribute('href', '/staff/grades-edit/12?department=5')
-    expect(screen.getByRole('link', { name: 'Προβολή' })).toHaveAttribute('href', '/staff/grades-edit/11?view=true&department=5')
-    expect(screen.getByRole('link', { name: 'Νέο διαγώνισμα' })).toHaveAttribute('href', '/staff/grades-edit?insert=true&department=5')
+    expect(screen.getByRole('link', { name: 'Προβολή' })).toHaveAttribute('href', '/staff/grades-edit/11?mode=view&department=5')
+    expect(screen.getByRole('link', { name: 'Νέο διαγώνισμα' })).toHaveAttribute('href', '/staff/grades-edit?mode=new&department=5')
   })
 })
 
@@ -54,7 +54,7 @@ describe('test editor', () => {
   it('refuses grades outside 0–20, then publishes the graded students', async () => {
     answerGets(lookups)
     vi.mocked(api.post).mockResolvedValueOnce({ data: { id: 20 } })
-    const { user, router } = await renderPage(<GradeEdit search={{ insert: true, department: 5 }} />, { path: '/staff/grades-edit' })
+    const { user, router } = await renderPage(<GradeEdit search={{ mode: 'new', department: 5 }} />, { path: '/staff/grades-edit?mode=new&department=5' })
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Νέο διαγώνισμα')
     const anna = await screen.findByRole('textbox', { name: 'Βαθμός (0–20) Αλεξίου Άννα' })
@@ -72,6 +72,7 @@ describe('test editor', () => {
     await user.click(screen.getByRole('button', { name: 'Δημοσίευση στους γονείς' }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/staff/grades'))
+    expect(router.state.location.search).toEqual({ department: 5 })
     expect(api.post).toHaveBeenCalledWith('assessments', expect.objectContaining({
       department: { id: 5 },
       lesson: { id: 4 },
@@ -84,7 +85,7 @@ describe('test editor', () => {
 
   it('needs at least one grade', async () => {
     answerGets(lookups)
-    const { user } = await renderPage(<GradeEdit search={{ insert: true, department: 5 }} />)
+    const { user } = await renderPage(<GradeEdit search={{ mode: 'new', department: 5 }} />)
     await screen.findByRole('textbox', { name: 'Βαθμός (0–20) Αλεξίου Άννα' })
     await user.type(screen.getByLabelText(/Περιγραφή/), 'Κεφάλαιο 1')
     await user.click(screen.getByRole('button', { name: 'Αποθήκευση ως πρόχειρο' }))

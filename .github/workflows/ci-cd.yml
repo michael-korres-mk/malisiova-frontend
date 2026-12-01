@@ -27,6 +27,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      # Translation files must hold exactly the keys the code uses (missing or unused keys fail the build).
+      - run: npm run i18n:check
       - run: npm test
       - run: npx vite build
 

@@ -62,16 +62,16 @@ describe('requests', () => {
 
   it('count as activity while in flight', async () => {
     const pending = api.get('slow')
-    await vi.waitFor(() => expect(activity.get().pending).toBe(1))
+    await vi.waitFor(() => expect(activity.getState().pending).toBe(1))
     release()
     await pending
-    expect(activity.get()).toEqual({ pending: 0, failed: false })
+    expect(activity.getState()).toEqual({ pending: 0, failed: false })
   })
 
   it('send the user to sign in again when the session has expired', async () => {
     await expect(api.get('fails')).rejects.toBeInstanceOf(AxiosError)
     expect(keycloak.login).toHaveBeenCalled()
-    expect(activity.get().failed).toBe(true)
+    expect(activity.getState().failed).toBe(true)
   })
 
   it('do not loop through sign-in when the API keeps refusing a fresh token', async () => {

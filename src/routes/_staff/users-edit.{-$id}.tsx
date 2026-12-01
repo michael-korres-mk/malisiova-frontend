@@ -1,10 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { validateEntitySearch } from '@/components/entity/useEntityEditor'
+import { validateRecordSearch } from '@/components/records/searchParams'
 import { UserEdit } from '@/features/users/Users'
+import { tKey } from '@/lib/i18n'
 
 export const Route = createFileRoute('/_staff/users-edit/{-$id}')({
-  validateSearch: validateEntitySearch,
-  staticData: { breadcrumb: 'Users' },
+  validateSearch: validateRecordSearch,
+  staticData: { breadcrumb: tKey('Users') },
   component: Page,
 })
 

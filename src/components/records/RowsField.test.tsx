@@ -1,12 +1,12 @@
-import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import FormField from './FormField'
-import type { Entity, FieldConfig } from './types'
+import { FormHarness } from '@/test/FormHarness'
+import FieldRenderer from './FieldRenderer'
+import type { FieldConfig, RecordData } from './types'
 
 const grid: FieldConfig = {
-  id: 'entries', type: 'grid', label: 'Παρουσίες', rowKey: 'studentId', rowLabel: 'name', noDataText: 'Κανένας μαθητής',
+  id: 'entries', type: 'grid', label: 'Παρουσίες', rowKey: 'studentId', rowLabel: 'name', emptyText: 'Κανένας μαθητής',
   columns: [
     { id: 'name', type: 'text', label: 'Μαθητής', readonly: true },
     { id: 'status', type: 'choice', label: 'Κατάσταση', options: [{ id: 'PRESENT', title: 'Παρών' }, { id: 'ABSENT', title: 'Απών' }] },
@@ -20,23 +20,20 @@ const rows = [
   { studentId: 2, name: 'Βασιλείου Βασίλης', status: 'ABSENT', justified: false, grade: '' },
 ]
 
-function Harness({ field = grid, initial = rows, onChange = () => undefined }: {
+function Harness({ field = grid, initial = rows, onChange }: {
   field?: FieldConfig
-  initial?: Entity[]
-  onChange?: (rows: Entity[]) => void
+  initial?: RecordData[]
+  onChange?: (rows: RecordData[]) => void
 }) {
-  const [entity, setEntity] = useState<Entity>({ entries: initial })
   return (
-    <FormField field={field} entity={entity} onChange={(id, value) => {
-      setEntity(current => ({ ...current, [id]: value }))
-      onChange(value as Entity[])
-    }} />
+    <FormHarness fields={[field]} defaultValues={{ entries: initial }} onValues={onChange && (values => onChange(values.entries))}
+      render={values => <FieldRenderer field={field} record={values} />} />
   )
 }
 
 const rowOf = (name: string) => screen.getByText(name).closest('li')!
 
-describe('grid field', () => {
+describe('rows field', () => {
   it('lays out one row per record under the column headings', () => {
     const { container } = render(<Harness />)
     expect(container.querySelectorAll('li.mv-roster__row')).toHaveLength(2)

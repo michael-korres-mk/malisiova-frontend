@@ -15,16 +15,17 @@ import Switch from '@mui/material/Switch'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import RichTextEditor from './RichTextEditor'
-import GridField from './GridField'
 import FileField from './FileField'
 import RichText from '@/components/common/RichText'
-import { isFieldLocked } from './fieldUtils'
-import type { Entity, FieldConfig, Option, OptionId } from './types'
+import { isFieldLocked } from './fields'
+import type { FieldConfig, Option, OptionId, RecordData } from './types'
 
-interface Props {
+export interface FieldInputProps {
   field: FieldConfig
-  entity: Entity
-  onChange: (id: string, value: unknown) => void
+  value: unknown
+  onChange: (value: unknown) => void
+  /** The record (or grid row) the value belongs to, for per-record rules such as `disabledWhen`. */
+  record?: RecordData
   error?: string
   onBlur?: () => void
   autoFocus?: boolean
@@ -37,12 +38,13 @@ interface Props {
 // Option ids are kept as strings in the DOM (MUI menu values) and mapped back to the option.
 const key = (id: OptionId) => String(id)
 
-/** One form field, rendered from its metadata. */
-export default function FormField({ field, entity, onChange, error, onBlur, autoFocus, compact, ariaLabel }: Props) {
-  const value = entity[field.id]
-  const set = (next: unknown) => onChange(field.id, next)
-  const disabled = !!(field.disabled || field.disabledWhen?.(entity))
-  const locked = isFieldLocked(field, entity)
+/**
+ * The Material UI input of one field, chosen by its type: a controlled component (value in, value out), bound to a
+ * form by FieldRenderer and used on its own for list filters. Grids are rendered by RowsField.
+ */
+export default function FieldInput({ field, value, onChange: set, record = {}, error, onBlur, autoFocus, compact, ariaLabel }: FieldInputProps) {
+  const disabled = !!(field.disabled || field.disabledWhen?.(record))
+  const locked = isFieldLocked(field, record)
   const helperText = compact ? undefined : error || field.hint || counterText(field, value)
   const common = {
     id: compact ? undefined : `field-${field.id}`,
@@ -153,7 +155,7 @@ export default function FormField({ field, entity, onChange, error, onBlur, auto
       )
 
     case 'grid':
-      return <GridField field={field} rows={Array.isArray(value) ? value : []} onChange={set} locked={locked} error={error} />
+      return null
 
     case 'file':
       return <FileField field={field} value={value} onChange={set} locked={locked} error={error} />
@@ -238,7 +240,7 @@ function SelectField({ field, value, set, common, locked, ariaLabel }: SelectPro
       }}
     >
       {options.length === 0 && (
-        <MenuItem disabled value="__none">{field.noDataText ?? t('Select')}</MenuItem>
+        <MenuItem disabled value="__none">{field.emptyText ?? t('Select')}</MenuItem>
       )}
       {field.clearable !== false && !field.multiple && !field.required && options.length > 0 && (
         <MenuItem value=""><em>—</em></MenuItem>

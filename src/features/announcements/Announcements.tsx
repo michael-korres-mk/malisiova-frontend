@@ -3,13 +3,16 @@ import DrawOutlinedIcon from '@mui/icons-material/DrawOutlined'
 import api from '@/lib/api'
 import { useSession } from '@/lib/session'
 import { successToast, toastApiError } from '@/lib/toast'
-import EntityList from '@/components/entity/EntityList'
-import EntityPage from '@/components/entity/EntityPage'
-import FormSection from '@/components/entity/FormSection'
-import { useEntityEditor, modeOf, type EntitySearch } from '@/components/entity/useEntityEditor'
-import type { ColumnConfig, Entity, FieldConfig } from '@/components/entity/types'
+import ResourceList from '@/components/records/ResourceList'
+import RecordForm from '@/components/records/RecordForm'
+import FieldGroup from '@/components/records/FieldGroup'
+import { FormProvider } from 'react-hook-form'
+import { useRecordForm, modeOf } from '@/components/records/useRecordForm'
+import type { RecordSearch } from '@/components/records/searchParams'
+import type { ColumnConfig, RecordData, FieldConfig } from '@/components/records/types'
 import { idsOf, useSchoolOptions } from '@/features/academics/schoolOptions'
 import LinearProgress from '@mui/material/LinearProgress'
+import { tKey } from '@/lib/i18n'
 
 export type Area = 'admin' | 'guardian'
 
@@ -31,7 +34,7 @@ export function AnnouncementsList({ area }: { area: Area }) {
   const { profile, student } = useSession()
   const columns = useColumns()
 
-  const acknowledge = async (row: Entity) => {
+  const acknowledge = async (row: RecordData) => {
     try {
       await api.post(`announcements/${row.id}/acknowledge`, { studentId: student!.id })
       successToast(t('Acknowledged'))
@@ -41,19 +44,20 @@ export function AnnouncementsList({ area }: { area: Area }) {
   }
 
   return (
-    <EntityList
+    <ResourceList
       className="mv-page"
       endpoint="announcements"
-      title={t('Announcements - Notifications School Unit')}
+      title={t('Center announcements')}
       backLink={{ to: `/${area}` as const }}
       columns={columns}
       query={area === 'admin' ? { school: profile?.school?.id } : { student: student?.id }}
-      createLink={area === 'admin' ? { to: editPath(area), search: { insert: true } } : undefined}
-      viewLink={row => ({ to: editPath(area), params: { id: String(row.id) }, search: { view: true } })}
-      viewTitle="Announcement"
+      createLink={area === 'admin' ? { to: editPath(area), search: { mode: 'new' } } : undefined}
+      viewLink={row => ({ to: editPath(area), params: { id: String(row.id) }, search: { mode: 'view' } })}
+      viewTitle={tKey('Announcement')}
+      copyLink={area === 'admin' ? row => ({ to: editPath(area), params: { id: String(row.id) }, search: { mode: 'copy' } }) : undefined}
       // The staff "Response list" action is hidden for now; its page (/admin/announcements-responses/$id) still exists.
       rowActions={area === 'guardian' ? [{
-        title: 'Acknowledged',
+        title: tKey('Acknowledged'),
         icon: <DrawOutlinedIcon />,
         color: 'success',
         disabled: row => !!row.acknowledgement,
@@ -63,10 +67,10 @@ export function AnnouncementsList({ area }: { area: Area }) {
   )
 }
 
-function useAnnouncementFields(entity: Entity, area: Area, insert: boolean): FieldConfig[] {
+function useAnnouncementFields(record: RecordData, area: Area, isNew: boolean): FieldConfig[] {
   const { t } = useTranslation()
   const school = useSchoolOptions(area === 'admin')
-  const departmentOptions = insert ? school.departmentsOfClasses(idsOf(entity.class)) : school.departmentOptions
+  const departmentOptions = isNew ? school.departmentsOfClasses(idsOf(record.class)) : school.departmentOptions
   return [
     { id: 'title', type: 'textarea', label: t('Announcement Title'), required: true },
     { id: 'publishDate', type: 'datetime-local', label: t('Announcement Date'), required: true },
@@ -80,22 +84,22 @@ function useAnnouncementFields(entity: Entity, area: Area, insert: boolean): Fie
   ]
 }
 
-export function AnnouncementEdit({ area, id, search }: { area: Area; id?: string; search: EntitySearch }) {
+export function AnnouncementEdit({ area, id, search }: { area: Area; id?: string; search: RecordSearch }) {
   const { t } = useTranslation()
   const mode = area === 'guardian' ? 'view' : modeOf(id, search)
-  const editor = useEntityEditor({ endpoint: 'announcements', id, duplicate: search.duplicate })
-  const fields = useAnnouncementFields(editor.entity, area, mode === 'insert')
+  const editor = useRecordForm({ endpoint: 'announcements', id, copy: search.mode === 'copy' })
+  const fields = useAnnouncementFields(editor.record, area, mode === 'new')
 
   return (
-    <EntityPage
-      caption={t('Announcements - Notifications')}
-      title={t('Announcement - Notification(gen)')}
+    <RecordForm
+      caption={t('Announcements')}
+      title={t('Announcement(gen)')}
       listLink={{ to: listPath(area) }}
       mode={mode}
       editor={editor}
-      sections={[{ title: t('Basic Information'), fields }]}
+      groups={[{ title: t('Basic Information'), fields }]}
       // Changing the classes clears the departments chosen for them.
-      onFieldChange={(field, _value, entity) => (field === 'class' ? { ...entity, departments: [] } : entity)}
+      onFieldChange={(field, _value, record) => (field === 'class' ? { ...record, departments: [] } : record)}
     />
   )
 }
@@ -103,7 +107,7 @@ export function AnnouncementEdit({ area, id, search }: { area: Area; id?: string
 /** Who has acknowledged an announcement (staff). */
 export function AnnouncementResponses({ id }: { id: string }) {
   const { t } = useTranslation()
-  const editor = useEntityEditor({ endpoint: 'announcements', id })
+  const editor = useRecordForm({ endpoint: 'announcements', id })
   const fields: FieldConfig[] = [
     { id: 'title', type: 'text', label: t('Announcement Title'), disabled: true },
     { id: 'publishDate', type: 'datetime-local', label: t('Announcement Date'), disabled: true },
@@ -112,18 +116,18 @@ export function AnnouncementResponses({ id }: { id: string }) {
   return (
     <div className="mv-page">
       <h1 className="mv-heading-l">
-        <span className="mv-caption-l">{t('Announcements - Notifications')}</span>
-        {t('Response List')}
+        <span className="mv-caption-l">{t('Announcements')}</span>
+        {t('Responses')}
       </h1>
-      {editor.loading ? <LinearProgress /> : <FormSection fields={fields} entity={editor.entity} onChange={() => undefined} />}
-      <EntityList
+      {editor.loading ? <LinearProgress /> : <FormProvider {...editor.form}><FieldGroup fields={fields} readOnly /></FormProvider>}
+      <ResourceList
         className="mv-mt-8"
         endpoint="announcements"
         path={`announcements/${id}/recipients`}
         backLink={{ to: listPath('admin') }}
         defaultSort={{ key: 'guardianName', order: 'asc' }}
         filters={[{
-          id: 'acknowledge', type: 'select', label: t('Response List'),
+          id: 'acknowledge', type: 'select', label: t('Responses'),
           options: [{ id: false, title: t('Have not acknowledged') }, { id: true, title: t('Have acknowledged') }],
         }]}
         columns={[

@@ -7,13 +7,17 @@ import ListItemIcon from '@mui/material/ListItemIcon'
 import Tooltip from '@mui/material/Tooltip'
 import AccessibilityNewIcon from '@mui/icons-material/AccessibilityNew'
 import CheckIcon from '@mui/icons-material/Check'
+import { tKey } from '@/lib/i18n'
 
-/** Same options as the previous app's toolbar (labels are translation keys); the choice is kept per browser. */
+/**
+ * Display aids a visitor can switch on and off: inverted colours, highlighted links, greyscale and larger text
+ * (labels are translation keys). Each one adds a class to <html>; the choice is kept per browser.
+ */
 const OPTIONS = [
-  { key: 'invert', css: 'mv-a11y-invert', label: 'Invert colours' },
-  { key: 'links', css: 'mv-a11y-links', label: 'Highlight links' },
-  { key: 'grayscale', css: 'mv-a11y-grayscale', label: 'Greyscale view' },
-  { key: 'large', css: 'mv-a11y-large', label: 'Larger text' },
+  { key: 'invert', css: 'mv-a11y-invert', label: tKey('Invert colours') },
+  { key: 'links', css: 'mv-a11y-links', label: tKey('Highlight links') },
+  { key: 'grayscale', css: 'mv-a11y-grayscale', label: tKey('Greyscale view') },
+  { key: 'large', css: 'mv-a11y-large', label: tKey('Larger text') },
 ] as const
 
 type Key = (typeof OPTIONS)[number]['key']

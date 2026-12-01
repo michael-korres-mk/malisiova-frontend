@@ -2,24 +2,24 @@ import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import FormField from './FormField'
-import type { Entity, FieldConfig } from './types'
+import FieldInput from './FieldInput'
+import type { FieldConfig, RecordData } from './types'
 
-/** FormField with its own record, reporting every change. */
+/** FieldInput with its own record, reporting every change. */
 function Harness({ field, initial = {}, onChange = () => undefined, error, compact, ariaLabel }: {
   field: FieldConfig
-  initial?: Entity
+  initial?: RecordData
   onChange?: (id: string, value: unknown) => void
   error?: string
   compact?: boolean
   ariaLabel?: string
 }) {
-  const [entity, setEntity] = useState<Entity>(initial)
+  const [record, setRecord] = useState<RecordData>(initial)
   return (
-    <FormField field={field} entity={entity} error={error} compact={compact} ariaLabel={ariaLabel}
-      onChange={(id, value) => {
-        setEntity(current => ({ ...current, [id]: value }))
-        onChange(id, value)
+    <FieldInput field={field} value={record[field.id]} record={record} error={error} compact={compact} ariaLabel={ariaLabel}
+      onChange={value => {
+        setRecord(current => ({ ...current, [field.id]: value }))
+        onChange(field.id, value)
       }} />
   )
 }
@@ -45,9 +45,9 @@ describe('text fields', () => {
   })
 
   it('show the error instead of the hint and mark the input invalid', () => {
-    render(<Harness field={{ id: 'afm', type: 'text', label: 'ΑΦΜ', hint: '9 ψηφία' }} error="Το ΑΦΜ δεν είναι έγκυρο" />)
+    render(<Harness field={{ id: 'afm', type: 'text', label: 'ΑΦΜ', hint: '9 ψηφία' }} error="Ο ΑΦΜ δεν είναι έγκυρος." />)
     expect(screen.getByLabelText('ΑΦΜ')).toHaveAttribute('aria-invalid', 'true')
-    expect(screen.getByText('Το ΑΦΜ δεν είναι έγκυρο')).toBeInTheDocument()
+    expect(screen.getByText('Ο ΑΦΜ δεν είναι έγκυρος.')).toBeInTheDocument()
     expect(screen.queryByText('9 ψηφία')).not.toBeInTheDocument()
   })
 
@@ -117,7 +117,7 @@ describe('select', () => {
   })
 
   it('says so when there is nothing to choose', async () => {
-    render(<Harness field={{ id: 'department', type: 'select', label: 'Τμήμα', options: [], noDataText: 'Δεν υπάρχουν τμήματα' }} />)
+    render(<Harness field={{ id: 'department', type: 'select', label: 'Τμήμα', options: [], emptyText: 'Δεν υπάρχουν τμήματα' }} />)
     await userEvent.click(screen.getByRole('combobox', { name: 'Τμήμα' }))
     expect(screen.getByRole('option', { name: 'Δεν υπάρχουν τμήματα' })).toHaveAttribute('aria-disabled', 'true')
   })

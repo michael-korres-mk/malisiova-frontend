@@ -1,42 +1,44 @@
+import { useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { isoDateTimeLocal } from '@/lib/format'
 import { useLookup } from '@/lib/lookups'
 import { MAX_PDF_BYTES } from '@/lib/files'
-import EntityList from '@/components/entity/EntityList'
-import EntityPage from '@/components/entity/EntityPage'
-import { useRememberedState } from '@/components/entity/listMemory'
-import { useEntityEditor, modeOf, type EntitySearch } from '@/components/entity/useEntityEditor'
-import type { Entity, FieldConfig, SectionConfig } from '@/components/entity/types'
+import ResourceList from '@/components/records/ResourceList'
+import RecordForm from '@/components/records/RecordForm'
+import { modeOf, useRecordForm } from '@/components/records/useRecordForm'
+import { gradesListSearchSchema, type GradeSearch } from './search'
+import type { RecordData, FieldConfig, GroupConfig } from '@/components/records/types'
 import { useDepartmentOptions, useLessonOptions } from '@/features/academics/schoolOptions'
 import { GRADE_PATTERN, loadTest, testPayload, type GradeRow } from './grades'
+import { tKey } from '@/lib/i18n'
 
-/** The tests of a class, newest first: drafts continue in the editor, published ones open read-only. */
+/**
+ * The tests of a class, newest first: drafts continue in the editor, published ones open read-only. The class is
+ * kept in the URL (?department=…).
+ */
 export function GradesList() {
   const { t } = useTranslation()
-  const [filters, setFilters] = useRememberedState<Entity>('staff-grades', {})
+  const { department } = gradesListSearchSchema.parse(useSearch({ strict: false }))
   const departments = useDepartmentOptions()
-  const department: number | undefined = filters.department ?? undefined
-  const editor = (row: Entity, view: boolean) => ({
+  const editor = (row: RecordData, view: boolean) => ({
     to: '/staff/grades-edit/{-$id}' as const,
     params: { id: String(row.id) },
-    search: { view: view || undefined, department },
+    search: { mode: view ? 'view' as const : undefined, department },
   })
 
   return (
-    <EntityList
+    <ResourceList
       className="mv-page"
       endpoint="assessments"
       title={t('Grades')}
       description={t('Grades help')}
       filters={[{
         id: 'department', type: 'select', label: t('Class'), options: departments, required: true, autoSelect: true,
-        noDataText: t('No classes available'), colSize: 6,
+        emptyText: t('No classes available'), colSize: 6,
       }]}
-      filterValues={filters}
-      onFiltersChange={setFilters}
       prompt={t('Select a class')}
-      createLink={department ? { to: '/staff/grades-edit/{-$id}', search: { insert: true, department } } : undefined}
-      createTitle="New test"
+      createLink={department ? { to: '/staff/grades-edit/{-$id}', search: { mode: 'new', department } } : undefined}
+      createTitle={tKey('New test')}
       defaultSort={{ key: 'evaluationDate', order: 'desc' }}
       columns={[
         { key: 'evaluationDate', title: t('Date'), format: 'datetime' },
@@ -52,16 +54,12 @@ export function GradesList() {
         },
       ]}
       rowActions={[
-        { title: 'View', variant: 'outlined', show: row => row.status === 'COMPLETED', link: row => editor(row, true) },
-        { title: 'Continue', variant: 'outlined', show: row => row.status !== 'COMPLETED', link: row => editor(row, false) },
+        { title: tKey('View'), variant: 'outlined', show: row => row.status === 'COMPLETED', link: row => editor(row, true) },
+        { title: tKey('Continue'), variant: 'outlined', show: row => row.status !== 'COMPLETED', link: row => editor(row, false) },
       ]}
       emptyText={t('No tests yet')}
     />
   )
-}
-
-export interface GradeSearch extends EntitySearch {
-  department?: number
 }
 
 /**
@@ -72,17 +70,17 @@ export function GradeEdit({ id, search }: { id?: string; search: GradeSearch }) 
   const { t } = useTranslation()
   const departments = useDepartmentOptions()
   const types = useLookup<{ id: string; title: string }>('assessments/evaluation-type/list')
-  const editor = useEntityEditor({
+  const editor = useRecordForm({
     endpoint: 'assessments',
     id,
     load: () => loadTest(id, search.department),
     loadKey: [search.department],
     loadEnabled: !!id || !!search.department,
-    dataTransformation: entity => testPayload(entity),
+    toRequest: values => testPayload(values),
   })
-  const entity = editor.entity
-  const lessons = useLessonOptions(entity.department ?? search.department)
-  const published = entity.status === 'COMPLETED'
+  const record = editor.record
+  const lessons = useLessonOptions(record.department ?? search.department)
+  const published = record.status === 'COMPLETED'
   const mode = published ? 'view' : modeOf(id, search)
 
   const fields: FieldConfig[] = [
@@ -97,28 +95,28 @@ export function GradeEdit({ id, search }: { id?: string; search: GradeSearch }) 
   const grid: FieldConfig = {
     id: 'rows', type: 'grid', label: t('Grades'), rowKey: 'studentId', rowLabel: 'name',
     hint: mode === 'view' ? undefined : t('Empty grades are not saved'),
-    noDataText: editor.loading ? t('Loading…') : t('No students in this class'),
+    emptyText: editor.loading ? t('Loading…') : t('No students in this class'),
     validate: rows => ((rows as GradeRow[]).some(row => row.grade.trim()) ? '' : t('Enter at least one grade')),
     columns: [
       { id: 'name', type: 'text', label: t('Student'), readonly: true, width: 'minmax(160px, 1.2fr)' },
       { id: 'grade', type: 'text', label: t('Grade (0–20)'), placeholder: t('Not graded'), inputMode: 'decimal', width: '160px',
-        pattern: GRADE_PATTERN, patternMessage: 'Grades go from 0 to 20' },
+        pattern: GRADE_PATTERN, patternMessage: tKey('Grades go from 0 to 20') },
       { id: 'comments', type: 'text', label: t('Comment'), maxLength: 255, width: 'minmax(160px, 2fr)' },
     ],
   }
-  const sections: SectionConfig[] = [{ fields }, { fields: [grid] }]
+  const sections: GroupConfig[] = [{ fields }, { fields: [grid] }]
 
   return (
-    <EntityPage
-      heading={mode === 'insert' ? t('New test') : mode === 'edit' ? t('Edit draft') : t('Published test')}
+    <RecordForm
+      heading={mode === 'new' ? t('New test') : mode === 'edit' ? t('Edit draft') : t('Published test')}
       caption={t('Grades')}
-      listLink={{ to: '/staff/grades' }}
+      listLink={{ to: '/staff/grades', search: { department: record.department ?? search.department } }}
       mode={mode}
       editor={editor}
-      sections={sections}
+      groups={sections}
       submitActions={[
-        { title: 'Save as draft', variant: 'outlined', transform: body => ({ ...body, complete: false }), successMessage: 'Draft saved' },
-        { title: 'Publish to parents', variant: 'contained', transform: body => ({ ...body, complete: true }), successMessage: 'Grades published' },
+        { title: tKey('Save as draft'), variant: 'outlined', transform: body => ({ ...body, complete: false }), successMessage: tKey('Draft saved') },
+        { title: tKey('Publish to parents'), variant: 'contained', transform: body => ({ ...body, complete: true }), successMessage: tKey('Grades published') },
       ]}
     />
   )

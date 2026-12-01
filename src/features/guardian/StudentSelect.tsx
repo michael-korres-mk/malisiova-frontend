@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { FormProvider, useForm, useWatch } from 'react-hook-form'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import Button from '@mui/material/Button'
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import { selectStudent, useSession } from '@/lib/session'
-import FormSection from '@/components/entity/FormSection'
-import type { Entity, FieldConfig } from '@/components/entity/types'
+import FieldGroup from '@/components/records/FieldGroup'
+import type { FieldConfig, RecordData } from '@/components/records/types'
 
 /** A guardian chooses which child to view; every parent screen is about that child. */
 export default function StudentSelect() {
@@ -13,7 +13,8 @@ export default function StudentSelect() {
   const navigate = useNavigate()
   const { profile, student } = useSession()
   const students = profile?.students ?? []
-  const [entity, setEntity] = useState<Entity>({ student: student?.id ?? null })
+  const form = useForm<RecordData>({ defaultValues: { student: student?.id ?? null } })
+  const chosenId = useWatch({ control: form.control, name: 'student' })
 
   const fields: FieldConfig[] = [{
     id: 'student', type: 'radio', label: t('Student Select'), required: true,
@@ -21,7 +22,7 @@ export default function StudentSelect() {
   }]
 
   const proceed = () => {
-    const chosen = students.find(s => s.id === entity.student)
+    const chosen = students.find(s => s.id === chosenId)
     if (!chosen) return
     selectStudent(chosen)
     navigate({ to: '/guardian' })
@@ -29,9 +30,11 @@ export default function StudentSelect() {
 
   return (
     <section className="mv-page">
-      <FormSection fields={fields} entity={entity} onChange={(id, value) => setEntity(current => ({ ...current, [id]: value }))} />
+      <FormProvider {...form}>
+        <FieldGroup fields={fields} />
+      </FormProvider>
       <div className="mv-button-group">
-        <Button variant="contained" endIcon={<ArrowForwardIcon />} disabled={entity.student == null} onClick={proceed}>{t('Continue')}</Button>
+        <Button variant="contained" endIcon={<ArrowForwardIcon />} disabled={chosenId == null} onClick={proceed}>{t('Continue')}</Button>
       </div>
     </section>
   )

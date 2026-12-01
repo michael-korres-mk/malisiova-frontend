@@ -2,7 +2,7 @@ import CheckIcon from '@mui/icons-material/Check'
 import ScheduleIcon from '@mui/icons-material/Schedule'
 import CloseIcon from '@mui/icons-material/Close'
 import RemoveIcon from '@mui/icons-material/Remove'
-import type { Entity } from '@/components/entity/types'
+import type { RecordData } from '@/components/records/types'
 
 export type AttendanceStatus = 'PRESENT' | 'LATE' | 'ABSENT'
 
@@ -36,7 +36,7 @@ export const markAllPresent = (entries: SheetEntry[] = []): SheetEntry[] =>
   entries.map(entry => (entry.status ? entry : { ...entry, status: 'PRESENT' }))
 
 /** The sheet as the API returns it → form state (the class, lesson and date it was asked for, plus the roster). */
-export function sheetToForm(key: Entity, sheet: Entity): Entity {
+export function sheetToForm(key: RecordData, sheet: RecordData): RecordData {
   const entries = ((sheet.entries ?? []) as Partial<SheetEntry>[]).map(entry => ({
     studentId: entry.studentId,
     studentName: entry.studentName ?? '',
@@ -48,7 +48,7 @@ export function sheetToForm(key: Entity, sheet: Entity): Entity {
 }
 
 /** Form state → request body: recorded students only; "justified" only where it applies. */
-export function sheetPayload(form: Entity): Entity {
+export function sheetPayload(form: RecordData): RecordData {
   return {
     departmentId: form.department,
     lessonId: form.lesson,

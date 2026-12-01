@@ -2,10 +2,10 @@ import { useTranslation } from 'react-i18next'
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import { formatDate } from '@/lib/format'
-import type { Entity } from '@/components/entity/types'
+import type { RecordData } from '@/components/records/types'
 
 /** One evaluation in a card list; staff also see whether parents can read it. */
-export default function EvaluationCard({ evaluation, staff }: { evaluation: Entity; staff?: boolean }) {
+export default function EvaluationCard({ evaluation, staff }: { evaluation: RecordData; staff?: boolean }) {
   const { t } = useTranslation()
   return (
     <>

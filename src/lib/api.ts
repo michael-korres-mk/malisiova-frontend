@@ -2,10 +2,10 @@ import axios, { AxiosError } from 'axios'
 import keycloak, { getAccessToken } from './keycloak'
 import { env } from './env'
 import i18n from './i18n'
-import { createStore } from './store'
+import { createStore } from 'zustand/vanilla'
 
 /** Number of API calls in flight; the top progress bar is shown while it is above zero. */
-export const activity = createStore({ pending: 0, failed: false })
+export const activity = createStore(() => ({ pending: 0, failed: false }))
 
 const api = axios.create({ baseURL: env.apiUrl })
 api.defaults.headers.post['Content-Type'] = 'application/json'
@@ -20,17 +20,17 @@ api.interceptors.request.use(async config => {
     config.headers.Authorization = `Bearer ${token}`
   }
   config.headers['Accept-Language'] = apiLanguage()
-  activity.set(state => ({ pending: state.pending + 1, failed: false }))
+  activity.setState(state => ({ pending: state.pending + 1, failed: false }))
   return config
 })
 
 api.interceptors.response.use(
   response => {
-    activity.set(state => ({ ...state, pending: Math.max(0, state.pending - 1) }))
+    activity.setState(state => ({ ...state, pending: Math.max(0, state.pending - 1) }))
     return response
   },
   (error: AxiosError) => {
-    activity.set(state => ({ pending: Math.max(0, state.pending - 1), failed: true }))
+    activity.setState(state => ({ pending: Math.max(0, state.pending - 1), failed: true }))
     if (error.response?.status === 401) {
       signInAgainOnce()
     }

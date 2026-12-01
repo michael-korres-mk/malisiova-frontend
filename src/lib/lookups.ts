@@ -1,7 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import api from './api'
 
-/** Reference lists (classes, departments, lessons, students…), cached for ten minutes like the previous app. */
+/**
+ * Reference lists (classes, departments, lessons, students…). They change rarely, so a loaded list is reused for ten
+ * minutes before it is fetched again.
+ */
 export function useLookup<T = { id: number; title: string }>(path: string, params?: Record<string, unknown>, enabled = true) {
   return useQuery({
     queryKey: ['lookup', path, params],

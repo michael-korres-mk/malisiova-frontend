@@ -5,7 +5,7 @@ import { isStaff, session } from '@/lib/session'
 export const Route = createFileRoute('/')({
   beforeLoad: () => {
     if (isStaff()) throw redirect({ to: '/admin', replace: true })
-    if (session.get().student?.id) throw redirect({ to: '/guardian', replace: true })
+    if (session.getState().student?.id) throw redirect({ to: '/guardian', replace: true })
     throw redirect({ to: '/student-select', replace: true })
   },
 })

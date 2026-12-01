@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { formatGrade } from '@/lib/format'
 import { useSession } from '@/lib/session'
-import EntityList from '@/components/entity/EntityList'
-import type { Entity } from '@/components/entity/types'
+import ResourceList from '@/components/records/ResourceList'
+import type { RecordData } from '@/components/records/types'
 import { statusStyle } from '@/features/attendance/status'
 import { gradeClass } from '@/features/grades/grades'
 import EvaluationCard from '@/features/evaluations/EvaluationCard'
@@ -17,13 +17,13 @@ export function GuardianGrades() {
   const { t } = useTranslation()
   const child = useChild()
   return (
-    <EntityList
+    <ResourceList
       className="mv-page"
       endpoint="assessments"
       path={`assessments/student/${child.id}/grades`}
       paged={false}
       select={data => data.grades ?? []}
-      keyFigures={data => (data.averages ?? []).map((average: Entity) => ({
+      keyFigures={data => (data.averages ?? []).map((average: RecordData) => ({
         value: formatGrade(average.average),
         label: `${average.lesson} · ${t('average of', { count: average.count })}`,
       }))}
@@ -48,7 +48,7 @@ export function GuardianAttendance() {
   const { t } = useTranslation()
   const child = useChild()
   return (
-    <EntityList
+    <ResourceList
       className="mv-page"
       endpoint="attendance"
       path={`attendance/student/${child.id}`}
@@ -85,7 +85,7 @@ export function GuardianEvaluations() {
   const { t } = useTranslation()
   const child = useChild()
   return (
-    <EntityList
+    <ResourceList
       className="mv-page"
       endpoint="evaluations"
       query={{ student: child.id }}

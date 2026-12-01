@@ -1,7 +1,7 @@
 import api from '@/lib/api'
 import { apiDateTime, formatGrade, isoDateTimeLocal } from '@/lib/format'
 import type { UploadedFile } from '@/lib/files'
-import type { Entity, Option } from '@/components/entity/types'
+import type { RecordData, Option } from '@/components/records/types'
 import { studentOptions } from '@/features/academics/schoolOptions'
 
 /** A grade on the 0–20 scale, with up to two decimals and a comma or a point ("16,5", "20", "7.25"). */
@@ -35,7 +35,7 @@ export interface GradeRow {
  * A test as form state: a draft (or a new test) lists the whole class, so missing grades can be filled in;
  * a published test lists the grades it holds.
  */
-export function testToForm(test: TestDetails | null, roster: Option[], department?: number): Entity {
+export function testToForm(test: TestDetails | null, roster: Option[], department?: number): RecordData {
   const rowOf = (studentId: number, name: string, graded?: TestDetails['assessmentStudents'][number]): GradeRow =>
     ({ studentId, name, grade: graded?.grade ?? '', comments: graded?.comments ?? '' })
   if (!test) {
@@ -63,7 +63,7 @@ export function testToForm(test: TestDetails | null, roster: Option[], departmen
 }
 
 /** Loads a test (when there is an id) and the class roster its form is built from. */
-export async function loadTest(id: string | undefined, department: number | undefined): Promise<Entity> {
+export async function loadTest(id: string | undefined, department: number | undefined): Promise<RecordData> {
   const test = id ? (await api.get<TestDetails>(`assessments/${id}`)).data : null
   const departmentId = department ?? test?.department?.id
   if (test?.status === 'COMPLETED' || !departmentId) return testToForm(test, [], departmentId)
@@ -74,7 +74,7 @@ export async function loadTest(id: string | undefined, department: number | unde
 }
 
 /** Form state → request body. Students without a grade are left out; `complete` publishes to parents. */
-export function testPayload(form: Entity, complete = false): Entity {
+export function testPayload(form: RecordData, complete = false): RecordData {
   return {
     id: form.id,
     department: { id: form.department },

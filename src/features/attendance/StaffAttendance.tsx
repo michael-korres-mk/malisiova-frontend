@@ -1,17 +1,19 @@
 import { useState } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import { isoDate } from '@/lib/format'
-import EntityList from '@/components/entity/EntityList'
-import EntityPage from '@/components/entity/EntityPage'
-import { useRememberedState } from '@/components/entity/listMemory'
-import { useEntityEditor } from '@/components/entity/useEntityEditor'
-import type { Entity, FieldConfig, Option } from '@/components/entity/types'
+import { attendanceSearchSchema } from './search'
+import ResourceList from '@/components/records/ResourceList'
+import RecordForm from '@/components/records/RecordForm'
+import { useRecordForm } from '@/components/records/useRecordForm'
+import type { RecordData, FieldConfig, Option } from '@/components/records/types'
 import { useDepartmentOptions, useLessonOptions } from '@/features/academics/schoolOptions'
 import {
   justifiable, markAllPresent, recordedCount, sheetPayload, sheetToForm, STATUSES, STATUS_STYLE, type SheetEntry,
 } from './status'
+import { tKey } from '@/lib/i18n'
 
 const KEY_FIELDS = ['department', 'lesson', 'date']
 
@@ -19,8 +21,15 @@ const KEY_FIELDS = ['department', 'lesson', 'date']
 export default function StaffAttendance() {
   const { t } = useTranslation()
   const [tab, setTab] = useState<'sheet' | 'summary'>('sheet')
-  // The class, lesson and day being recorded: kept while the user visits other screens.
-  const [sheetKey, setSheetKey] = useRememberedState<Entity>('staff-attendance', { date: isoDate() })
+  // The class, lesson and day being recorded are kept in the URL (?department=…&lesson=…&date=…); the day defaults to today.
+  const search = attendanceSearchSchema.parse(useSearch({ strict: false }))
+  const navigate = useNavigate()
+  const sheetKey: RecordData = { department: search.department ?? null, lesson: search.lesson ?? null, date: search.date ?? isoDate() }
+  const setSheetKey = (key: RecordData) => navigate({
+    to: '/staff/attendance',
+    search: { department: key.department ?? undefined, lesson: key.lesson ?? undefined, date: key.date && key.date !== isoDate() ? key.date : undefined },
+    replace: true,
+  })
 
   return (
     <section className="mv-page">
@@ -41,20 +50,20 @@ export default function StaffAttendance() {
   )
 }
 
-function AttendanceSheet({ sheetKey, onKeyChange }: { sheetKey: Entity; onKeyChange: (key: Entity) => void }) {
+function AttendanceSheet({ sheetKey, onKeyChange }: { sheetKey: RecordData; onKeyChange: (key: RecordData) => void }) {
   const { t } = useTranslation()
   const today = isoDate()
   const departments = useDepartmentOptions()
   const lessons = useLessonOptions(sheetKey.department ?? undefined)
   const ready = !!(sheetKey.department && sheetKey.lesson && sheetKey.date)
-  const editor = useEntityEditor({
+  const editor = useRecordForm({
     endpoint: 'attendance',
     loadPath: 'attendance/sheet',
     loadParams: { department: sheetKey.department, lesson: sheetKey.lesson, date: sheetKey.date },
     loadEnabled: ready,
     initial: { ...sheetKey, entries: [] },
-    editTransformation: sheet => sheetToForm(sheetKey, sheet),
-    dataTransformation: sheetPayload,
+    toForm: sheet => sheetToForm(sheetKey, sheet),
+    toRequest: sheetPayload,
     savePath: 'attendance/sheet',
     saveMethod: 'put',
     applyResponse: true,
@@ -66,13 +75,13 @@ function AttendanceSheet({ sheetKey, onKeyChange }: { sheetKey: Entity; onKeyCha
   })
   const keyFields: FieldConfig[] = [
     { id: 'department', type: 'select', label: t('Class'), options: departments, required: true, autoSelect: true,
-      noDataText: t('No classes available'), colSize: 4 },
+      emptyText: t('No classes available'), colSize: 4 },
     { id: 'lesson', type: 'select', label: t('Lesson'), options: lessons, required: true, disabled: !sheetKey.department, colSize: 4 },
     { id: 'date', type: 'date', label: t('Date'), required: true, max: today, colSize: 4 },
   ]
   const entries: FieldConfig = {
     id: 'entries', type: 'grid', rowKey: 'studentId', rowLabel: 'studentName',
-    noDataText: editor.loading ? t('Loading…') : t('No students in this class'),
+    emptyText: editor.loading ? t('Loading…') : t('No students in this class'),
     validate: rows => (recordedCount(rows as SheetEntry[]) ? '' : t('Record at least one student')),
     columns: [
       { id: 'studentName', type: 'text', label: t('Student'), readonly: true, width: 'minmax(160px, 1.2fr)' },
@@ -85,25 +94,25 @@ function AttendanceSheet({ sheetKey, onKeyChange }: { sheetKey: Entity; onKeyCha
   }
 
   return (
-    <EntityPage
+    <RecordForm
       className=""
       mode="edit"
       editor={editor}
       stay
-      successMessage="Attendance saved"
-      submitActions={[{ title: 'Save attendance' }]}
-      sections={[
+      successMessage={tKey('Attendance saved')}
+      submitActions={[{ title: tKey('Save attendance') }]}
+      groups={[
         { fields: keyFields, description: ready ? undefined : t('Select class, lesson and date') },
         {
           hidden: !ready,
           fields: [entries],
-          summary: entity => `${t('Recorded')}: ${recordedCount(entity.entries)}/${entity.entries?.length ?? 0}`,
-          actions: [{ title: 'Mark all present', onClick: entity => ({ ...entity, entries: markAllPresent(entity.entries) }) }],
+          summary: record => `${t('Recorded')}: ${recordedCount(record.entries)}/${record.entries?.length ?? 0}`,
+          actions: [{ title: tKey('Mark all present'), onClick: record => ({ ...record, entries: markAllPresent(record.entries) }) }],
         },
       ]}
       // Another class, lesson or day is another sheet: its rows load afresh.
-      onFieldChange={(field, _value, entity) =>
-        field === 'department' ? { ...entity, lesson: null, entries: [] } : KEY_FIELDS.includes(field) ? { ...entity, entries: [] } : entity}
+      onFieldChange={(field, _value, record) =>
+        field === 'department' ? { ...record, lesson: null, entries: [] } : KEY_FIELDS.includes(field) ? { ...record, entries: [] } : record}
       onEdit={(field, value) => {
         if (!KEY_FIELDS.includes(field)) return
         onKeyChange({ ...sheetKey, [field]: value, ...(field === 'department' ? { lesson: null } : {}) })
@@ -117,12 +126,12 @@ function ClassTotals({ department, onDepartmentChange }: { department?: number; 
   const { t } = useTranslation()
   const departments = useDepartmentOptions()
   return (
-    <EntityList
+    <ResourceList
       endpoint="attendance"
       paged={false}
       path={filters => `attendance/department/${filters.department}/summary`}
       filters={[{ id: 'department', type: 'select', label: t('Class'), options: departments, required: true, autoSelect: true,
-        noDataText: t('No classes available'), colSize: 4 }]}
+        emptyText: t('No classes available'), colSize: 4 }]}
       filterValues={{ department }}
       onFiltersChange={values => onDepartmentChange(values.department)}
       prompt={t('Select a class')}

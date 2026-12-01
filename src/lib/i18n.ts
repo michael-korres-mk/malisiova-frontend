@@ -36,4 +36,10 @@ i18n.use(initReactI18next).init({
 })
 document.documentElement.lang = i18n.language
 
+/**
+ * Marks a translation key that is stored as a value (a button title, a breadcrumb, a validation message) and
+ * translated where it is shown, so the key extractor (i18next-cli) finds it.
+ */
+export const tKey = <K extends string>(key: K): K => key
+
 export default i18n

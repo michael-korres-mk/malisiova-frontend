@@ -9,10 +9,10 @@ describe('LinkTarget', () => {
   it('accepts registered paths with their params and search', () => {
     const targets: LinkTarget[] = [
       { to: '/admin' },
-      { to: '/users-edit/{-$id}', search: { insert: true } },
-      { to: '/users-edit/{-$id}', params: { id: '4' }, search: { view: true } },
+      { to: '/users-edit/{-$id}', search: { mode: 'new' } },
+      { to: '/users-edit/{-$id}', params: { id: '4' }, search: { mode: 'view' } },
       { to: '/admin/events-responses/$id', params: { id: '9' } },
-      { to: '/staff/grades-edit/{-$id}', search: { insert: true, department: 2 } },
+      { to: '/staff/grades-edit/{-$id}', search: { mode: 'new', department: 2 } },
     ]
     expect(targets).toHaveLength(5)
   })

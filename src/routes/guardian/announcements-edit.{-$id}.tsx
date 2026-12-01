@@ -1,10 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { validateEntitySearch } from '@/components/entity/useEntityEditor'
+import { validateRecordSearch } from '@/components/records/searchParams'
 import { AnnouncementEdit } from '@/features/announcements/Announcements'
+import { tKey } from '@/lib/i18n'
 
 export const Route = createFileRoute('/guardian/announcements-edit/{-$id}')({
-  validateSearch: validateEntitySearch,
-  staticData: { breadcrumb: 'Announcement' },
+  validateSearch: validateRecordSearch,
+  staticData: { breadcrumb: tKey('Announcement') },
   component: Page,
 })
 

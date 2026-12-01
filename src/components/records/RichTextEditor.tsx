@@ -15,6 +15,7 @@ import FormatAlignLeftIcon from '@mui/icons-material/FormatAlignLeft'
 import FormatAlignCenterIcon from '@mui/icons-material/FormatAlignCenter'
 import FormatAlignRightIcon from '@mui/icons-material/FormatAlignRight'
 import FormatAlignJustifyIcon from '@mui/icons-material/FormatAlignJustify'
+import { tKey } from '@/lib/i18n'
 
 interface Props {
   value?: string
@@ -24,7 +25,7 @@ interface Props {
   placeholder?: string
 }
 
-/** Rich text (bold, italic, underline, strike, alignment), stored as HTML like the previous editor. */
+/** Rich text (bold, italic, underline, strike, alignment), kept as HTML. */
 export default function RichTextEditor({ value = '', onChange, label, error, placeholder }: Props) {
   const { t } = useTranslation()
   const editor = useEditor({
@@ -38,7 +39,7 @@ export default function RichTextEditor({ value = '', onChange, label, error, pla
     onUpdate: ({ editor: current }) => onChange(current.isEmpty ? '' : current.getHTML()),
   })
 
-  // Keep the editor in step when the value is replaced from outside (e.g. the entity finished loading).
+  // Keep the editor in step when the value is replaced from outside (e.g. the record finished loading).
   useEffect(() => {
     if (editor && value !== editor.getHTML() && !(value === '' && editor.isEmpty)) {
       editor.commands.setContent(value, false)
@@ -47,14 +48,14 @@ export default function RichTextEditor({ value = '', onChange, label, error, pla
 
   const tools = editor
     ? [
-        { title: 'Bold', icon: <FormatBoldIcon />, active: editor.isActive('bold'), run: () => editor.chain().focus().toggleBold().run() },
-        { title: 'Italic', icon: <FormatItalicIcon />, active: editor.isActive('italic'), run: () => editor.chain().focus().toggleItalic().run() },
-        { title: 'Underline', icon: <FormatUnderlinedIcon />, active: editor.isActive('underline'), run: () => editor.chain().focus().toggleUnderline().run() },
-        { title: 'Strikethrough', icon: <StrikethroughSIcon />, active: editor.isActive('strike'), run: () => editor.chain().focus().toggleStrike().run() },
-        { title: 'Align left', icon: <FormatAlignLeftIcon />, active: editor.isActive({ textAlign: 'left' }), run: () => editor.chain().focus().setTextAlign('left').run() },
-        { title: 'Align center', icon: <FormatAlignCenterIcon />, active: editor.isActive({ textAlign: 'center' }), run: () => editor.chain().focus().setTextAlign('center').run() },
-        { title: 'Align right', icon: <FormatAlignRightIcon />, active: editor.isActive({ textAlign: 'right' }), run: () => editor.chain().focus().setTextAlign('right').run() },
-        { title: 'Justify', icon: <FormatAlignJustifyIcon />, active: editor.isActive({ textAlign: 'justify' }), run: () => editor.chain().focus().setTextAlign('justify').run() },
+        { title: tKey('Bold'), icon: <FormatBoldIcon />, active: editor.isActive('bold'), run: () => editor.chain().focus().toggleBold().run() },
+        { title: tKey('Italic'), icon: <FormatItalicIcon />, active: editor.isActive('italic'), run: () => editor.chain().focus().toggleItalic().run() },
+        { title: tKey('Underline'), icon: <FormatUnderlinedIcon />, active: editor.isActive('underline'), run: () => editor.chain().focus().toggleUnderline().run() },
+        { title: tKey('Strikethrough'), icon: <StrikethroughSIcon />, active: editor.isActive('strike'), run: () => editor.chain().focus().toggleStrike().run() },
+        { title: tKey('Align left'), icon: <FormatAlignLeftIcon />, active: editor.isActive({ textAlign: 'left' }), run: () => editor.chain().focus().setTextAlign('left').run() },
+        { title: tKey('Align center'), icon: <FormatAlignCenterIcon />, active: editor.isActive({ textAlign: 'center' }), run: () => editor.chain().focus().setTextAlign('center').run() },
+        { title: tKey('Align right'), icon: <FormatAlignRightIcon />, active: editor.isActive({ textAlign: 'right' }), run: () => editor.chain().focus().setTextAlign('right').run() },
+        { title: tKey('Justify'), icon: <FormatAlignJustifyIcon />, active: editor.isActive({ textAlign: 'justify' }), run: () => editor.chain().focus().setTextAlign('justify').run() },
       ]
     : []
 

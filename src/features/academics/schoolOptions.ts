@@ -1,6 +1,6 @@
 import { useLookup, uniqueDepartments, type DepartmentOption } from '@/lib/lookups'
 import { useSession } from '@/lib/session'
-import type { Option } from '@/components/entity/types'
+import type { Option } from '@/components/records/types'
 
 /** The center's classes (grade levels) and departments, as select options; staff only. */
 export function useSchoolOptions(enabled = true) {

@@ -4,11 +4,11 @@ import CloseIcon from '@mui/icons-material/Close'
 import i18n from '@/lib/i18n'
 import { formatDate, formatDateTime, formatLongDate, translate } from '@/lib/format'
 import RichText from '@/components/common/RichText'
-import type { ColumnConfig, Entity } from './types'
-import { valueAt } from './fieldUtils'
+import type { ColumnConfig, RecordData } from './types'
+import { valueAt } from './fields'
 
 /** Renders one cell from its column metadata. */
-export function renderCell(column: ColumnConfig, row: Entity): ReactNode {
+export function renderCell(column: ColumnConfig, row: RecordData): ReactNode {
   const value = valueAt(row, column.key)
   if (typeof column.format === 'function') return column.format(value, row)
   switch (column.format) {

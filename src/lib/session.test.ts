@@ -13,7 +13,7 @@ const guardian: Profile = {
 }
 
 describe('session helpers', () => {
-  beforeEach(() => session.set({ profile: null, student: null }))
+  beforeEach(() => session.setState({ profile: null, student: null }))
 
   it('tell staff from guardians', () => {
     expect(isStaff({ profile: staff, student: null })).toBe(true)
@@ -32,19 +32,19 @@ describe('session helpers', () => {
     vi.mocked(api.get).mockResolvedValueOnce({ data: staff })
     await loadProfile()
     expect(api.get).toHaveBeenCalledWith('users/profile')
-    expect(session.get().profile).toEqual(staff)
+    expect(session.getState().profile).toEqual(staff)
   })
 
   it('remember the chosen child for the browser tab', () => {
     selectStudent(guardian.students[0])
-    expect(session.get().student?.id).toBe(7)
+    expect(session.getState().student?.id).toBe(7)
     expect(JSON.parse(sessionStorage.getItem('selectedStudent')!)).toMatchObject({ id: 7 })
   })
 
   it('give components the state and the derived helpers, updating on change', () => {
     const { result } = renderHook(() => useSession())
     expect(result.current.isStaff).toBe(false)
-    act(() => session.set({ profile: staff }))
+    act(() => session.setState({ profile: staff }))
     expect(result.current.isStaff).toBe(true)
     expect(result.current.hasAuthority('evaluations_edit')).toBe(true)
   })

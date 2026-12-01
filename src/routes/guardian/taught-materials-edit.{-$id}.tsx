@@ -1,10 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { validateEntitySearch } from '@/components/entity/useEntityEditor'
+import { validateRecordSearch } from '@/components/records/searchParams'
 import { MaterialEdit } from '@/features/materials/TaughtMaterials'
+import { tKey } from '@/lib/i18n'
 
 export const Route = createFileRoute('/guardian/taught-materials-edit/{-$id}')({
-  validateSearch: validateEntitySearch,
-  staticData: { breadcrumb: 'Taught Material' },
+  validateSearch: validateRecordSearch,
+  staticData: { breadcrumb: tKey('Taught Material') },
   component: Page,
 })
 
