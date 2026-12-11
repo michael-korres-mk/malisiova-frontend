@@ -23,10 +23,4 @@ export const apiDateTime = (value: unknown) => (valid(value) ? dayjs(value as st
 /** Greek grade notation: decimal comma, dash when there is no grade. */
 export const formatGrade = (value: unknown) => (value == null || value === '' ? '–' : String(value).replace('.', ','))
 
-/** Current school year as "2026-2027": a new year starts in September. */
-export function schoolYear(today = new Date()) {
-  const year = today.getFullYear()
-  return today.getMonth() <= 7 ? `${year - 1}-${year}` : `${year}-${year + 1}`
-}
-
 export const translate = (value: unknown) => (value == null || value === '' ? '' : i18n.t(String(value)))

@@ -16,4 +16,6 @@ export const API_VALUE_KEYS = [
   tKey('APPROVAL'), tKey('STATEMENT'),
   // attendance/AttendanceStatus
   tKey('PRESENT'), tKey('LATE'), tKey('ABSENT'),
+  // organization/GroupKind, shared/model/Gender
+  tKey('CLASS'), tKey('SMALL_GROUP'), tKey('ONE_TO_ONE'), tKey('MALE'), tKey('FEMALE'),
 ] as const

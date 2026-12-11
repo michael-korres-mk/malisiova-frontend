@@ -9,7 +9,7 @@ import ResourceList from '@/components/records/ResourceList'
 import RecordForm from '@/components/records/RecordForm'
 import { useRecordForm } from '@/components/records/useRecordForm'
 import type { RecordData, FieldConfig, Option } from '@/components/records/types'
-import { useDepartmentOptions, useLessonOptions } from '@/features/academics/schoolOptions'
+import { useDepartmentOptions, useLessonOptions, useSchoolYearFilter } from '@/features/academics/schoolOptions'
 import {
   justifiable, markAllPresent, recordedCount, sheetPayload, sheetToForm, STATUSES, STATUS_STYLE, type SheetEntry,
 } from './status'
@@ -124,16 +124,22 @@ function AttendanceSheet({ sheetKey, onKeyChange }: { sheetKey: RecordData; onKe
 /** Late arrivals and absences per student of a class, over the school year. */
 function ClassTotals({ department, onDepartmentChange }: { department?: number; onDepartmentChange: (id: number) => void }) {
   const { t } = useTranslation()
-  const departments = useDepartmentOptions()
+  // Earlier years' totals: a group of that year (the sheet itself is always the current year's).
+  const [schoolYear, setSchoolYear] = useState<number | undefined>()
+  const departments = useDepartmentOptions(schoolYear)
+  const yearFilter = useSchoolYearFilter()
   return (
     <ResourceList
       endpoint="attendance"
       paged={false}
       path={filters => `attendance/department/${filters.department}/summary`}
-      filters={[{ id: 'department', type: 'select', label: t('Class'), options: departments, required: true, autoSelect: true,
-        emptyText: t('No classes available'), colSize: 4 }]}
-      filterValues={{ department }}
-      onFiltersChange={values => onDepartmentChange(values.department)}
+      filters={[yearFilter, { id: 'department', type: 'select', label: t('Class'), options: departments, required: true, autoSelect: true,
+        emptyText: t('No classes available'), colSize: 4, resetWith: 'schoolYear' }]}
+      filterValues={{ schoolYear, department }}
+      onFiltersChange={values => {
+        setSchoolYear(values.schoolYear)
+        onDepartmentChange(values.department)
+      }}
       prompt={t('Select a class')}
       rowKey={row => row.studentId}
       columns={[

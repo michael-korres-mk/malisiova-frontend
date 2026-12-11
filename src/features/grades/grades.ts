@@ -2,7 +2,8 @@ import api from '@/lib/api'
 import { apiDateTime, formatGrade, isoDateTimeLocal } from '@/lib/format'
 import type { UploadedFile } from '@/lib/files'
 import type { RecordData, Option } from '@/components/records/types'
-import { studentOptions } from '@/features/academics/schoolOptions'
+import { rosterOptions } from '@/features/organization/groupOptions'
+import type { EnrolmentView } from '@/features/organization/types'
 
 /** A grade on the 0–20 scale, with up to two decimals and a comma or a point ("16,5", "20", "7.25"). */
 export const GRADE_PATTERN = /^\s*(20([.,]0{1,2})?|1?\d([.,]\d{1,2})?)\s*$/
@@ -67,10 +68,10 @@ export async function loadTest(id: string | undefined, department: number | unde
   const test = id ? (await api.get<TestDetails>(`assessments/${id}`)).data : null
   const departmentId = department ?? test?.department?.id
   if (test?.status === 'COMPLETED' || !departmentId) return testToForm(test, [], departmentId)
-  const students = (await api.get<{ id: number; firstName: string; lastName: string }[]>('structures/students/list', {
-    params: { department: departmentId },
-  })).data
-  return testToForm(test, studentOptions(students), departmentId)
+  // The group's roster on the day of the test (today for a new one).
+  const on = test?.evaluationDate ? String(test.evaluationDate).slice(0, 10) : undefined
+  const roster = (await api.get<EnrolmentView[]>(`v1/groups/${departmentId}/students`, { params: on ? { on } : undefined })).data
+  return testToForm(test, rosterOptions(roster), departmentId)
 }
 
 /** Form state → request body. Students without a grade are left out; `complete` publishes to parents. */
