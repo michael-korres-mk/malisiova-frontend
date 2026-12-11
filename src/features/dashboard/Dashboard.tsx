@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { SvgIconComponent } from '@mui/icons-material'
 import api, { type Page } from '@/lib/api'
 import type { StaticRoutePath } from '@/lib/links'
-import { GUARDIAN_NAV, STAFF_NAV, type NavItem } from '@/lib/navigation'
+import { GUARDIAN_NAV, ORGANIZATION_NAV, STAFF_NAV, allowedNav, type NavItem } from '@/lib/navigation'
 import { useSession } from '@/lib/session'
 
 interface Card {
@@ -15,7 +15,7 @@ interface Card {
   notification?: string | null
 }
 
-function CardGrid({ cards }: { cards: Card[] }) {
+export function CardGrid({ cards }: { cards: Card[] }) {
   const { t } = useTranslation()
   return (
     <div className="mv-dashboard">
@@ -39,7 +39,23 @@ function CardGrid({ cards }: { cards: Card[] }) {
 const sections = (items: NavItem[]) => items.filter(item => !item.exact && item.to !== '/student-select')
 
 export function StaffDashboard() {
-  return <CardGrid cards={sections(STAFF_NAV).map(({ to, title, icon }) => ({ to, title, icon }))} />
+  const { hasAuthority } = useSession()
+  return <CardGrid cards={sections(allowedNav(STAFF_NAV, hasAuthority)).map(({ to, title, icon }) => ({ to, title, icon }))} />
+}
+
+/** Administration of the centre's structure: one card per screen the user may open. */
+export function OrganizationDashboard() {
+  const { t } = useTranslation()
+  const { hasAuthority } = useSession()
+  return (
+    <section className="mv-page">
+      <header className="mv-page__header">
+        <h1 className="mv-heading-xl">{t('Organisation')}</h1>
+        <p className="mv-body-s">{t('Organisation help')}</p>
+      </header>
+      <CardGrid cards={allowedNav(ORGANIZATION_NAV, hasAuthority).map(({ to, title, icon }) => ({ to, title, icon }))} />
+    </section>
+  )
 }
 
 /** Parent home: one card per area, with a note when there are new grades or unread announcements. */

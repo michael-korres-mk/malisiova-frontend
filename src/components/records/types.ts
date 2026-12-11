@@ -44,6 +44,8 @@ export interface FieldConfig {
   hidden?: boolean
   /** Only shown (and validated) while this other field has a value. */
   visibleWhen?: string
+  /** List filters: cleared when this other filter changes (e.g. the group of a school year). */
+  resetWith?: string
   /** select / radio / choice */
   options?: Option[]
   multiple?: boolean
