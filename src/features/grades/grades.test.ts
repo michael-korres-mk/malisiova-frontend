@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import api from '@/lib/api'
 import { GRADE_PATTERN, gradeClass, loadTest, testPayload, testToForm, validGrade, type TestDetails } from './grades'
+import { roster as groupRoster } from '@/test/fixtures'
 
 vi.mock('@/lib/api', async importOriginal => ({ ...(await importOriginal<object>()), default: { get: vi.fn() } }))
 
@@ -94,19 +95,20 @@ describe('loadTest', () => {
   beforeEach(() => vi.mocked(api.get).mockReset())
 
   it('builds a new test from the class roster', async () => {
-    vi.mocked(api.get).mockResolvedValueOnce({ data: [{ id: 2, firstName: 'Βασίλης', lastName: 'Βασιλείου' }, { id: 1, firstName: 'Άννα', lastName: 'Αλεξίου' }] })
+    vi.mocked(api.get).mockResolvedValueOnce({ data: groupRoster(5, [2, 'Βασιλείου Βασίλης'], [1, 'Αλεξίου Άννα']) })
     const form = await loadTest(undefined, 5)
-    expect(api.get).toHaveBeenCalledWith('structures/students/list', { params: { department: 5 } })
+    expect(api.get).toHaveBeenCalledWith('v1/groups/5/students', { params: undefined })
     expect(form.rows.map((row: { name: string }) => row.name)).toEqual(['Αλεξίου Άννα', 'Βασιλείου Βασίλης'])
   })
 
   it('merges a draft with the roster of its class', async () => {
     vi.mocked(api.get)
       .mockResolvedValueOnce({ data: draft })
-      .mockResolvedValueOnce({ data: [{ id: 1, firstName: 'Άννα', lastName: 'Αλεξίου' }, { id: 2, firstName: 'Βασίλης', lastName: 'Βασιλείου' }] })
+      .mockResolvedValueOnce({ data: groupRoster(5, [1, 'Αλεξίου Άννα'], [2, 'Βασιλείου Βασίλης']) })
     const form = await loadTest('10', undefined)
     expect(api.get).toHaveBeenNthCalledWith(1, 'assessments/10')
-    expect(api.get).toHaveBeenNthCalledWith(2, 'structures/students/list', { params: { department: 5 } })
+    // The roster on the day of the test.
+    expect(api.get).toHaveBeenNthCalledWith(2, 'v1/groups/5/students', { params: { on: '2026-10-01' } })
     expect(form.rows).toHaveLength(2)
   })
 

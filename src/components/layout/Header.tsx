@@ -15,9 +15,9 @@ import PersonIcon from '@mui/icons-material/Person'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import LogoutIcon from '@mui/icons-material/Logout'
 import logo from '@/assets/images/malisiova-logo.png' // white on transparent: for the green bar only
-import { GUARDIAN_NAV, STAFF_NAV, isNavActive } from '@/lib/navigation'
+import { GUARDIAN_NAV, STAFF_NAV, allowedNav, isNavActive } from '@/lib/navigation'
 import { useSession } from '@/lib/session'
-import { schoolYear } from '@/lib/format'
+import { useCurrentSchoolYear } from '@/features/organization/queries'
 import { setLanguage, type Language } from '@/lib/i18n'
 import { logout } from '@/lib/keycloak'
 import { theme } from '@/lib/theme'
@@ -28,12 +28,13 @@ import { theme } from '@/lib/theme'
  */
 export default function Header() {
   const { t, i18n } = useTranslation()
-  const { profile, isStaff, isGuardian } = useSession()
+  const { profile, isStaff, isGuardian, hasAuthority } = useSession()
   const pathname = useRouterState({ select: state => state.location.pathname })
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
+  const currentYear = useCurrentSchoolYear(!!profile).data
 
-  const items = isStaff ? STAFF_NAV : isGuardian ? GUARDIAN_NAV : []
+  const items = allowedNav(isStaff ? STAFF_NAV : isGuardian ? GUARDIAN_NAV : [], hasAuthority)
   // Sections fit on the bar from 1280px (staff, six sections) or 1536px (parents, seven); below, a drawer.
   const wide = useMediaQuery(theme.breakpoints.up(items.length > 6 ? 'xl' : 'lg'))
   const home = items[0]?.to ?? '/'
@@ -83,10 +84,12 @@ export default function Header() {
             </nav>
           )}
 
-          <span className="mv-appbar__year">
-            <span className="mv-visually-hidden">{t('School Year')}: </span>
-            {schoolYear()}
-          </span>
+          {currentYear && (
+            <span className="mv-appbar__year">
+              <span className="mv-visually-hidden">{t('School Year')}: </span>
+              {currentYear.title}
+            </span>
+          )}
 
           <ButtonBase
             aria-label={t('Account menu')}

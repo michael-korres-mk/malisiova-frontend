@@ -11,7 +11,7 @@ import { useRecordForm, modeOf } from '@/components/records/useRecordForm'
 import type { RecordSearch } from '@/components/records/searchParams'
 import { materialsSearchSchema } from './search'
 import type { RecordData, FieldConfig, Option } from '@/components/records/types'
-import { useSchoolOptions } from '@/features/academics/schoolOptions'
+import { useLessonOptions, useRosterOptions, useSchoolOptions, useSchoolYearFilter } from '@/features/academics/schoolOptions'
 import type { Area } from '@/features/announcements/Announcements'
 import { tKey } from '@/lib/i18n'
 
@@ -23,15 +23,17 @@ const MAX_MATERIAL_PDF_BYTES = 30 * 1024 * 1024
 export function MaterialsList({ area }: { area: Area }) {
   const { t } = useTranslation()
   const { profile, student } = useSession()
-  const school = useSchoolOptions(area === 'admin')
-  const studentLessons = useLookup('structures/lessons/list', { student: student?.id }, area === 'guardian' && !!student?.id)
-  // The department filter lists the chosen class's departments.
-  const selectedClass = materialsSearchSchema.parse(useSearch({ strict: false })).schoolClass
+  const { schoolYear, schoolClass: selectedClass } = materialsSearchSchema.parse(useSearch({ strict: false }))
+  const school = useSchoolOptions(area === 'admin', schoolYear)
+  const yearFilter = useSchoolYearFilter()
+  const studentLessons = useLookup(`v1/students/${student?.id}/lessons`, undefined, area === 'guardian' && !!student?.id)
+  // The department filter lists the chosen class's departments (of the chosen school year).
 
   const filters: FieldConfig[] = area === 'admin'
     ? [
-        { id: 'schoolClass', type: 'select', label: t('Grade level'), options: school.classOptions, colSize: 6 },
-        { id: 'department', type: 'select', label: t('Department'), colSize: 6, visibleWhen: 'schoolClass',
+        yearFilter,
+        { id: 'schoolClass', type: 'select', label: t('Grade level'), options: school.classOptions, colSize: 4, resetWith: 'schoolYear' },
+        { id: 'department', type: 'select', label: t('Department'), colSize: 4, visibleWhen: 'schoolClass',
           options: selectedClass ? school.departmentsOfClasses([selectedClass]) : [] },
         { id: 'taughtfrom', type: 'date', label: t('Taught Date From'), colSize: 4 },
         { id: 'taughto', type: 'date', label: t('Taught Date To'), colSize: 4 },
@@ -90,8 +92,8 @@ export function MaterialEdit({ area, id, search }: { area: Area; id?: string; se
   })
   const record = editor.record
   const departmentId = record.department?.id
-  const lessons = useLookup(`structures/departments/${departmentId}/lessons`, undefined, staff && !!departmentId)
-  const students = useLookup<{ id: number; firstName: string; lastName: string }>('structures/students/list', { department: departmentId }, staff && !!departmentId)
+  const lessons = useLessonOptions(staff ? departmentId : undefined)
+  const students = useRosterOptions(staff ? departmentId : undefined)
 
   // Taught in the last week, up to today (the API refuses older or future dates).
   const today = isoDate()
@@ -101,12 +103,12 @@ export function MaterialEdit({ area, id, search }: { area: Area; id?: string; se
     { id: 'department', type: 'select', object: true, label: t('Department'), required: true, hidden: !staff, colSize: 6,
       options: record.schoolClass ? school.departmentsOfClasses([record.schoolClass.id]) : [] },
     { id: 'lesson', type: 'select', object: true, label: t('Lesson'), required: true, colSize: 6,
-      options: staff ? (lessons.data ?? []) as Option[] : record.lesson ? [record.lesson] : [] },
+      options: staff ? lessons : record.lesson ? [record.lesson] : [] },
     { id: 'taughtDate', type: 'date', label: t('Taught Date'), required: true, min: weekAgo, max: today, colSize: 6 },
     { id: 'creator', type: 'select', object: true, label: t('Teacher'), hidden: mode !== 'view', disabled: true,
       options: record.creator ? [record.creator] : [] },
     { id: 'students', type: 'select', object: true, multiple: true, label: t('Students'), required: true, hidden: !staff,
-      options: (students.data ?? []).map(s => ({ id: s.id, title: `${s.lastName} ${s.firstName}` })) },
+      options: students.options },
     { id: 'availableUntil', type: 'date', label: t('Available Until'), hidden: !staff },
     { id: 'book', type: 'text', label: t('Books'), required: true },
     { id: 'comments', type: 'richtext', label: t('Taught Material'), required: true },

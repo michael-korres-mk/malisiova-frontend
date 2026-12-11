@@ -17,7 +17,6 @@ export interface StudentSummary {
   title?: string
   gender?: string
   registrationNumber?: string
-  department?: NamedItem & { schoolClass?: NamedItem }
 }
 
 export interface Profile {

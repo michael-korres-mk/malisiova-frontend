@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import i18n from './i18n'
 import {
-  apiDateTime, formatDate, formatDateTime, formatGrade, formatLongDate, isoDate, isoDateTimeLocal, schoolYear, translate,
+  apiDateTime, formatDate, formatDateTime, formatGrade, formatLongDate, isoDate, isoDateTimeLocal, translate,
 } from './format'
 
 describe('dates', () => {
@@ -27,18 +27,6 @@ describe('dates', () => {
     expect(apiDateTime('2026-01-02T03:04')).toBe('2026-01-02T03:04:00')
     expect(apiDateTime('')).toBeNull()
     expect(isoDateTimeLocal(null)).toBe('')
-  })
-})
-
-describe('schoolYear', () => {
-  it('starts a new school year in September', () => {
-    expect(schoolYear(new Date(2026, 8, 1))).toBe('2026-2027')
-    expect(schoolYear(new Date(2026, 11, 31))).toBe('2026-2027')
-  })
-
-  it('belongs to the year that started the previous September until the end of August', () => {
-    expect(schoolYear(new Date(2027, 0, 1))).toBe('2026-2027')
-    expect(schoolYear(new Date(2027, 7, 31))).toBe('2026-2027')
   })
 })
 

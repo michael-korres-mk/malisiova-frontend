@@ -8,7 +8,7 @@ import RecordForm from '@/components/records/RecordForm'
 import { modeOf, useRecordForm } from '@/components/records/useRecordForm'
 import { gradesListSearchSchema, type GradeSearch } from './search'
 import type { RecordData, FieldConfig, GroupConfig } from '@/components/records/types'
-import { useDepartmentOptions, useLessonOptions } from '@/features/academics/schoolOptions'
+import { useDepartmentOptions, useLessonOptions, useSchoolYearFilter } from '@/features/academics/schoolOptions'
 import { GRADE_PATTERN, loadTest, testPayload, type GradeRow } from './grades'
 import { tKey } from '@/lib/i18n'
 
@@ -18,8 +18,9 @@ import { tKey } from '@/lib/i18n'
  */
 export function GradesList() {
   const { t } = useTranslation()
-  const { department } = gradesListSearchSchema.parse(useSearch({ strict: false }))
-  const departments = useDepartmentOptions()
+  const { schoolYear, department } = gradesListSearchSchema.parse(useSearch({ strict: false }))
+  const departments = useDepartmentOptions(schoolYear)
+  const yearFilter = useSchoolYearFilter()
   const editor = (row: RecordData, view: boolean) => ({
     to: '/staff/grades-edit/{-$id}' as const,
     params: { id: String(row.id) },
@@ -32,9 +33,9 @@ export function GradesList() {
       endpoint="assessments"
       title={t('Grades')}
       description={t('Grades help')}
-      filters={[{
+      filters={[{ ...yearFilter, colSize: 6 }, {
         id: 'department', type: 'select', label: t('Class'), options: departments, required: true, autoSelect: true,
-        emptyText: t('No classes available'), colSize: 6,
+        emptyText: t('No classes available'), colSize: 6, resetWith: 'schoolYear',
       }]}
       prompt={t('Select a class')}
       createLink={department ? { to: '/staff/grades-edit/{-$id}', search: { mode: 'new', department } } : undefined}
