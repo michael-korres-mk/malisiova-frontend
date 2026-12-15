@@ -20,11 +20,11 @@ import type { FieldConfig, Option, RecordData } from '@/components/records/types
 import { useDepartmentOptions, useSchoolYearFilter } from '@/features/academics/schoolOptions'
 import { idOf, usePeopleOptions, useV1Form } from './forms'
 import { studentsListSearchSchema } from './search'
-import type { EnrolmentView, StudentDetailView } from './types'
+import type { EnrollmentView, StudentDetailView } from './types'
 
 const ENDPOINT = 'v1/students'
 
-/** Students of the centre: searched by name or registration number, school year, group and status. */
+/** Students of the center: searched by name or registration number, school year, group and status. */
 export function StudentsList() {
   const { t } = useTranslation()
   const { hasAuthority } = useSession()
@@ -78,8 +78,8 @@ export function StudentEdit({ id, search }: { id?: string; search: RecordSearch 
     id,
     initial: { firstName: '', lastName: '', gender: null, birthDate: '', registrationNumber: '', enabled: true, groupIds: [] },
     toForm: data => {
-      const { student, enrolments, guardians } = data as unknown as StudentDetailView
-      return { ...student, enrolments, guardians }
+      const { student, enrollments, guardians } = data as unknown as StudentDetailView
+      return { ...student, enrollments, guardians }
     },
     toRequest: record => ({
       ...Object.fromEntries(NAME_FIELDS.map(field => [field, trimmed(record[field])])),
@@ -122,7 +122,7 @@ export function StudentEdit({ id, search }: { id?: string; search: RecordSearch 
       />
       {!isNew && record.id && (
         <>
-          <StudentEnrolments studentId={record.id} />
+          <StudentEnrollments studentId={record.id} />
           {record.guardians && <StudentGuardians studentId={record.id} />}
         </>
       )}
@@ -131,18 +131,18 @@ export function StudentEdit({ id, search }: { id?: string; search: RecordSearch 
 }
 
 /** The groups a student attends or attended, newest school year first. */
-function StudentEnrolments({ studentId }: { studentId: number }) {
+function StudentEnrollments({ studentId }: { studentId: number }) {
   const { t } = useTranslation()
   return (
-    <section className="mv-mt-8" aria-labelledby="student-enrolments">
-      <h2 id="student-enrolments" className="mv-heading-m">{t('Groups')}</h2>
+    <section className="mv-mt-8" aria-labelledby="student-enrollments">
+      <h2 id="student-enrollments" className="mv-heading-m">{t('Groups')}</h2>
       <p className="mv-body-s">{t('Student groups help')}</p>
       <ResourceList
         endpoint={ENDPOINT}
         path={`${ENDPOINT}/${studentId}`}
         paged={false}
-        select={data => [...((data as unknown as StudentDetailView).enrolments ?? [])]
-          .sort((a: EnrolmentView, b: EnrolmentView) => b.enrolledOn.localeCompare(a.enrolledOn)) as unknown as RecordData[]}
+        select={data => [...((data as unknown as StudentDetailView).enrollments ?? [])]
+          .sort((a: EnrollmentView, b: EnrollmentView) => b.enrolledOn.localeCompare(a.enrolledOn)) as unknown as RecordData[]}
         columns={[
           { key: 'schoolYear.title', title: t('School Year') },
           { key: 'group.title', title: t('Group') },

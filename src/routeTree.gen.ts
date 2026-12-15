@@ -33,6 +33,7 @@ import { Route as StaffAdminGroupsListRouteImport } from './routes/_staff/admin/
 import { Route as StaffAdminLessonsListRouteImport } from './routes/_staff/admin/lessons-list'
 import { Route as StaffAdminOrganizationRouteImport } from './routes/_staff/admin/organization'
 import { Route as StaffAdminSchoolYearsListRouteImport } from './routes/_staff/admin/school-years-list'
+import { Route as StaffAdminStaffListRouteImport } from './routes/_staff/admin/staff-list'
 import { Route as StaffAdminStudentsListRouteImport } from './routes/_staff/admin/students-list'
 import { Route as StaffAdminTaughtMaterialsListRouteImport } from './routes/_staff/admin/taught-materials-list'
 import { Route as StaffStaffAttendanceRouteImport } from './routes/_staff/staff/attendance'
@@ -50,6 +51,7 @@ import { Route as StaffAdminGradeLevelsEditChar123IdChar125RouteImport } from '.
 import { Route as StaffAdminGroupsEditChar123IdChar125RouteImport } from './routes/_staff/admin/groups-edit.{-$id}'
 import { Route as StaffAdminLessonsEditChar123IdChar125RouteImport } from './routes/_staff/admin/lessons-edit.{-$id}'
 import { Route as StaffAdminSchoolYearsEditChar123IdChar125RouteImport } from './routes/_staff/admin/school-years-edit.{-$id}'
+import { Route as StaffAdminStaffEditChar123IdChar125RouteImport } from './routes/_staff/admin/staff-edit.{-$id}'
 import { Route as StaffAdminStudentsEditChar123IdChar125RouteImport } from './routes/_staff/admin/students-edit.{-$id}'
 import { Route as StaffAdminTaughtMaterialsEditChar123IdChar125RouteImport } from './routes/_staff/admin/taught-materials-edit.{-$id}'
 import { Route as StaffStaffEvaluationsEditChar123IdChar125RouteImport } from './routes/_staff/staff/evaluations-edit.{-$id}'
@@ -179,6 +181,11 @@ const StaffAdminSchoolYearsListRoute =
     path: '/admin/school-years-list',
     getParentRoute: () => StaffRoute,
   } as any)
+const StaffAdminStaffListRoute = StaffAdminStaffListRouteImport.update({
+  id: '/admin/staff-list',
+  path: '/admin/staff-list',
+  getParentRoute: () => StaffRoute,
+} as any)
 const StaffAdminStudentsListRoute = StaffAdminStudentsListRouteImport.update({
   id: '/admin/students-list',
   path: '/admin/students-list',
@@ -277,6 +284,12 @@ const StaffAdminSchoolYearsEditChar123IdChar125Route =
     path: '/admin/school-years-edit/{-$id}',
     getParentRoute: () => StaffRoute,
   } as any)
+const StaffAdminStaffEditChar123IdChar125Route =
+  StaffAdminStaffEditChar123IdChar125RouteImport.update({
+    id: '/admin/staff-edit/{-$id}',
+    path: '/admin/staff-edit/{-$id}',
+    getParentRoute: () => StaffRoute,
+  } as any)
 const StaffAdminStudentsEditChar123IdChar125Route =
   StaffAdminStudentsEditChar123IdChar125RouteImport.update({
     id: '/admin/students-edit/{-$id}',
@@ -325,6 +338,7 @@ export interface FileRoutesByFullPath {
   '/admin/lessons-list': typeof StaffAdminLessonsListRoute
   '/admin/organization': typeof StaffAdminOrganizationRoute
   '/admin/school-years-list': typeof StaffAdminSchoolYearsListRoute
+  '/admin/staff-list': typeof StaffAdminStaffListRoute
   '/admin/students-list': typeof StaffAdminStudentsListRoute
   '/admin/taught-materials-list': typeof StaffAdminTaughtMaterialsListRoute
   '/staff/attendance': typeof StaffStaffAttendanceRoute
@@ -343,6 +357,7 @@ export interface FileRoutesByFullPath {
   '/admin/groups-edit/{-$id}': typeof StaffAdminGroupsEditChar123IdChar125Route
   '/admin/lessons-edit/{-$id}': typeof StaffAdminLessonsEditChar123IdChar125Route
   '/admin/school-years-edit/{-$id}': typeof StaffAdminSchoolYearsEditChar123IdChar125Route
+  '/admin/staff-edit/{-$id}': typeof StaffAdminStaffEditChar123IdChar125Route
   '/admin/students-edit/{-$id}': typeof StaffAdminStudentsEditChar123IdChar125Route
   '/admin/taught-materials-edit/{-$id}': typeof StaffAdminTaughtMaterialsEditChar123IdChar125Route
   '/staff/evaluations-edit/{-$id}': typeof StaffStaffEvaluationsEditChar123IdChar125Route
@@ -370,6 +385,7 @@ export interface FileRoutesByTo {
   '/admin/lessons-list': typeof StaffAdminLessonsListRoute
   '/admin/organization': typeof StaffAdminOrganizationRoute
   '/admin/school-years-list': typeof StaffAdminSchoolYearsListRoute
+  '/admin/staff-list': typeof StaffAdminStaffListRoute
   '/admin/students-list': typeof StaffAdminStudentsListRoute
   '/admin/taught-materials-list': typeof StaffAdminTaughtMaterialsListRoute
   '/staff/attendance': typeof StaffStaffAttendanceRoute
@@ -388,6 +404,7 @@ export interface FileRoutesByTo {
   '/admin/groups-edit/{-$id}': typeof StaffAdminGroupsEditChar123IdChar125Route
   '/admin/lessons-edit/{-$id}': typeof StaffAdminLessonsEditChar123IdChar125Route
   '/admin/school-years-edit/{-$id}': typeof StaffAdminSchoolYearsEditChar123IdChar125Route
+  '/admin/staff-edit/{-$id}': typeof StaffAdminStaffEditChar123IdChar125Route
   '/admin/students-edit/{-$id}': typeof StaffAdminStudentsEditChar123IdChar125Route
   '/admin/taught-materials-edit/{-$id}': typeof StaffAdminTaughtMaterialsEditChar123IdChar125Route
   '/staff/evaluations-edit/{-$id}': typeof StaffStaffEvaluationsEditChar123IdChar125Route
@@ -418,6 +435,7 @@ export interface FileRoutesById {
   '/_staff/admin/lessons-list': typeof StaffAdminLessonsListRoute
   '/_staff/admin/organization': typeof StaffAdminOrganizationRoute
   '/_staff/admin/school-years-list': typeof StaffAdminSchoolYearsListRoute
+  '/_staff/admin/staff-list': typeof StaffAdminStaffListRoute
   '/_staff/admin/students-list': typeof StaffAdminStudentsListRoute
   '/_staff/admin/taught-materials-list': typeof StaffAdminTaughtMaterialsListRoute
   '/_staff/staff/attendance': typeof StaffStaffAttendanceRoute
@@ -436,6 +454,7 @@ export interface FileRoutesById {
   '/_staff/admin/groups-edit/{-$id}': typeof StaffAdminGroupsEditChar123IdChar125Route
   '/_staff/admin/lessons-edit/{-$id}': typeof StaffAdminLessonsEditChar123IdChar125Route
   '/_staff/admin/school-years-edit/{-$id}': typeof StaffAdminSchoolYearsEditChar123IdChar125Route
+  '/_staff/admin/staff-edit/{-$id}': typeof StaffAdminStaffEditChar123IdChar125Route
   '/_staff/admin/students-edit/{-$id}': typeof StaffAdminStudentsEditChar123IdChar125Route
   '/_staff/admin/taught-materials-edit/{-$id}': typeof StaffAdminTaughtMaterialsEditChar123IdChar125Route
   '/_staff/staff/evaluations-edit/{-$id}': typeof StaffStaffEvaluationsEditChar123IdChar125Route
@@ -466,6 +485,7 @@ export interface FileRouteTypes {
     | '/admin/lessons-list'
     | '/admin/organization'
     | '/admin/school-years-list'
+    | '/admin/staff-list'
     | '/admin/students-list'
     | '/admin/taught-materials-list'
     | '/staff/attendance'
@@ -484,6 +504,7 @@ export interface FileRouteTypes {
     | '/admin/groups-edit/{-$id}'
     | '/admin/lessons-edit/{-$id}'
     | '/admin/school-years-edit/{-$id}'
+    | '/admin/staff-edit/{-$id}'
     | '/admin/students-edit/{-$id}'
     | '/admin/taught-materials-edit/{-$id}'
     | '/staff/evaluations-edit/{-$id}'
@@ -511,6 +532,7 @@ export interface FileRouteTypes {
     | '/admin/lessons-list'
     | '/admin/organization'
     | '/admin/school-years-list'
+    | '/admin/staff-list'
     | '/admin/students-list'
     | '/admin/taught-materials-list'
     | '/staff/attendance'
@@ -529,6 +551,7 @@ export interface FileRouteTypes {
     | '/admin/groups-edit/{-$id}'
     | '/admin/lessons-edit/{-$id}'
     | '/admin/school-years-edit/{-$id}'
+    | '/admin/staff-edit/{-$id}'
     | '/admin/students-edit/{-$id}'
     | '/admin/taught-materials-edit/{-$id}'
     | '/staff/evaluations-edit/{-$id}'
@@ -558,6 +581,7 @@ export interface FileRouteTypes {
     | '/_staff/admin/lessons-list'
     | '/_staff/admin/organization'
     | '/_staff/admin/school-years-list'
+    | '/_staff/admin/staff-list'
     | '/_staff/admin/students-list'
     | '/_staff/admin/taught-materials-list'
     | '/_staff/staff/attendance'
@@ -576,6 +600,7 @@ export interface FileRouteTypes {
     | '/_staff/admin/groups-edit/{-$id}'
     | '/_staff/admin/lessons-edit/{-$id}'
     | '/_staff/admin/school-years-edit/{-$id}'
+    | '/_staff/admin/staff-edit/{-$id}'
     | '/_staff/admin/students-edit/{-$id}'
     | '/_staff/admin/taught-materials-edit/{-$id}'
     | '/_staff/staff/evaluations-edit/{-$id}'
@@ -759,6 +784,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffAdminSchoolYearsListRouteImport
       parentRoute: typeof StaffRoute
     }
+    '/_staff/admin/staff-list': {
+      id: '/_staff/admin/staff-list'
+      path: '/admin/staff-list'
+      fullPath: '/admin/staff-list'
+      preLoaderRoute: typeof StaffAdminStaffListRouteImport
+      parentRoute: typeof StaffRoute
+    }
     '/_staff/admin/students-list': {
       id: '/_staff/admin/students-list'
       path: '/admin/students-list'
@@ -878,6 +910,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffAdminSchoolYearsEditChar123IdChar125RouteImport
       parentRoute: typeof StaffRoute
     }
+    '/_staff/admin/staff-edit/{-$id}': {
+      id: '/_staff/admin/staff-edit/{-$id}'
+      path: '/admin/staff-edit/{-$id}'
+      fullPath: '/admin/staff-edit/{-$id}'
+      preLoaderRoute: typeof StaffAdminStaffEditChar123IdChar125RouteImport
+      parentRoute: typeof StaffRoute
+    }
     '/_staff/admin/students-edit/{-$id}': {
       id: '/_staff/admin/students-edit/{-$id}'
       path: '/admin/students-edit/{-$id}'
@@ -956,6 +995,7 @@ interface StaffRouteChildren {
   StaffAdminLessonsListRoute: typeof StaffAdminLessonsListRoute
   StaffAdminOrganizationRoute: typeof StaffAdminOrganizationRoute
   StaffAdminSchoolYearsListRoute: typeof StaffAdminSchoolYearsListRoute
+  StaffAdminStaffListRoute: typeof StaffAdminStaffListRoute
   StaffAdminStudentsListRoute: typeof StaffAdminStudentsListRoute
   StaffAdminTaughtMaterialsListRoute: typeof StaffAdminTaughtMaterialsListRoute
   StaffStaffAttendanceRoute: typeof StaffStaffAttendanceRoute
@@ -971,6 +1011,7 @@ interface StaffRouteChildren {
   StaffAdminGroupsEditChar123IdChar125Route: typeof StaffAdminGroupsEditChar123IdChar125Route
   StaffAdminLessonsEditChar123IdChar125Route: typeof StaffAdminLessonsEditChar123IdChar125Route
   StaffAdminSchoolYearsEditChar123IdChar125Route: typeof StaffAdminSchoolYearsEditChar123IdChar125Route
+  StaffAdminStaffEditChar123IdChar125Route: typeof StaffAdminStaffEditChar123IdChar125Route
   StaffAdminStudentsEditChar123IdChar125Route: typeof StaffAdminStudentsEditChar123IdChar125Route
   StaffAdminTaughtMaterialsEditChar123IdChar125Route: typeof StaffAdminTaughtMaterialsEditChar123IdChar125Route
   StaffStaffEvaluationsEditChar123IdChar125Route: typeof StaffStaffEvaluationsEditChar123IdChar125Route
@@ -989,6 +1030,7 @@ const StaffRouteChildren: StaffRouteChildren = {
   StaffAdminLessonsListRoute: StaffAdminLessonsListRoute,
   StaffAdminOrganizationRoute: StaffAdminOrganizationRoute,
   StaffAdminSchoolYearsListRoute: StaffAdminSchoolYearsListRoute,
+  StaffAdminStaffListRoute: StaffAdminStaffListRoute,
   StaffAdminStudentsListRoute: StaffAdminStudentsListRoute,
   StaffAdminTaughtMaterialsListRoute: StaffAdminTaughtMaterialsListRoute,
   StaffStaffAttendanceRoute: StaffStaffAttendanceRoute,
@@ -1011,6 +1053,8 @@ const StaffRouteChildren: StaffRouteChildren = {
     StaffAdminLessonsEditChar123IdChar125Route,
   StaffAdminSchoolYearsEditChar123IdChar125Route:
     StaffAdminSchoolYearsEditChar123IdChar125Route,
+  StaffAdminStaffEditChar123IdChar125Route:
+    StaffAdminStaffEditChar123IdChar125Route,
   StaffAdminStudentsEditChar123IdChar125Route:
     StaffAdminStudentsEditChar123IdChar125Route,
   StaffAdminTaughtMaterialsEditChar123IdChar125Route:

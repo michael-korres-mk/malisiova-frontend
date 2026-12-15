@@ -4,7 +4,11 @@ info:
   title: Malisiova API
   version: '1'
   description: 'The versioned API (ADR-0007), written spec-first: this file is the contract; the backend implements interfaces
-    generated from it and the frontend generates its types from it. Within version 1 only additive changes are allowed.'
+    generated from it and the frontend generates its types from it. Within version 1 only additive changes are allowed.
+
+    Every request acts in one center (phase R, slice R3; approval item 45): the client sends the header `center-id`
+    with one of the centers `GET /v1/me` lists. Without it, staff act in their first center and guardians see all
+    their children. A center the person may not act in is refused with 403.'
 servers:
 - url: /api
 security:
@@ -17,13 +21,17 @@ tags:
 - name: Grade levels
   description: ORG-STR-001
 - name: Groups
-  description: ORG-STR-001, ORG-STU-001 (enrolment, ADR-0008)
+  description: ORG-STR-001, ORG-STU-001 (enrollment, ADR-0008)
 - name: Students
   description: ORG-STU-001
 - name: Guardians
   description: ORG-STU-001
 - name: Teachers
   description: ORG-STR-001
+- name: Me
+  description: ORG-CTR-001, ORG-CTR-002 (the signed-in person, their centers and roles)
+- name: Staff
+  description: ORG-CTR-001, ORG-CTR-002, ORG-ROL-001 (staff of the active center and their roles there)
 - name: Evaluations
   description: EVL-WRT-001, EVL-VIEW-001
 paths:
@@ -138,7 +146,7 @@ paths:
     get:
       tags:
       - Lessons
-      summary: The lesson catalogue
+      summary: The lesson catalog
       operationId: listLessons
       responses:
         '200':
@@ -399,7 +407,7 @@ paths:
     get:
       tags:
       - Groups
-      summary: A group's enrolments
+      summary: A group's enrollments
       operationId: listGroupStudents
       parameters:
       - name: id
@@ -422,12 +430,12 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/EnrolmentView'
+                  $ref: '#/components/schemas/EnrollmentView'
     post:
       tags:
       - Groups
-      summary: Enrol a student in the group (from today by default)
-      operationId: enrolInGroup
+      summary: Enroll a student in the group (from today by default)
+      operationId: enrollInGroup
       parameters:
       - name: id
         in: path
@@ -440,14 +448,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/EnrolRequest'
+              $ref: '#/components/schemas/EnrollRequest'
       responses:
         '201':
           description: Created
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EnrolmentView'
+                $ref: '#/components/schemas/EnrollmentView'
   /v1/groups/{id}/students/{studentId}/withdraw:
     post:
       tags:
@@ -479,7 +487,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EnrolmentView'
+                $ref: '#/components/schemas/EnrollmentView'
   /v1/groups/{id}/teachers:
     get:
       tags:
@@ -621,7 +629,7 @@ paths:
     get:
       tags:
       - Students
-      summary: A student with their enrolments and guardians
+      summary: A student with their enrollments and guardians
       operationId: getStudent
       parameters:
       - name: id
@@ -808,7 +816,7 @@ paths:
     post:
       tags:
       - Guardians
-      summary: A guardian finds their child by centre and registration number
+      summary: A guardian finds their child by center and registration number
       operationId: claimChild
       requestBody:
         required: true
@@ -844,6 +852,93 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/RefDTO'
+  /v1/me:
+    get:
+      tags:
+      - Me
+      summary: The signed-in person, the centers they may act in with their roles there, and the active center
+      operationId: getMe
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeView'
+  /v1/staff:
+    get:
+      tags:
+      - Staff
+      summary: Staff of the active center with their roles there (ended roles included)
+      operationId: listStaff
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StaffView'
+    post:
+      tags:
+      - Staff
+      summary: Add a new staff member to the active center with their roles there
+      operationId: createStaff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffRequest'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffView'
+  /v1/staff/roles:
+    get:
+      tags:
+      - Staff
+      summary: Roles that are held at a center (every staff role except admin)
+      operationId: listCenterRoles
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RefDTO'
+  /v1/staff/{id}/roles:
+    put:
+      tags:
+      - Staff
+      summary: Set a staff member's roles at the active center (roles left out end yesterday)
+      operationId: setStaffRoles
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffRolesRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffView'
   /v1/evaluations:
     get:
       tags:
@@ -1029,7 +1124,7 @@ components:
           format: int64
         registrationNumber:
           type: string
-    EnrolRequest:
+    EnrollRequest:
       type: object
       required:
       - studentId
@@ -1041,7 +1136,7 @@ components:
           type: string
           format: date
           nullable: true
-    EnrolmentView:
+    EnrollmentView:
       type: object
       required:
       - id
@@ -1343,6 +1438,145 @@ components:
           format: int32
         paged:
           type: boolean
+    MeView:
+      type: object
+      required:
+      - id
+      - userType
+      - centers
+      - platformRoles
+      properties:
+        id:
+          type: integer
+          format: int64
+        firstName:
+          type: string
+          nullable: true
+        lastName:
+          type: string
+          nullable: true
+        userType:
+          type: string
+        activeCenter:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+        centers:
+          type: array
+          items:
+            $ref: '#/components/schemas/CenterRolesView'
+        platformRoles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefDTO'
+    CenterRolesView:
+      type: object
+      required:
+      - center
+      - roles
+      properties:
+        center:
+          $ref: '#/components/schemas/RefDTO'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefDTO'
+    StaffView:
+      type: object
+      required:
+      - id
+      - enabled
+      - roles
+      properties:
+        id:
+          type: integer
+          format: int64
+        firstName:
+          type: string
+          nullable: true
+        lastName:
+          type: string
+          nullable: true
+        username:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        mobile:
+          type: string
+          nullable: true
+        enabled:
+          type: boolean
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/MembershipView'
+    MembershipView:
+      type: object
+      required:
+      - id
+      - role
+      - current
+      properties:
+        id:
+          type: integer
+          format: int64
+        role:
+          $ref: '#/components/schemas/RefDTO'
+        validFrom:
+          type: string
+          format: date
+          nullable: true
+        validTo:
+          type: string
+          format: date
+          nullable: true
+        current:
+          type: boolean
+    StaffRequest:
+      type: object
+      required:
+      - firstName
+      - lastName
+      - username
+      - roleIds
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+          nullable: true
+        mobile:
+          type: string
+          nullable: true
+        roleIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+        validFrom:
+          type: string
+          format: date
+          nullable: true
+    StaffRolesRequest:
+      type: object
+      required:
+      - roleIds
+      properties:
+        roleIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+        validFrom:
+          type: string
+          format: date
+          nullable: true
     RefDTO:
       type: object
       required:
@@ -1440,15 +1674,15 @@ components:
       type: object
       required:
       - student
-      - enrolments
+      - enrollments
       - guardians
       properties:
         student:
           $ref: '#/components/schemas/StudentView'
-        enrolments:
+        enrollments:
           type: array
           items:
-            $ref: '#/components/schemas/EnrolmentView'
+            $ref: '#/components/schemas/EnrollmentView'
         guardians:
           type: array
           items:

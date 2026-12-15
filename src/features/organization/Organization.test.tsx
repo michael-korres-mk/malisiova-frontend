@@ -47,7 +47,7 @@ describe('school years', () => {
 })
 
 describe('group', () => {
-  it('enrols a student on a date and withdraws another', async () => {
+  it('enrolls a student on a date and withdraws another', async () => {
     admin('structure_view', 'students_edit')
     answerGets({
       'v1/groups/5': { group: group(5, 'Α1', [[3, 'Μαθηματικά']], { students: 1 }), teachers: [] },
@@ -115,7 +115,7 @@ describe('pickers', () => {
   it('finds a parent account by name and links it', async () => {
     admin('students_view', 'students_edit')
     const answers: Record<string, unknown> = {
-      'v1/students/4': { student: { id: 4, firstName: 'Άννα', lastName: 'Αλεξίου', enabled: true }, enrolments: [], guardians: [] },
+      'v1/students/4': { student: { id: 4, firstName: 'Άννα', lastName: 'Αλεξίου', enabled: true }, enrollments: [], guardians: [] },
       'v1/students/4/guardians': [],
       'v1/school-years': years,
       'v1/groups': [],

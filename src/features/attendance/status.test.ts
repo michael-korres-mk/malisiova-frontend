@@ -24,7 +24,7 @@ describe('attendance rules', () => {
     expect(recordedCount()).toBe(0)
   })
 
-  it('pairs every status with a colour and an icon, and has a neutral fallback', () => {
+  it('pairs every status with a color and an icon, and has a neutral fallback', () => {
     expect(statusStyle('ABSENT').css).toBe('mv-status--absent')
     expect(statusStyle('ABSENT').choice).toBe('mv-choice--absent')
     expect(statusStyle('UNKNOWN').css).toBe('mv-status--neutral')
@@ -34,7 +34,7 @@ describe('attendance rules', () => {
 describe('sheet ↔ form', () => {
   const key = { department: 5, lesson: 3, date: '2026-10-15' }
 
-  it('keeps the class, lesson and day asked for, and normalises each entry', () => {
+  it('keeps the class, lesson and day asked for, and normalizes each entry', () => {
     const form = sheetToForm(key, { departmentId: 99, entries: [{ studentId: 1, studentName: 'Άννα', status: 'LATE', justified: true, note: null }, { studentId: 2 }] })
     expect(form).toEqual({
       ...key,

@@ -245,14 +245,14 @@ function GroupRoster({ groupId }: { groupId: number }) {
       return false
     }
   }
-  const enrol = async () => {
+  const enroll = async () => {
     if (await run(() => api.post(endpoint, { studentId: draft.student, enrolledOn: draft.date || null }))) {
       setDraft(current => ({ ...current, student: null }))
     }
   }
   const fields: FieldConfig[] = [
     { id: 'student', type: 'select', label: t('Student'), options: studentOptions, colSize: 6 },
-    { id: 'date', type: 'date', label: t('Date of the change'), hint: t('Enrolment or withdrawal date'), colSize: 3 },
+    { id: 'date', type: 'date', label: t('Date of the change'), hint: t('Enrollment or withdrawal date'), colSize: 3 },
   ]
 
   return (
@@ -287,8 +287,8 @@ function GroupRoster({ groupId }: { groupId: number }) {
                 </Grid>
               ))}
               <Grid size={{ xs: 12, md: 3 }}>
-                <Button variant="contained" startIcon={<AddIcon />} disabled={draft.student == null} onClick={enrol} sx={{ mt: 1 }}>
-                  {t('Enrol')}
+                <Button variant="contained" startIcon={<AddIcon />} disabled={draft.student == null} onClick={enroll} sx={{ mt: 1 }}>
+                  {t('Enroll')}
                 </Button>
               </Grid>
             </Grid>

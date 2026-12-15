@@ -35,7 +35,7 @@ export interface FieldConfig {
   type: FieldType
   label?: string
   required?: boolean
-  /** Shown but not editable (greyed out). */
+  /** Shown but not editable (grayed out). */
   disabled?: boolean
   /** Per record (or grid row): not editable while this returns true. */
   disabledWhen?: (record: RecordData) => boolean

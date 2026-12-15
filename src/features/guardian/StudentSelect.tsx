@@ -54,12 +54,12 @@ export default function StudentSelect() {
   )
 }
 
-/** A guardian adds their child with the centre and the registration number the centre gave them. */
+/** A guardian adds their child with the center and the registration number the center gave them. */
 function ClaimChild({ onClaimed }: { onClaimed: (studentId: number) => void }) {
   const { t } = useTranslation()
   const { profile } = useSession()
   const own = profile?.schools?.length ? profile.schools : profile?.school ? [profile.school] : []
-  // A guardian with no child yet may belong to no centre: then every centre is offered.
+  // A guardian with no child yet may belong to no center: then every center is offered.
   const all = useLookup('structures/schools/list', undefined, own.length === 0)
   const schools = (own.length ? own : all.data ?? []).map(({ id, title }) => ({ id, title })) as Option[]
   const form = useForm<RecordData>({ defaultValues: { schoolId: null, registrationNumber: '' } })
@@ -67,15 +67,15 @@ function ClaimChild({ onClaimed }: { onClaimed: (studentId: number) => void }) {
   const [saving, setSaving] = useState(false)
 
   const fields: FieldConfig[] = [
-    { id: 'schoolId', type: 'select', label: t('Centre'), options: schools, required: true, autoSelect: true, colSize: 6 },
+    { id: 'schoolId', type: 'select', label: t('Center'), options: schools, required: true, autoSelect: true, colSize: 6 },
     { id: 'registrationNumber', type: 'text', label: t('Registration number'), required: true, maxLength: 50, colSize: 6,
-      hint: t('Given to you by the centre') },
+      hint: t('Given to you by the center') },
   ]
 
   const claim = form.handleSubmit(async values => {
     setError('')
     if (!values.schoolId || !String(values.registrationNumber ?? '').trim()) {
-      setError(t('Choose the centre and enter the registration number'))
+      setError(t('Choose the center and enter the registration number'))
       return
     }
     setSaving(true)

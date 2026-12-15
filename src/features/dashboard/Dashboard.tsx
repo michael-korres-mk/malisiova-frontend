@@ -43,15 +43,15 @@ export function StaffDashboard() {
   return <CardGrid cards={sections(allowedNav(STAFF_NAV, hasAuthority)).map(({ to, title, icon }) => ({ to, title, icon }))} />
 }
 
-/** Administration of the centre's structure: one card per screen the user may open. */
+/** Administration of the center's structure: one card per screen the user may open. */
 export function OrganizationDashboard() {
   const { t } = useTranslation()
   const { hasAuthority } = useSession()
   return (
     <section className="mv-page">
       <header className="mv-page__header">
-        <h1 className="mv-heading-xl">{t('Organisation')}</h1>
-        <p className="mv-body-s">{t('Organisation help')}</p>
+        <h1 className="mv-heading-xl">{t('Organization')}</h1>
+        <p className="mv-body-s">{t('Organization help')}</p>
       </header>
       <CardGrid cards={allowedNav(ORGANIZATION_NAV, hasAuthority).map(({ to, title, icon }) => ({ to, title, icon }))} />
     </section>

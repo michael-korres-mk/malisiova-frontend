@@ -11,7 +11,7 @@ import { gradeLevelsOf, groupOptions, groupsOfGradeLevels, lessonOptionsOf, rost
 const yearOf = (schoolYear: unknown) => (schoolYear == null || schoolYear === '' ? undefined : Number(schoolYear))
 
 /**
- * The centre's grade levels and groups of a school year (default: the current one), as select options; staff only.
+ * The center's grade levels and groups of a school year (default: the current one), as select options; staff only.
  * Grade levels are taken from the groups, so no structure right is needed to list them.
  */
 export function useSchoolOptions(enabled = true, schoolYear?: unknown) {

@@ -2,8 +2,8 @@ import { createTheme } from '@mui/material/styles'
 
 /**
  * MUI theme built from the Malisiova design tokens (src/styles/design-system.css, same values):
- * brand green #2a7a45 carries white text at 5.3:1; semantic colours pass AA on white; neutrals are
- * tinted towards the brand; 8px grid; 44px targets; one visible focus indicator per control.
+ * brand green #2a7a45 carries white text at 5.3:1; semantic colors pass AA on white; neutrals are
+ * tinted toward the brand; 8px grid; 44px targets; one visible focus indicator per control.
  */
 export const tokens = {
   brand50: '#effaf3',

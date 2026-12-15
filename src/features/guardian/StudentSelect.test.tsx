@@ -22,7 +22,7 @@ beforeEach(() => {
 })
 
 describe('child selection', () => {
-  it('adds a child by centre and registration number, then offers them', async () => {
+  it('adds a child by center and registration number, then offers them', async () => {
     vi.mocked(api.post).mockResolvedValue({ data: { id: 7, title: 'Μαρία Παπά', firstName: 'Μαρία', lastName: 'Παπά' } })
     vi.mocked(api.get).mockResolvedValue({
       data: { id: 3, userType: 'GUARDIAN', authorities: [], schools: [school], students: [{ id: 7, firstName: 'Μαρία', lastName: 'Παπά' }] },

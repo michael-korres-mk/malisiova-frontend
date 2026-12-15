@@ -165,7 +165,7 @@ describe('choices', () => {
 })
 
 describe('rich text', () => {
-  it('reads as sanitised HTML when locked', () => {
+  it('reads as sanitized HTML when locked', () => {
     const { container } = render(<Harness field={{ id: 'body', type: 'richtext', label: 'Λεπτομέρειες', disabled: true }}
       initial={{ body: '<p>Καλημέρα</p><img src="x" onerror="alert(1)">' }} />)
     expect(screen.getByText('Λεπτομέρειες')).toBeInTheDocument()

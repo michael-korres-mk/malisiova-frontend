@@ -10,13 +10,13 @@ import CheckIcon from '@mui/icons-material/Check'
 import { tKey } from '@/lib/i18n'
 
 /**
- * Display aids a visitor can switch on and off: inverted colours, highlighted links, greyscale and larger text
+ * Display aids a visitor can switch on and off: inverted colors, highlighted links, grayscale and larger text
  * (labels are translation keys). Each one adds a class to <html>; the choice is kept per browser.
  */
 const OPTIONS = [
-  { key: 'invert', css: 'mv-a11y-invert', label: tKey('Invert colours') },
+  { key: 'invert', css: 'mv-a11y-invert', label: tKey('Invert colors') },
   { key: 'links', css: 'mv-a11y-links', label: tKey('Highlight links') },
-  { key: 'grayscale', css: 'mv-a11y-grayscale', label: tKey('Greyscale view') },
+  { key: 'grayscale', css: 'mv-a11y-grayscale', label: tKey('Grayscale view') },
   { key: 'large', css: 'mv-a11y-large', label: tKey('Larger text') },
 ] as const
 

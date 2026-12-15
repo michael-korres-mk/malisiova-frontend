@@ -3,6 +3,7 @@ import keycloak, { getAccessToken } from './keycloak'
 import { env } from './env'
 import i18n from './i18n'
 import { createStore } from 'zustand/vanilla'
+import { CENTER_HEADER, storedCenter } from './center'
 
 /** Number of API calls in flight; the top progress bar is shown while it is above zero. */
 export const activity = createStore(() => ({ pending: 0, failed: false }))
@@ -13,13 +14,17 @@ api.defaults.headers.post['Content-Type'] = 'application/json'
 /** The UI language, which the API answers its messages in. */
 export const apiLanguage = () => (i18n.language === 'en' ? 'en' : 'el')
 
-// Attach the Keycloak access token (refreshed when close to expiry) and the UI language
+// Attach the Keycloak access token (refreshed when close to expiry), the UI language and the active center
 api.interceptors.request.use(async config => {
   const token = await getAccessToken()
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
   config.headers['Accept-Language'] = apiLanguage()
+  const center = storedCenter()
+  if (center) {
+    config.headers[CENTER_HEADER] = String(center)
+  }
   activity.setState(state => ({ pending: state.pending + 1, failed: false }))
   return config
 })
