@@ -1,0 +1,1596 @@
+# Malisiova API, version 1: the contract (spec-first, ADR-0007). Edit this file first, then the code.
+openapi: 3.0.3
+info:
+  title: Malisiova API
+  version: '1'
+  description: 'The versioned API (ADR-0007), written spec-first: this file is the contract; the backend implements interfaces
+    generated from it and the frontend generates its types from it. Within version 1 only additive changes are allowed.'
+servers:
+- url: /api
+security:
+- bearerAuth: []
+tags:
+- name: School years
+  description: ORG-YR-001, ORG-YR-002
+- name: Lessons
+  description: ORG-STR-001
+- name: Grade levels
+  description: ORG-STR-001
+- name: Groups
+  description: ORG-STR-001, ORG-STU-001 (enrolment, ADR-0008)
+- name: Students
+  description: ORG-STU-001
+- name: Guardians
+  description: ORG-STU-001
+- name: Teachers
+  description: ORG-STR-001
+- name: Evaluations
+  description: EVL-WRT-001, EVL-VIEW-001
+paths:
+  /v1/school-years:
+    get:
+      tags:
+      - School years
+      summary: All school years, newest first
+      operationId: listSchoolYears
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SchoolYearView'
+    post:
+      tags:
+      - School years
+      summary: Create a school year
+      operationId: createSchoolYear
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchoolYearRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolYearView'
+  /v1/school-years/current:
+    get:
+      tags:
+      - School years
+      summary: The current school year (404 when none is set)
+      operationId: getCurrentSchoolYear
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolYearView'
+  /v1/school-years/{id}:
+    put:
+      tags:
+      - School years
+      summary: Change a school year
+      operationId: updateSchoolYear
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchoolYearRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolYearView'
+    delete:
+      tags:
+      - School years
+      summary: Delete a school year without groups
+      operationId: deleteSchoolYear
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '204':
+          description: No content
+  /v1/school-years/{id}/make-current:
+    post:
+      tags:
+      - School years
+      summary: Make the year the current one (the previous one stops being current)
+      operationId: makeSchoolYearCurrent
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolYearView'
+  /v1/lessons:
+    get:
+      tags:
+      - Lessons
+      summary: The lesson catalogue
+      operationId: listLessons
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LessonView'
+    post:
+      tags:
+      - Lessons
+      summary: Create a lesson
+      operationId: createLesson
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonView'
+  /v1/lessons/{id}:
+    put:
+      tags:
+      - Lessons
+      summary: Change a lesson
+      operationId: updateLesson
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonView'
+  /v1/grade-levels:
+    get:
+      tags:
+      - Grade levels
+      summary: Grade levels with their lessons
+      operationId: listGradeLevels
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GradeLevelView'
+    post:
+      tags:
+      - Grade levels
+      summary: Create a grade level
+      operationId: createGradeLevel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GradeLevelRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GradeLevelView'
+  /v1/grade-levels/{id}:
+    put:
+      tags:
+      - Grade levels
+      summary: Change a grade level
+      operationId: updateGradeLevel
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GradeLevelRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GradeLevelView'
+  /v1/grade-levels/{id}/lessons:
+    put:
+      tags:
+      - Grade levels
+      summary: Replace a grade level's lessons
+      operationId: setGradeLevelLessons
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonIdsRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GradeLevelView'
+  /v1/groups:
+    get:
+      tags:
+      - Groups
+      summary: 'Groups of a school year (default: the current one) the caller may work with'
+      operationId: listGroups
+      parameters:
+      - name: schoolYear
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: school
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: kind
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/GroupKind'
+      - name: gradeLevel
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GroupView'
+    post:
+      tags:
+      - Groups
+      summary: Create a group
+      operationId: createGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupView'
+  /v1/groups/{id}:
+    get:
+      tags:
+      - Groups
+      summary: A group with its teacher assignments
+      operationId: getGroup
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupDetailView'
+    put:
+      tags:
+      - Groups
+      summary: Change a group (school year and grade level stay)
+      operationId: updateGroup
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupView'
+    delete:
+      tags:
+      - Groups
+      summary: Delete a group that nobody attends and no record refers to
+      operationId: deleteGroup
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '204':
+          description: No content
+  /v1/groups/{id}/students:
+    get:
+      tags:
+      - Groups
+      summary: A group's enrolments
+      operationId: listGroupStudents
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: 'on'
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EnrolmentView'
+    post:
+      tags:
+      - Groups
+      summary: Enrol a student in the group (from today by default)
+      operationId: enrolInGroup
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrolRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrolmentView'
+  /v1/groups/{id}/students/{studentId}/withdraw:
+    post:
+      tags:
+      - Groups
+      summary: End a student's stay in the group (today by default)
+      operationId: withdrawFromGroup
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: studentId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WithdrawRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrolmentView'
+  /v1/groups/{id}/teachers:
+    get:
+      tags:
+      - Groups
+      summary: A group's teacher assignments
+      operationId: listGroupTeachers
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AssignmentView'
+    post:
+      tags:
+      - Groups
+      summary: Assign a teacher, for one lesson or for all
+      operationId: assignGroupTeacher
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignmentRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignmentView'
+  /v1/groups/{id}/teachers/{assignmentId}:
+    delete:
+      tags:
+      - Groups
+      summary: Remove a teacher assignment
+      operationId: unassignGroupTeacher
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: assignmentId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '204':
+          description: No content
+  /v1/students:
+    get:
+      tags:
+      - Students
+      summary: Students, page by page; a teacher sees the students of their groups
+      operationId: searchStudents
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: schoolYear
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: group
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: enabled
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageStudentView'
+    post:
+      tags:
+      - Students
+      summary: Register a student
+      operationId: createStudent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentDetailView'
+  /v1/students/{id}:
+    get:
+      tags:
+      - Students
+      summary: A student with their enrolments and guardians
+      operationId: getStudent
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentDetailView'
+    put:
+      tags:
+      - Students
+      summary: Change a student
+      operationId: updateStudent
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentDetailView'
+  /v1/students/{id}/guardians:
+    get:
+      tags:
+      - Students
+      summary: A student's guardians
+      operationId: listStudentGuardians
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RefDTO'
+  /v1/students/{id}/guardians/{userId}:
+    put:
+      tags:
+      - Students
+      summary: Link a parent account to the student
+      operationId: linkStudentGuardian
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RefDTO'
+    delete:
+      tags:
+      - Students
+      summary: Unlink a parent account from the student
+      operationId: unlinkStudentGuardian
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RefDTO'
+  /v1/students/{id}/lessons:
+    get:
+      tags:
+      - Students
+      summary: The lessons of the student's groups
+      operationId: listStudentLessons
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RefDTO'
+  /v1/students/{id}/teachers:
+    get:
+      tags:
+      - Students
+      summary: The teachers of the student's groups
+      operationId: listStudentTeachers
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RefDTO'
+  /v1/guardians:
+    get:
+      tags:
+      - Guardians
+      summary: Parent accounts for the guardian picker (at most 50; q narrows by name)
+      operationId: listGuardians
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RefDTO'
+  /v1/guardians/claim:
+    post:
+      tags:
+      - Guardians
+      summary: A guardian finds their child by centre and registration number
+      operationId: claimChild
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimChildRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentView'
+  /v1/teachers:
+    get:
+      tags:
+      - Teachers
+      summary: Teacher accounts for the teacher pickers (at most 50; q narrows by name)
+      operationId: listTeachers
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RefDTO'
+  /v1/evaluations:
+    get:
+      tags:
+      - Evaluations
+      summary: Evaluations of a student or a group
+      operationId: listEvaluations
+      parameters:
+      - name: student
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: department
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StudentEvaluationDTO'
+    post:
+      tags:
+      - Evaluations
+      summary: Write an evaluation
+      operationId: createEvaluation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveEvaluationRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentEvaluationDTO'
+    put:
+      tags:
+      - Evaluations
+      summary: Change an evaluation (the id is in the body)
+      operationId: updateEvaluation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveEvaluationRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentEvaluationDTO'
+  /v1/evaluations/search:
+    get:
+      tags:
+      - Evaluations
+      summary: One page of evaluations, newest first
+      operationId: searchEvaluations
+      parameters:
+      - name: student
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: department
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageStudentEvaluationDTO'
+  /v1/evaluations/{id}:
+    get:
+      tags:
+      - Evaluations
+      summary: One evaluation
+      operationId: getEvaluation
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentEvaluationDTO'
+    delete:
+      tags:
+      - Evaluations
+      summary: Delete an evaluation
+      operationId: deleteEvaluation
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: An access token from Keycloak (realm malisiova, audience malisiova-api)
+  schemas:
+    AssignmentRequest:
+      type: object
+      required:
+      - teacherId
+      properties:
+        teacherId:
+          type: integer
+          format: int64
+        lessonId:
+          type: integer
+          format: int64
+          nullable: true
+    AssignmentView:
+      type: object
+      required:
+      - id
+      - teacher
+      properties:
+        id:
+          type: integer
+          format: int64
+        teacher:
+          $ref: '#/components/schemas/RefDTO'
+        lesson:
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+          nullable: true
+    ClaimChildRequest:
+      type: object
+      required:
+      - schoolId
+      - registrationNumber
+      properties:
+        schoolId:
+          type: integer
+          format: int64
+        registrationNumber:
+          type: string
+    EnrolRequest:
+      type: object
+      required:
+      - studentId
+      properties:
+        studentId:
+          type: integer
+          format: int64
+        enrolledOn:
+          type: string
+          format: date
+          nullable: true
+    EnrolmentView:
+      type: object
+      required:
+      - id
+      - student
+      - group
+      - kind
+      - schoolYear
+      - enrolledOn
+      properties:
+        id:
+          type: integer
+          format: int64
+        student:
+          $ref: '#/components/schemas/RefDTO'
+        group:
+          $ref: '#/components/schemas/RefDTO'
+        kind:
+          $ref: '#/components/schemas/GroupKind'
+        schoolYear:
+          $ref: '#/components/schemas/RefDTO'
+        enrolledOn:
+          type: string
+          format: date
+        leftOn:
+          type: string
+          format: date
+          nullable: true
+    Gender:
+      type: string
+      enum:
+      - MALE
+      - FEMALE
+    GradeLevelRequest:
+      type: object
+      required:
+      - title
+      - enabled
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        ordering:
+          type: integer
+          format: int32
+          nullable: true
+        enabled:
+          type: boolean
+    GradeLevelView:
+      type: object
+      required:
+      - id
+      - title
+      - enabled
+      - lessons
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        ordering:
+          type: integer
+          format: int32
+          nullable: true
+        enabled:
+          type: boolean
+        lessons:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefDTO'
+    GroupDetailView:
+      type: object
+      required:
+      - group
+      - teachers
+      properties:
+        group:
+          $ref: '#/components/schemas/GroupView'
+        teachers:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssignmentView'
+    GroupKind:
+      type: string
+      enum:
+      - CLASS
+      - SMALL_GROUP
+      - ONE_TO_ONE
+      description: 'What a group is: a class, a small group or a one-to-one lesson'
+    GroupRequest:
+      type: object
+      required:
+      - title
+      - kind
+      - enabled
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        kind:
+          $ref: '#/components/schemas/GroupKind'
+        capacity:
+          type: integer
+          format: int32
+          nullable: true
+        enabled:
+          type: boolean
+        schoolId:
+          type: integer
+          format: int64
+          nullable: true
+        schoolYearId:
+          type: integer
+          format: int64
+          nullable: true
+        gradeLevelId:
+          type: integer
+          format: int64
+          nullable: true
+        responsibleTeacherId:
+          type: integer
+          format: int64
+          nullable: true
+    GroupView:
+      type: object
+      required:
+      - id
+      - title
+      - kind
+      - enabled
+      - lessons
+      - students
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        kind:
+          $ref: '#/components/schemas/GroupKind'
+        capacity:
+          type: integer
+          format: int32
+          nullable: true
+        enabled:
+          type: boolean
+        school:
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+          nullable: true
+        schoolYear:
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+          nullable: true
+        gradeLevel:
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+          nullable: true
+        responsibleTeacher:
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+          nullable: true
+        lessons:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefDTO'
+        students:
+          type: integer
+          format: int32
+    LessonIdsRequest:
+      type: object
+      required:
+      - lessonIds
+      properties:
+        lessonIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+    LessonRequest:
+      type: object
+      required:
+      - title
+      - enabled
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        enabled:
+          type: boolean
+    LessonView:
+      type: object
+      required:
+      - id
+      - title
+      - enabled
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        enabled:
+          type: boolean
+    PageStudentEvaluationDTO:
+      type: object
+      properties:
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentEvaluationDTO'
+        number:
+          type: integer
+          format: int32
+        sort:
+          $ref: '#/components/schemas/SortObject'
+        first:
+          type: boolean
+        last:
+          type: boolean
+        pageable:
+          $ref: '#/components/schemas/PageableObject'
+        numberOfElements:
+          type: integer
+          format: int32
+        empty:
+          type: boolean
+    PageStudentView:
+      type: object
+      properties:
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentView'
+        number:
+          type: integer
+          format: int32
+        sort:
+          $ref: '#/components/schemas/SortObject'
+        first:
+          type: boolean
+        last:
+          type: boolean
+        pageable:
+          $ref: '#/components/schemas/PageableObject'
+        numberOfElements:
+          type: integer
+          format: int32
+        empty:
+          type: boolean
+    PageableObject:
+      type: object
+      properties:
+        offset:
+          type: integer
+          format: int64
+        sort:
+          $ref: '#/components/schemas/SortObject'
+        unpaged:
+          type: boolean
+        pageSize:
+          type: integer
+          format: int32
+        pageNumber:
+          type: integer
+          format: int32
+        paged:
+          type: boolean
+    RefDTO:
+      type: object
+      required:
+      - id
+      - title
+      - enabled
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        enabled:
+          type: boolean
+        level:
+          type: integer
+          format: int32
+    SaveEvaluationRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        studentId:
+          type: integer
+          format: int64
+        lessonId:
+          type: integer
+          format: int64
+        periodLabel:
+          type: string
+        evaluationDate:
+          type: string
+          format: date
+        content:
+          type: string
+        sharedWithGuardians:
+          type: boolean
+        groupId:
+          type: integer
+          format: int64
+    SchoolYearRequest:
+      type: object
+      required:
+      - title
+      - startDate
+      - endDate
+      - enabled
+      properties:
+        title:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        enabled:
+          type: boolean
+    SchoolYearView:
+      type: object
+      required:
+      - id
+      - title
+      - startDate
+      - endDate
+      - current
+      - enabled
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        current:
+          type: boolean
+        enabled:
+          type: boolean
+    SortObject:
+      type: object
+      properties:
+        empty:
+          type: boolean
+        sorted:
+          type: boolean
+        unsorted:
+          type: boolean
+    StudentDetailView:
+      type: object
+      required:
+      - student
+      - enrolments
+      - guardians
+      properties:
+        student:
+          $ref: '#/components/schemas/StudentView'
+        enrolments:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnrolmentView'
+        guardians:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefDTO'
+          nullable: true
+    StudentEvaluationDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        studentId:
+          type: integer
+          format: int64
+        studentName:
+          type: string
+        departmentId:
+          type: integer
+          format: int64
+        department:
+          type: string
+        lessonId:
+          type: integer
+          format: int64
+        lesson:
+          type: string
+        periodLabel:
+          type: string
+        evaluationDate:
+          type: string
+          format: date
+        content:
+          type: string
+        sharedWithGuardians:
+          type: boolean
+        author:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+    StudentRequest:
+      type: object
+      required:
+      - firstName
+      - lastName
+      - enabled
+      properties:
+        firstName:
+          type: string
+        secondName:
+          type: string
+          nullable: true
+        thirdName:
+          type: string
+          nullable: true
+        lastName:
+          type: string
+        secondLastName:
+          type: string
+          nullable: true
+        fatherFirstName:
+          type: string
+          nullable: true
+        motherFirstName:
+          type: string
+          nullable: true
+        birthDate:
+          type: string
+          format: date
+          nullable: true
+        registrationNumber:
+          type: string
+          nullable: true
+        gender:
+          allOf:
+          - $ref: '#/components/schemas/Gender'
+          nullable: true
+        enabled:
+          type: boolean
+        schoolId:
+          type: integer
+          format: int64
+          nullable: true
+        groupIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+    StudentView:
+      type: object
+      required:
+      - id
+      - title
+      - firstName
+      - lastName
+      - enabled
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        firstName:
+          type: string
+        secondName:
+          type: string
+          nullable: true
+        thirdName:
+          type: string
+          nullable: true
+        lastName:
+          type: string
+        secondLastName:
+          type: string
+          nullable: true
+        fatherFirstName:
+          type: string
+          nullable: true
+        motherFirstName:
+          type: string
+          nullable: true
+        birthDate:
+          type: string
+          format: date
+          nullable: true
+        registrationNumber:
+          type: string
+          nullable: true
+        gender:
+          allOf:
+          - $ref: '#/components/schemas/Gender'
+          nullable: true
+        enabled:
+          type: boolean
+        school:
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+          nullable: true
+    WithdrawRequest:
+      type: object
+      properties:
+        leftOn:
+          type: string
+          format: date
+          nullable: true
