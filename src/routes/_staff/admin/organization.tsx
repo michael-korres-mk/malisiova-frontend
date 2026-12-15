@@ -3,6 +3,6 @@ import { OrganizationDashboard } from '@/features/dashboard/Dashboard'
 import { tKey } from '@/lib/i18n'
 
 export const Route = createFileRoute('/_staff/admin/organization')({
-  staticData: { breadcrumb: tKey('Organisation') },
+  staticData: { breadcrumb: tKey('Organization') },
   component: () => <OrganizationDashboard />,
 })

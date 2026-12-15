@@ -121,7 +121,7 @@ npm run test:e2e:ui  # the same UI tests, named explicitly (setup + ui projects)
 ```
 
 Unit tests live next to the code (`*.test.ts(x)`); the API module and Keycloak are mocked. End-to-end tests
-(`e2e/ui`) drive the UI and need the backend stack; API behaviour is tested in the backend (Java integration and unit
+(`e2e/ui`) drive the UI and need the backend stack; API behavior is tested in the backend (Java integration and unit
 tests). End-to-end tests are tagged with the requirement IDs they verify (`{ tag: '@SCH-RES-001' }`).
 
 Product, engineering and test documentation (requirements, acceptance criteria, UAT, user manuals) lives in the

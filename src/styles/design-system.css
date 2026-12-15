@@ -2,11 +2,11 @@
    Malisiova design system (tokens and layout classes; MUI components are themed in src/lib/theme.ts)
 
    - Brand green #2a7a45: growth, progress and calm. It carries white text at 5.3:1 (WCAG AA), so the same
-     colour serves the header, buttons, links and focus rings; lighter steps are only used as tints.
-   - Success shares the brand green; every status also has an icon or text, never colour alone.
+     color serves the header, buttons, links and focus rings; lighter steps are only used as tints.
+   - Success shares the brand green; every status also has an icon or text, never color alone.
    - One warm accent (amber) for "look here" moments only.
-   - Fixed semantic colours: amber-brown = attention/late, red = error/absent, blue = information.
-   - Neutrals tinted towards the brand green; 8px grid; 44px targets; always-visible focus.
+   - Fixed semantic colors: amber-brown = attention/late, red = error/absent, blue = information.
+   - Neutrals tinted toward the brand green; 8px grid; 44px targets; always-visible focus.
    ============================================================================= */
 
 :root {
@@ -97,7 +97,7 @@ body { padding-bottom: env(safe-area-inset-bottom); }
   border-bottom: 3px solid transparent; border-top: 3px solid transparent;
 }
 .mv-appbar__link:hover { color: #ffffff; background: rgba(255, 255, 255, 0.08); }
-/* The current section is marked by weight and an underline bar, not colour alone. */
+/* The current section is marked by weight and an underline bar, not color alone. */
 .mv-appbar__link.is-active { color: #ffffff; font-weight: 700; border-bottom-color: #ffffff; }
 .mv-appbar__link:focus-visible { outline: 2px solid #ffffff; outline-offset: -4px; box-shadow: none; }
 .mv-appbar__year {
@@ -239,7 +239,7 @@ html.mv-a11y-large { font-size: 118%; }
 }
 .mv-grid-field__label { font-size: 0.875rem; font-weight: 600; margin-bottom: 8px; }
 .mv-roster__name { font-weight: 600; }
-/* Selected attendance choice: semantic colour plus the icon, never colour alone. */
+/* Selected attendance choice: semantic color plus the icon, never color alone. */
 .MuiToggleButton-root.mv-choice--present { background: var(--mv-success-soft); color: var(--mv-success); }
 .MuiToggleButton-root.mv-choice--late { background: var(--mv-warning-soft); color: var(--mv-warning); }
 .MuiToggleButton-root.mv-choice--absent { background: var(--mv-danger-soft); color: var(--mv-danger); }

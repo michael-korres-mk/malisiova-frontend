@@ -3,7 +3,7 @@ import { apiDateTime, formatGrade, isoDateTimeLocal } from '@/lib/format'
 import type { UploadedFile } from '@/lib/files'
 import type { RecordData, Option } from '@/components/records/types'
 import { rosterOptions } from '@/features/organization/groupOptions'
-import type { EnrolmentView } from '@/features/organization/types'
+import type { EnrollmentView } from '@/features/organization/types'
 
 /** A grade on the 0–20 scale, with up to two decimals and a comma or a point ("16,5", "20", "7.25"). */
 export const GRADE_PATTERN = /^\s*(20([.,]0{1,2})?|1?\d([.,]\d{1,2})?)\s*$/
@@ -70,7 +70,7 @@ export async function loadTest(id: string | undefined, department: number | unde
   if (test?.status === 'COMPLETED' || !departmentId) return testToForm(test, [], departmentId)
   // The group's roster on the day of the test (today for a new one).
   const on = test?.evaluationDate ? String(test.evaluationDate).slice(0, 10) : undefined
-  const roster = (await api.get<EnrolmentView[]>(`v1/groups/${departmentId}/students`, { params: on ? { on } : undefined })).data
+  const roster = (await api.get<EnrollmentView[]>(`v1/groups/${departmentId}/students`, { params: on ? { on } : undefined })).data
   return testToForm(test, rosterOptions(roster), departmentId)
 }
 
@@ -92,7 +92,7 @@ export function testPayload(form: RecordData, complete = false): RecordData {
   }
 }
 
-/** 0–20 scale: below 10 fails, 18+ excellent. Colour is always paired with the number itself. */
+/** 0–20 scale: below 10 fails, 18+ excellent. Color is always paired with the number itself. */
 export function gradeClass(value: unknown) {
   const grade = Number(value)
   if (value == null || value === '' || Number.isNaN(grade)) return 'mv-status--neutral'

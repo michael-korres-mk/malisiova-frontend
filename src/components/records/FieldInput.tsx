@@ -61,7 +61,7 @@ export default function FieldInput({ field, value, onChange: set, record = {}, e
   }
   const htmlInput = { maxLength: field.maxLength, inputMode: field.inputMode, 'aria-label': compact ? ariaLabel : undefined }
 
-  // Read-only text in a grid row reads as text, not as a greyed-out input.
+  // Read-only text in a grid row reads as text, not as a grayed-out input.
   if (compact && locked && ['text', 'email', 'number', 'textarea', 'date', 'datetime-local', 'time'].includes(field.type)) {
     return <span className={field.readonly ? 'mv-roster__name' : undefined}>{value == null || value === '' ? '–' : String(value)}</span>
   }

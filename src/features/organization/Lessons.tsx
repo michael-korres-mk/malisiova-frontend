@@ -15,7 +15,7 @@ const LESSONS = 'v1/lessons'
 const GRADE_LEVELS = 'v1/grade-levels'
 const byTitle = (data: RecordData) => [...(data as unknown as RecordData[])].sort((a, b) => String(a.title).localeCompare(String(b.title)))
 
-/** The lessons (subjects) the centre teaches. */
+/** The lessons (subjects) the center teaches. */
 export function LessonsList() {
   const { t } = useTranslation()
   const { hasAuthority } = useSession()

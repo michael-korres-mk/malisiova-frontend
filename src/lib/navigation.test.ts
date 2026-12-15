@@ -4,7 +4,7 @@ import { GUARDIAN_NAV, ORGANIZATION_NAV, STAFF_NAV, allowedNav, isNavActive, typ
 const home: NavItem = STAFF_NAV.find(item => item.title === 'Home')!
 const grades: NavItem = STAFF_NAV.find(item => item.title === 'Grades')!
 const announcements: NavItem = STAFF_NAV.find(item => item.title === 'Announcements')!
-const organisation: NavItem = STAFF_NAV.find(item => item.title === 'Organisation')!
+const organization: NavItem = STAFF_NAV.find(item => item.title === 'Organization')!
 
 describe('isNavActive', () => {
   it('marks home only on its own address (with or without a trailing slash)', () => {
@@ -25,20 +25,20 @@ describe('isNavActive', () => {
     expect(isNavActive(announcements, '/admin/events-list')).toBe(false)
   })
 
-  it('marks organisation on every structure screen', () => {
-    expect(isNavActive(organisation, '/admin/organization')).toBe(true)
-    expect(isNavActive(organisation, '/admin/groups-edit/4')).toBe(true)
-    expect(isNavActive(organisation, '/admin/students-list')).toBe(true)
-    expect(isNavActive(organisation, '/admin/announcements-list')).toBe(false)
+  it('marks organization on every structure screen', () => {
+    expect(isNavActive(organization, '/admin/organization')).toBe(true)
+    expect(isNavActive(organization, '/admin/groups-edit/4')).toBe(true)
+    expect(isNavActive(organization, '/admin/students-list')).toBe(true)
+    expect(isNavActive(organization, '/admin/announcements-list')).toBe(false)
   })
 })
 
 describe('allowedNav', () => {
   const has = (...rights: string[]) => (authority: string) => rights.includes(authority)
 
-  it('hides organisation from staff without a structure, student or school-year right', () => {
-    expect(allowedNav(STAFF_NAV, has()).map(item => item.title)).not.toContain('Organisation')
-    expect(allowedNav(STAFF_NAV, has('students_view')).map(item => item.title)).toContain('Organisation')
+  it('hides organization from staff without a structure, student or school-year right', () => {
+    expect(allowedNav(STAFF_NAV, has()).map(item => item.title)).not.toContain('Organization')
+    expect(allowedNav(STAFF_NAV, has('students_view')).map(item => item.title)).toContain('Organization')
   })
 
   it('offers only the structure screens the user may open', () => {

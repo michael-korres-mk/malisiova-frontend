@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { AxiosError } from 'axios'
 import api from '@/lib/api'
 import { useLookup } from '@/lib/lookups'
-import type { EnrolmentView, GroupKind, GroupView, SchoolYearView } from './types'
+import type { EnrollmentView, GroupKind, GroupView, SchoolYearView } from './types'
 
 /** The current school year, or null when none is set (the API answers 404). */
 export function useCurrentSchoolYear(enabled = true) {
@@ -39,4 +39,4 @@ export const useGroups = (filter: GroupFilter = {}, enabled = true) => useLookup
 
 /** Who attends a group on a day (default: today). */
 export const useGroupRoster = (groupId: unknown, on?: string, enabled = true) =>
-  useLookup<EnrolmentView>(`v1/groups/${groupId}/students`, on ? { on } : undefined, enabled && groupId != null && groupId !== '')
+  useLookup<EnrollmentView>(`v1/groups/${groupId}/students`, on ? { on } : undefined, enabled && groupId != null && groupId !== '')

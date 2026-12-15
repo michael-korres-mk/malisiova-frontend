@@ -3,6 +3,7 @@ import { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosRequestC
 import keycloak from './keycloak'
 import i18n from './i18n'
 import api, { activity, apiErrorMessage, apiLanguage } from './api'
+import { storeCenter } from './center'
 
 const problem = (status: number, data: unknown) => {
   const config = { headers: new AxiosHeaders() } as InternalAxiosRequestConfig
@@ -58,6 +59,17 @@ describe('requests', () => {
     expect(apiLanguage()).toBe('en')
     await api.get('users/profile')
     expect(sent[1].headers['Accept-Language']).toBe('en')
+    await i18n.changeLanguage('el')
+  })
+
+  it('name the active center, when one is chosen', async () => {
+    localStorage.removeItem('malisiova.centerId')
+    await api.get('v1/groups')
+    expect(sent[0].headers['center-id']).toBeUndefined()
+    storeCenter(4)
+    await api.get('v1/groups')
+    expect(sent[1].headers['center-id']).toBe('4')
+    storeCenter(null)
   })
 
   it('count as activity while in flight', async () => {

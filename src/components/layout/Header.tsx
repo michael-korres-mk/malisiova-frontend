@@ -21,10 +21,11 @@ import { useCurrentSchoolYear } from '@/features/organization/queries'
 import { setLanguage, type Language } from '@/lib/i18n'
 import { logout } from '@/lib/keycloak'
 import { theme } from '@/lib/theme'
+import CenterPicker from './CenterPicker'
 
 /**
- * Navigation bar: logo, the user's sections (inline on wide screens; in a left drawer below that), the school
- * year and an account menu (who is signed in, language, sign out).
+ * Navigation bar: logo, the user's sections (inline on wide screens; in a left drawer below that), the center (for
+ * staff at more than one), the school year and an account menu (who is signed in, language, sign out).
  */
 export default function Header() {
   const { t, i18n } = useTranslation()
@@ -90,6 +91,8 @@ export default function Header() {
               {currentYear.title}
             </span>
           )}
+
+          <CenterPicker home={home} />
 
           <ButtonBase
             aria-label={t('Account menu')}

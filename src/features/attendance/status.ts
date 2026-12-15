@@ -8,7 +8,7 @@ export type AttendanceStatus = 'PRESENT' | 'LATE' | 'ABSENT'
 
 export const STATUSES: AttendanceStatus[] = ['PRESENT', 'LATE', 'ABSENT']
 
-/** Each status has a colour, an icon and its name, so meaning never depends on colour alone. */
+/** Each status has a color, an icon and its name, so meaning never depends on color alone. */
 export const STATUS_STYLE: Record<AttendanceStatus, { css: string; choice: string; icon: typeof CheckIcon }> = {
   PRESENT: { css: 'mv-status--present', choice: 'mv-choice--present', icon: CheckIcon },
   LATE: { css: 'mv-status--late', choice: 'mv-choice--late', icon: ScheduleIcon },

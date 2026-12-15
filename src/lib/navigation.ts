@@ -12,6 +12,7 @@ import ClassOutlined from '@mui/icons-material/ClassOutlined'
 import StairsOutlined from '@mui/icons-material/StairsOutlined'
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined'
 import PeopleOutlined from '@mui/icons-material/PeopleOutlined'
+import BadgeOutlined from '@mui/icons-material/BadgeOutlined'
 import type { StaticRoutePath } from './links'
 import { tKey } from '@/lib/i18n'
 
@@ -28,13 +29,14 @@ export interface NavItem {
   authorities?: string[]
 }
 
-/** Administration of the centre's structure: school years, lessons, grade levels, groups and students. */
+/** Administration of the center: school years, lessons, grade levels, groups, students and staff. */
 export const ORGANIZATION_NAV: NavItem[] = [
   { title: tKey('School years'), to: '/admin/school-years-list', icon: EventNoteOutlined, authorities: ['general_mainparameter_view'] },
   { title: tKey('Lessons'), to: '/admin/lessons-list', icon: ClassOutlined, authorities: ['structure_view'] },
   { title: tKey('Grade levels'), to: '/admin/grade-levels-list', icon: StairsOutlined, authorities: ['structure_view'] },
   { title: tKey('Groups'), to: '/admin/groups-list', icon: GroupsOutlined, authorities: ['structure_view'] },
   { title: tKey('Students'), to: '/admin/students-list', icon: PeopleOutlined, authorities: ['students_view'] },
+  { title: tKey('Staff'), to: '/admin/staff-list', icon: BadgeOutlined, authorities: ['users_view'] },
 ]
 
 export const STAFF_NAV: NavItem[] = [
@@ -45,8 +47,8 @@ export const STAFF_NAV: NavItem[] = [
   { title: tKey('Announcements'), to: '/admin/announcements-list', icon: CampaignOutlined, match: '/admin/announcements' },
   { title: tKey('Taught Materials'), to: '/admin/taught-materials-list', icon: MenuBookOutlined, match: '/admin/taught-materials' },
   {
-    title: tKey('Organisation'), to: '/admin/organization', icon: AccountTreeOutlined,
-    match: ['/admin/organization', '/admin/school-years', '/admin/lessons', '/admin/grade-levels', '/admin/groups', '/admin/students'],
+    title: tKey('Organization'), to: '/admin/organization', icon: AccountTreeOutlined,
+    match: ['/admin/organization', '/admin/school-years', '/admin/lessons', '/admin/grade-levels', '/admin/groups', '/admin/students', '/admin/staff-'],
     authorities: [...new Set(ORGANIZATION_NAV.flatMap(item => item.authorities ?? []))],
   },
 ]

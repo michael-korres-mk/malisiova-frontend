@@ -27,7 +27,7 @@ describe('grade validation (0–20, comma or point, two decimals)', () => {
 })
 
 describe('gradeClass', () => {
-  it('colours fails, passes and excellent grades', () => {
+  it('colors fails, passes and excellent grades', () => {
     expect(gradeClass('9.5')).toBe('mv-status--danger')
     expect(gradeClass('15')).toBe('mv-status--info')
     expect(gradeClass('18')).toBe('mv-status--success')

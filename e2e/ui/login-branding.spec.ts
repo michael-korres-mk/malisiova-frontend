@@ -6,7 +6,7 @@ import { test, expect } from '@playwright/test'
  */
 test.use({ storageState: { cookies: [], origins: [] } }) // signed out
 
-test('login page shows the tenant logo and the brand colours', async ({ page }) => {
+test('login page shows the tenant logo and the brand colors', async ({ page }) => {
   await page.goto('/')
   await expect(page).toHaveURL(/\/realms\/malisiova\/protocol\/openid-connect\/auth/)
 

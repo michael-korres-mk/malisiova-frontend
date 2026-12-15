@@ -27,7 +27,7 @@ describe('header', () => {
     expect(container.querySelector('.mv-appbar__year')).toBeNull()
   })
 
-  it('offers organisation only to staff with a structure right', async () => {
+  it('offers organization only to staff with a structure right', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: null })
     session.setState({ profile: { id: 1, userType: 'STAFF', students: [], authorities: [{ authority: 'structure_view' }] } })
     const { user } = await renderPage(<Header />)

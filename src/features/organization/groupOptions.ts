@@ -1,6 +1,6 @@
 import i18n from '@/lib/i18n'
 import type { Option } from '@/components/records/types'
-import type { EnrolmentView, GroupView, Ref, SchoolYearView } from './types'
+import type { EnrollmentView, GroupView, Ref, SchoolYearView } from './types'
 
 /** A group's name: its title, with its kind in brackets when it is not a class ("Α1 (Small group)"). */
 export const groupLabel = (group: Pick<GroupView, 'title' | 'kind'>) =>
@@ -32,8 +32,8 @@ export function groupsOfGradeLevels(groups: GroupView[] = [], gradeLevelIds: unk
 }
 
 /** The students of a roster as select options ("Surname Name"), alphabetically. */
-export const rosterOptions = (enrolments: EnrolmentView[] = []): Option[] =>
-  enrolments.map(({ student }) => ({ id: student.id, title: student.title })).sort(byTitle)
+export const rosterOptions = (enrollments: EnrollmentView[] = []): Option[] =>
+  enrollments.map(({ student }) => ({ id: student.id, title: student.title })).sort(byTitle)
 
 /** School years as select options, newest first; the current one is marked. */
 export const schoolYearOptions = (years: SchoolYearView[] = []): Option[] =>

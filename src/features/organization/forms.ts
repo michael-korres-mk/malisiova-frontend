@@ -42,7 +42,7 @@ export const loadFromList = (path: string, id: string | undefined) => async (): 
   return row
 }
 
-/** Page size that holds every row of a short list (students of a centre, its staff). */
+/** Page size that holds every row of a short list (students of a center, its staff). */
 export const ALL = 1000
 
 /**

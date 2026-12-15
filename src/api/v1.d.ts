@@ -81,7 +81,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The lesson catalogue */
+        /** The lesson catalog */
         get: operations["listLessons"];
         put?: never;
         /** Create a lesson */
@@ -205,11 +205,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A group's enrolments */
+        /** A group's enrollments */
         get: operations["listGroupStudents"];
         put?: never;
-        /** Enrol a student in the group (from today by default) */
-        post: operations["enrolInGroup"];
+        /** Enroll a student in the group (from today by default) */
+        post: operations["enrollInGroup"];
         delete?: never;
         options?: never;
         head?: never;
@@ -293,7 +293,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A student with their enrolments and guardians */
+        /** A student with their enrollments and guardians */
         get: operations["getStudent"];
         /** Change a student */
         put: operations["updateStudent"];
@@ -399,7 +399,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A guardian finds their child by centre and registration number */
+        /** A guardian finds their child by center and registration number */
         post: operations["claimChild"];
         delete?: never;
         options?: never;
@@ -417,6 +417,75 @@ export interface paths {
         /** Teacher accounts for the teacher pickers (at most 50; q narrows by name) */
         get: operations["listTeachers"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in person, the centers they may act in with their roles there, and the active center */
+        get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Staff of the active center with their roles there (ended roles included) */
+        get: operations["listStaff"];
+        put?: never;
+        /** Add a new staff member to the active center with their roles there */
+        post: operations["createStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Roles that are held at a center (every staff role except admin) */
+        get: operations["listCenterRoles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/{id}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set a staff member's roles at the active center (roles left out end yesterday) */
+        put: operations["setStaffRoles"];
         post?: never;
         delete?: never;
         options?: never;
@@ -499,13 +568,13 @@ export interface components {
             schoolId: number;
             registrationNumber: string;
         };
-        EnrolRequest: {
+        EnrollRequest: {
             /** Format: int64 */
             studentId: number;
             /** Format: date */
             enrolledOn?: string | null;
         };
-        EnrolmentView: {
+        EnrollmentView: {
             /** Format: int64 */
             id: number;
             student: components["schemas"]["RefDTO"];
@@ -640,6 +709,56 @@ export interface components {
             pageNumber?: number;
             paged?: boolean;
         };
+        MeView: {
+            /** Format: int64 */
+            id: number;
+            firstName?: string | null;
+            lastName?: string | null;
+            userType: string;
+            activeCenter?: components["schemas"]["RefDTO"] | null;
+            centers: components["schemas"]["CenterRolesView"][];
+            platformRoles: components["schemas"]["RefDTO"][];
+        };
+        CenterRolesView: {
+            center: components["schemas"]["RefDTO"];
+            roles: components["schemas"]["RefDTO"][];
+        };
+        StaffView: {
+            /** Format: int64 */
+            id: number;
+            firstName?: string | null;
+            lastName?: string | null;
+            username?: string | null;
+            email?: string | null;
+            mobile?: string | null;
+            enabled: boolean;
+            roles: components["schemas"]["MembershipView"][];
+        };
+        MembershipView: {
+            /** Format: int64 */
+            id: number;
+            role: components["schemas"]["RefDTO"];
+            /** Format: date */
+            validFrom?: string | null;
+            /** Format: date */
+            validTo?: string | null;
+            current: boolean;
+        };
+        StaffRequest: {
+            firstName: string;
+            lastName: string;
+            username: string;
+            email?: string | null;
+            mobile?: string | null;
+            roleIds: number[];
+            /** Format: date */
+            validFrom?: string | null;
+        };
+        StaffRolesRequest: {
+            roleIds: number[];
+            /** Format: date */
+            validFrom?: string | null;
+        };
         RefDTO: {
             /** Format: int64 */
             id: number;
@@ -689,7 +808,7 @@ export interface components {
         };
         StudentDetailView: {
             student: components["schemas"]["StudentView"];
-            enrolments: components["schemas"]["EnrolmentView"][];
+            enrollments: components["schemas"]["EnrollmentView"][];
             guardians: components["schemas"]["RefDTO"][] | null;
         };
         StudentEvaluationDTO: {
@@ -1195,12 +1314,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EnrolmentView"][];
+                    "application/json": components["schemas"]["EnrollmentView"][];
                 };
             };
         };
     };
-    enrolInGroup: {
+    enrollInGroup: {
         parameters: {
             query?: never;
             header?: never;
@@ -1211,7 +1330,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EnrolRequest"];
+                "application/json": components["schemas"]["EnrollRequest"];
             };
         };
         responses: {
@@ -1221,7 +1340,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EnrolmentView"];
+                    "application/json": components["schemas"]["EnrollmentView"];
                 };
             };
         };
@@ -1248,7 +1367,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EnrolmentView"];
+                    "application/json": components["schemas"]["EnrollmentView"];
                 };
             };
         };
@@ -1597,6 +1716,116 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RefDTO"][];
+                };
+            };
+        };
+    };
+    getMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeView"];
+                };
+            };
+        };
+    };
+    listStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffView"][];
+                };
+            };
+        };
+    };
+    createStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffView"];
+                };
+            };
+        };
+    };
+    listCenterRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefDTO"][];
+                };
+            };
+        };
+    };
+    setStaffRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffRolesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffView"];
                 };
             };
         };
