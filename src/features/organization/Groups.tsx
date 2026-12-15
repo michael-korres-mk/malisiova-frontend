@@ -17,7 +17,7 @@ import RecordForm from '@/components/records/RecordForm'
 import { modeOf } from '@/components/records/useRecordForm'
 import type { FieldConfig, Option, RecordData } from '@/components/records/types'
 import { useSchoolYearFilter } from '@/features/academics/schoolOptions'
-import { ALL, idOf, useUserOptions, useV1Form } from './forms'
+import { ALL, idOf, usePeopleOptions, useV1Form } from './forms'
 import { schoolYearOptions } from './groupOptions'
 import { useSchoolYears } from './queries'
 import type { GroupSearch } from './search'
@@ -92,7 +92,7 @@ export function GroupEdit({ id, search }: { id?: string; search: GroupSearch }) 
   const kinds = useKindOptions()
   const gradeLevels = useGradeLevelOptions()
   const years = useSchoolYears()
-  const teachers = useUserOptions('STAFF')
+  const teachers = usePeopleOptions('v1/teachers', mode !== 'view')
   const editor = useV1Form({
     endpoint: ENDPOINT,
     id,
@@ -158,7 +158,7 @@ function GroupTeachers({ groupId, lessons }: { groupId: number; lessons: Option[
   const { hasAuthority } = useSession()
   const canEdit = hasAuthority('structure_edit')
   const queryClient = useQueryClient()
-  const teachers = useUserOptions('STAFF', canEdit)
+  const teachers = usePeopleOptions('v1/teachers', canEdit)
   const [draft, setDraft] = useState<RecordData>({ teacher: null, lesson: null })
   const [error, setError] = useState('')
   const endpoint = `${ENDPOINT}/${groupId}/teachers`
