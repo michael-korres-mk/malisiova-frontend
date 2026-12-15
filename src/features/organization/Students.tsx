@@ -1,23 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import Autocomplete from '@mui/material/Autocomplete'
 import Button from '@mui/material/Button'
 import Grid from '@mui/material/Grid'
+import TextField from '@mui/material/TextField'
 import LinkIcon from '@mui/icons-material/Link'
 import LinkOffIcon from '@mui/icons-material/LinkOff'
 import api, { apiErrorMessage } from '@/lib/api'
 import { tKey } from '@/lib/i18n'
 import { useSession } from '@/lib/session'
 import ErrorSummary from '@/components/common/ErrorSummary'
-import FieldInput from '@/components/records/FieldInput'
 import ResourceList from '@/components/records/ResourceList'
 import RecordForm from '@/components/records/RecordForm'
 import { modeOf } from '@/components/records/useRecordForm'
 import type { RecordSearch } from '@/components/records/searchParams'
-import type { FieldConfig, RecordData } from '@/components/records/types'
+import type { FieldConfig, Option, RecordData } from '@/components/records/types'
 import { useDepartmentOptions, useSchoolYearFilter } from '@/features/academics/schoolOptions'
-import { idOf, useUserOptions, useV1Form } from './forms'
+import { idOf, usePeopleOptions, useV1Form } from './forms'
 import { studentsListSearchSchema } from './search'
 import type { EnrolmentView, StudentDetailView } from './types'
 
@@ -161,8 +162,7 @@ function StudentGuardians({ studentId }: { studentId: number }) {
   const { hasAuthority } = useSession()
   const canEdit = hasAuthority('students_edit')
   const queryClient = useQueryClient()
-  const guardians = useUserOptions('GUARDIAN', canEdit)
-  const [guardian, setGuardian] = useState<unknown>(null)
+  const [guardian, setGuardian] = useState<Option | null>(null)
   const [error, setError] = useState('')
   const endpoint = `${ENDPOINT}/${studentId}/guardians`
 
@@ -178,9 +178,8 @@ function StudentGuardians({ studentId }: { studentId: number }) {
     }
   }
   const link = async () => {
-    if (await change(() => api.put(`${endpoint}/${guardian}`))) setGuardian(null)
+    if (guardian && await change(() => api.put(`${endpoint}/${guardian.id}`))) setGuardian(null)
   }
-  const field: FieldConfig = { id: 'guardian', type: 'select', label: t('Parent account'), options: guardians, clearable: true }
 
   return (
     <section className="mv-mt-8" aria-labelledby="student-guardians">
@@ -200,7 +199,7 @@ function StudentGuardians({ studentId }: { studentId: number }) {
           <div className="mv-card mv-card--border mv-card__body mv-mb-4">
             <Grid container spacing={2} alignItems="flex-start">
               <Grid size={{ xs: 12, md: 8 }}>
-                <FieldInput field={field} value={guardian} onChange={setGuardian} />
+                <GuardianPicker value={guardian} onChange={setGuardian} />
               </Grid>
               <Grid size={{ xs: 12, md: 4 }}>
                 <Button variant="contained" startIcon={<LinkIcon />} disabled={guardian == null} onClick={link} sx={{ mt: 1 }}>
@@ -213,5 +212,35 @@ function StudentGuardians({ studentId }: { studentId: number }) {
         )}
       </ResourceList>
     </section>
+  )
+}
+
+/**
+ * Finds a parent account by name. The API offers at most 50 accounts, so typing part of the name searches for it
+ * instead of scrolling a list.
+ */
+function GuardianPicker({ value, onChange }: { value: Option | null; onChange: (guardian: Option | null) => void }) {
+  const { t } = useTranslation()
+  const [typed, setTyped] = useState('')
+  const [term, setTerm] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(typed), 300)
+    return () => clearTimeout(timer)
+  }, [typed])
+  const guardians = usePeopleOptions('v1/guardians', true, term)
+
+  return (
+    <Autocomplete
+      options={guardians}
+      value={value}
+      onChange={(_, picked) => onChange(picked)}
+      // Only what the user types searches; the name shown after picking does not.
+      onInputChange={(_, text, reason) => { if (reason !== 'reset') setTyped(text) }}
+      filterOptions={options => options}
+      getOptionLabel={option => option.title}
+      isOptionEqualToValue={(option, picked) => option.id === picked.id}
+      noOptionsText={t('No parent account found')}
+      renderInput={params => <TextField {...params} label={t('Parent account')} helperText={t('Type part of the name')} />}
+    />
   )
 }

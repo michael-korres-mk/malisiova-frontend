@@ -1,6 +1,5 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import api, { type Page } from '@/lib/api'
-import { useSession } from '@/lib/session'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import api from '@/lib/api'
 import type { Option, RecordData } from '@/components/records/types'
 import { useRecordForm, type RecordFormOptions } from '@/components/records/useRecordForm'
 
@@ -46,26 +45,21 @@ export const loadFromList = (path: string, id: string | undefined) => async (): 
 /** Page size that holds every row of a short list (students of a centre, its staff). */
 export const ALL = 1000
 
-interface UserRow {
-  id: number
-  firstName?: string
-  lastName?: string
-}
-
-/** Users of one type (STAFF: teachers, GUARDIAN: parents) as "Surname Name" options; needs users_view. */
-export function useUserOptions(userType: 'STAFF' | 'GUARDIAN', enabled = true) {
-  const { hasAuthority } = useSession()
-  const users = useQuery({
-    queryKey: ['lookup', 'users/search', userType],
-    queryFn: async () => (await api.get<Page<UserRow>>('users/search', {
-      params: { userTypes: userType, enabled: true, page: 0, size: ALL, sort: 'lastName,asc' },
-    })).data.content,
-    enabled: enabled && hasAuthority('users_view'),
+/**
+ * People a picker offers: enabled teacher accounts (`v1/teachers`, needs structure_edit) or parent accounts
+ * (`v1/guardians`, needs students_edit), ordered by surname, names and ids only. The API returns at most 50; `q`
+ * narrows them by name.
+ */
+export function usePeopleOptions(path: 'v1/teachers' | 'v1/guardians', enabled = true, q = '') {
+  const term = q.trim()
+  const people = useQuery({
+    queryKey: ['lookup', path, term],
+    queryFn: async () => (await api.get<Option[]>(path, term ? { params: { q: term } } : undefined)).data,
+    enabled,
     staleTime: 10 * 60_000,
+    placeholderData: keepPreviousData,
   })
-  return (users.data ?? [])
-    .map(user => ({ id: user.id, title: [user.lastName, user.firstName].filter(Boolean).join(' ') }))
-    .sort((a, b) => a.title.localeCompare(b.title)) as Option[]
+  return people.data ?? []
 }
 
 /** Id of a select value that may be an option object. */
