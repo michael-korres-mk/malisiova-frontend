@@ -13,6 +13,7 @@ export default function EvaluationCard({ evaluation, staff }: { evaluation: Reco
         <div className="mv-eval__meta">
           <strong>{evaluation.periodLabel}</strong>
           {evaluation.lesson && <span className="mv-light">· {evaluation.lesson}</span>}
+          {evaluation.department && <span className="mv-light">· {evaluation.department}</span>}
           <span className="mv-light">· {formatDate(evaluation.evaluationDate)} · {evaluation.author}</span>
           <span className={`mv-status ${evaluation.sharedWithGuardians ? 'mv-status--info' : 'mv-status--neutral'}`}>
             {evaluation.sharedWithGuardians ? <VisibilityOutlinedIcon /> : <LockOutlinedIcon />}

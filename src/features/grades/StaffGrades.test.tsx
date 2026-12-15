@@ -5,6 +5,7 @@ import { session } from '@/lib/session'
 import { successToast } from '@/lib/toast'
 import { renderPage } from '@/test/render'
 import { answerGets } from '@/test/mockApi'
+import { group, roster } from '@/test/fixtures'
 import { GradeEdit, GradesList } from './StaffGrades'
 
 vi.mock('@/lib/api', async importOriginal => ({
@@ -14,10 +15,9 @@ vi.mock('@/lib/api', async importOriginal => ({
 vi.mock('@/lib/toast', () => ({ successToast: vi.fn(), errorToast: vi.fn(), toastApiError: vi.fn() }))
 
 const lookups = {
-  'structures/departments/list': [{ id: 5, title: 'Α1' }],
-  'structures/departments/5/lessons': [{ id: 3, title: 'Μαθηματικά' }, { id: 4, title: 'Φυσική' }],
+  'v1/groups': [group(5, 'Α1', [[3, 'Μαθηματικά'], [4, 'Φυσική']])],
   'assessments/evaluation-type/list': [{ id: 'WRITTEN_TEST', title: 'WRITTEN_TEST' }, { id: 'ORAL_TEST', title: 'ORAL_TEST' }],
-  'structures/students/list': [{ id: 1, firstName: 'Άννα', lastName: 'Αλεξίου' }, { id: 2, firstName: 'Βασίλης', lastName: 'Βασιλείου' }],
+  'v1/groups/5/students': roster(5, [1, 'Αλεξίου Άννα'], [2, 'Βασιλείου Βασίλης']),
 }
 
 beforeEach(() => {

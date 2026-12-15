@@ -6,6 +6,7 @@ import { session } from '@/lib/session'
 import { successToast } from '@/lib/toast'
 import { renderPage } from '@/test/render'
 import { answerGets } from '@/test/mockApi'
+import { group } from '@/test/fixtures'
 import StaffAttendance from './StaffAttendance'
 
 vi.mock('@/lib/api', async importOriginal => ({
@@ -23,8 +24,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   session.setState({ profile: { id: 1, userType: 'STAFF', students: [], authorities: [], school: { id: 9, title: 'Κέντρο' } } })
   answerGets({
-    'structures/departments/list': [{ id: 5, title: 'Α1' }],
-    'structures/departments/5/lessons': [{ id: 3, title: 'Μαθηματικά' }],
+    'v1/groups': [group(5, 'Α1', [[3, 'Μαθηματικά']])],
     'attendance/sheet': { entries },
     'attendance/department/5/summary': [
       { studentId: 1, studentName: 'Αλεξίου Άννα', totals: { late: 1, absent: 2, justifiedAbsences: 1, unjustifiedAbsences: 1 } },

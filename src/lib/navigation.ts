@@ -6,6 +6,12 @@ import RateReviewOutlined from '@mui/icons-material/RateReviewOutlined'
 import CampaignOutlined from '@mui/icons-material/CampaignOutlined'
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
 import SwapHorizOutlined from '@mui/icons-material/SwapHorizOutlined'
+import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined'
+import EventNoteOutlined from '@mui/icons-material/EventNoteOutlined'
+import ClassOutlined from '@mui/icons-material/ClassOutlined'
+import StairsOutlined from '@mui/icons-material/StairsOutlined'
+import GroupsOutlined from '@mui/icons-material/GroupsOutlined'
+import PeopleOutlined from '@mui/icons-material/PeopleOutlined'
 import type { StaticRoutePath } from './links'
 import { tKey } from '@/lib/i18n'
 
@@ -16,9 +22,20 @@ export interface NavItem {
   icon: SvgIconComponent
   /** Home is active only on its own address; a section also for the pages under it. */
   exact?: boolean
-  /** Path prefix that marks the section as current (defaults to `to`). */
-  match?: string
+  /** Path prefix(es) that mark the section as current (defaults to `to`). */
+  match?: string | string[]
+  /** Shown only to users with one of these rights (the API still decides). */
+  authorities?: string[]
 }
+
+/** Administration of the centre's structure: school years, lessons, grade levels, groups and students. */
+export const ORGANIZATION_NAV: NavItem[] = [
+  { title: tKey('School years'), to: '/admin/school-years-list', icon: EventNoteOutlined, authorities: ['general_mainparameter_view'] },
+  { title: tKey('Lessons'), to: '/admin/lessons-list', icon: ClassOutlined, authorities: ['structure_view'] },
+  { title: tKey('Grade levels'), to: '/admin/grade-levels-list', icon: StairsOutlined, authorities: ['structure_view'] },
+  { title: tKey('Groups'), to: '/admin/groups-list', icon: GroupsOutlined, authorities: ['structure_view'] },
+  { title: tKey('Students'), to: '/admin/students-list', icon: PeopleOutlined, authorities: ['students_view'] },
+]
 
 export const STAFF_NAV: NavItem[] = [
   { title: tKey('Home'), to: '/admin', icon: HomeOutlined, exact: true },
@@ -27,6 +44,11 @@ export const STAFF_NAV: NavItem[] = [
   { title: tKey('Student evaluations'), to: '/staff/evaluations', icon: RateReviewOutlined },
   { title: tKey('Announcements'), to: '/admin/announcements-list', icon: CampaignOutlined, match: '/admin/announcements' },
   { title: tKey('Taught Materials'), to: '/admin/taught-materials-list', icon: MenuBookOutlined, match: '/admin/taught-materials' },
+  {
+    title: tKey('Organisation'), to: '/admin/organization', icon: AccountTreeOutlined,
+    match: ['/admin/organization', '/admin/school-years', '/admin/lessons', '/admin/grade-levels', '/admin/groups', '/admin/students'],
+    authorities: [...new Set(ORGANIZATION_NAV.flatMap(item => item.authorities ?? []))],
+  },
 ]
 
 export const GUARDIAN_NAV: NavItem[] = [
@@ -39,7 +61,11 @@ export const GUARDIAN_NAV: NavItem[] = [
   { title: tKey('Change student'), to: '/student-select', icon: SwapHorizOutlined },
 ]
 
+/** The items the user may see. */
+export const allowedNav = (items: NavItem[], hasAuthority: (authority: string) => boolean) =>
+  items.filter(item => !item.authorities || item.authorities.some(hasAuthority))
+
 export function isNavActive(item: NavItem, pathname: string) {
   const path = pathname.replace(/\/$/, '') || '/'
-  return item.exact ? path === item.to : path.startsWith(item.match ?? item.to)
+  return item.exact ? path === item.to : [item.match ?? item.to].flat().some(prefix => path.startsWith(prefix))
 }

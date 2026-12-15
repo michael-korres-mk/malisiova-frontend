@@ -171,8 +171,11 @@ export default function ResourceList({
 
   const changeFilter = (id: string, value: unknown) => {
     const next: RecordData = { ...values, [id]: value }
-    // Filters shown only for this one (e.g. the student of a class) start over.
-    filters.filter(filter => filter.visibleWhen === id).forEach(filter => { next[filter.id] = undefined })
+    // Filters that depend on this one (e.g. the student of a class, the class of a year) start over, and theirs too.
+    const clear = (changed: string) => filters
+      .filter(filter => (filter.visibleWhen === changed || filter.resetWith === changed) && next[filter.id] !== undefined)
+      .forEach(filter => { next[filter.id] = undefined; clear(filter.id) })
+    clear(id)
     if (!filterValues) {
       const kept = Object.fromEntries(Object.entries(next).map(([key, item]) => [key, hasValue(item) ? item : undefined]))
       navigate({ to: '.', search: ((current: RecordData) => ({ ...current, ...kept })) as never, replace: true })
