@@ -29,6 +29,8 @@ jobs:
       - run: npm run lint
       # Translation files must hold exactly the keys the code uses (missing or unused keys fail the build).
       - run: npm run i18n:check
+      # The API types match the committed contract openapi/v1.yaml (spec-first, ADR-0007)
+      - run: npm run api:check
       - run: npm test
       - run: npx vite build
 

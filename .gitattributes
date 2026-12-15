@@ -1,0 +1,2 @@
+# Generated from openapi/v1.yaml with LF line endings; npm run api:check compares byte for byte.
+src/api/v1.d.ts text eol=lf
