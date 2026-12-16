@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { chooseOption, expectToast } from './helpers'
+import { chooseOption, expectToast, chooseRecentLesson } from './helpers'
 
 test.use({ storageState: 'e2e/.auth/teacher.json' })
 
@@ -25,7 +25,7 @@ test('the staff dashboard offers the four academic areas', async ({ page }) => {
 
 test('take attendance for a lesson', async ({ page }) => {
   await page.goto('/staff/attendance')
-  await chooseOption(page, 'Μάθημα')
+  await chooseRecentLesson(page)
 
   const rows = page.locator('.mv-roster__row')
   await expect(rows.first()).toBeVisible()

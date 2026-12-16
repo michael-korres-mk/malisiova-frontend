@@ -30,7 +30,9 @@ import { Route as StaffAdminAnnouncementsListRouteImport } from './routes/_staff
 import { Route as StaffAdminEventsListRouteImport } from './routes/_staff/admin/events-list'
 import { Route as StaffAdminGradeLevelsListRouteImport } from './routes/_staff/admin/grade-levels-list'
 import { Route as StaffAdminGroupsListRouteImport } from './routes/_staff/admin/groups-list'
+import { Route as StaffAdminKnowledgeGapsRouteImport } from './routes/_staff/admin/knowledge-gaps'
 import { Route as StaffAdminLessonsListRouteImport } from './routes/_staff/admin/lessons-list'
+import { Route as StaffAdminMaterialListsRouteImport } from './routes/_staff/admin/material-lists'
 import { Route as StaffAdminOrganizationRouteImport } from './routes/_staff/admin/organization'
 import { Route as StaffAdminSchoolYearsListRouteImport } from './routes/_staff/admin/school-years-list'
 import { Route as StaffAdminStaffListRouteImport } from './routes/_staff/admin/staff-list'
@@ -165,9 +167,19 @@ const StaffAdminGroupsListRoute = StaffAdminGroupsListRouteImport.update({
   path: '/admin/groups-list',
   getParentRoute: () => StaffRoute,
 } as any)
+const StaffAdminKnowledgeGapsRoute = StaffAdminKnowledgeGapsRouteImport.update({
+  id: '/admin/knowledge-gaps',
+  path: '/admin/knowledge-gaps',
+  getParentRoute: () => StaffRoute,
+} as any)
 const StaffAdminLessonsListRoute = StaffAdminLessonsListRouteImport.update({
   id: '/admin/lessons-list',
   path: '/admin/lessons-list',
+  getParentRoute: () => StaffRoute,
+} as any)
+const StaffAdminMaterialListsRoute = StaffAdminMaterialListsRouteImport.update({
+  id: '/admin/material-lists',
+  path: '/admin/material-lists',
   getParentRoute: () => StaffRoute,
 } as any)
 const StaffAdminOrganizationRoute = StaffAdminOrganizationRouteImport.update({
@@ -335,7 +347,9 @@ export interface FileRoutesByFullPath {
   '/admin/events-list': typeof StaffAdminEventsListRoute
   '/admin/grade-levels-list': typeof StaffAdminGradeLevelsListRoute
   '/admin/groups-list': typeof StaffAdminGroupsListRoute
+  '/admin/knowledge-gaps': typeof StaffAdminKnowledgeGapsRoute
   '/admin/lessons-list': typeof StaffAdminLessonsListRoute
+  '/admin/material-lists': typeof StaffAdminMaterialListsRoute
   '/admin/organization': typeof StaffAdminOrganizationRoute
   '/admin/school-years-list': typeof StaffAdminSchoolYearsListRoute
   '/admin/staff-list': typeof StaffAdminStaffListRoute
@@ -382,7 +396,9 @@ export interface FileRoutesByTo {
   '/admin/events-list': typeof StaffAdminEventsListRoute
   '/admin/grade-levels-list': typeof StaffAdminGradeLevelsListRoute
   '/admin/groups-list': typeof StaffAdminGroupsListRoute
+  '/admin/knowledge-gaps': typeof StaffAdminKnowledgeGapsRoute
   '/admin/lessons-list': typeof StaffAdminLessonsListRoute
+  '/admin/material-lists': typeof StaffAdminMaterialListsRoute
   '/admin/organization': typeof StaffAdminOrganizationRoute
   '/admin/school-years-list': typeof StaffAdminSchoolYearsListRoute
   '/admin/staff-list': typeof StaffAdminStaffListRoute
@@ -432,7 +448,9 @@ export interface FileRoutesById {
   '/_staff/admin/events-list': typeof StaffAdminEventsListRoute
   '/_staff/admin/grade-levels-list': typeof StaffAdminGradeLevelsListRoute
   '/_staff/admin/groups-list': typeof StaffAdminGroupsListRoute
+  '/_staff/admin/knowledge-gaps': typeof StaffAdminKnowledgeGapsRoute
   '/_staff/admin/lessons-list': typeof StaffAdminLessonsListRoute
+  '/_staff/admin/material-lists': typeof StaffAdminMaterialListsRoute
   '/_staff/admin/organization': typeof StaffAdminOrganizationRoute
   '/_staff/admin/school-years-list': typeof StaffAdminSchoolYearsListRoute
   '/_staff/admin/staff-list': typeof StaffAdminStaffListRoute
@@ -482,7 +500,9 @@ export interface FileRouteTypes {
     | '/admin/events-list'
     | '/admin/grade-levels-list'
     | '/admin/groups-list'
+    | '/admin/knowledge-gaps'
     | '/admin/lessons-list'
+    | '/admin/material-lists'
     | '/admin/organization'
     | '/admin/school-years-list'
     | '/admin/staff-list'
@@ -529,7 +549,9 @@ export interface FileRouteTypes {
     | '/admin/events-list'
     | '/admin/grade-levels-list'
     | '/admin/groups-list'
+    | '/admin/knowledge-gaps'
     | '/admin/lessons-list'
+    | '/admin/material-lists'
     | '/admin/organization'
     | '/admin/school-years-list'
     | '/admin/staff-list'
@@ -578,7 +600,9 @@ export interface FileRouteTypes {
     | '/_staff/admin/events-list'
     | '/_staff/admin/grade-levels-list'
     | '/_staff/admin/groups-list'
+    | '/_staff/admin/knowledge-gaps'
     | '/_staff/admin/lessons-list'
+    | '/_staff/admin/material-lists'
     | '/_staff/admin/organization'
     | '/_staff/admin/school-years-list'
     | '/_staff/admin/staff-list'
@@ -763,11 +787,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffAdminGroupsListRouteImport
       parentRoute: typeof StaffRoute
     }
+    '/_staff/admin/knowledge-gaps': {
+      id: '/_staff/admin/knowledge-gaps'
+      path: '/admin/knowledge-gaps'
+      fullPath: '/admin/knowledge-gaps'
+      preLoaderRoute: typeof StaffAdminKnowledgeGapsRouteImport
+      parentRoute: typeof StaffRoute
+    }
     '/_staff/admin/lessons-list': {
       id: '/_staff/admin/lessons-list'
       path: '/admin/lessons-list'
       fullPath: '/admin/lessons-list'
       preLoaderRoute: typeof StaffAdminLessonsListRouteImport
+      parentRoute: typeof StaffRoute
+    }
+    '/_staff/admin/material-lists': {
+      id: '/_staff/admin/material-lists'
+      path: '/admin/material-lists'
+      fullPath: '/admin/material-lists'
+      preLoaderRoute: typeof StaffAdminMaterialListsRouteImport
       parentRoute: typeof StaffRoute
     }
     '/_staff/admin/organization': {
@@ -992,7 +1030,9 @@ interface StaffRouteChildren {
   StaffAdminEventsListRoute: typeof StaffAdminEventsListRoute
   StaffAdminGradeLevelsListRoute: typeof StaffAdminGradeLevelsListRoute
   StaffAdminGroupsListRoute: typeof StaffAdminGroupsListRoute
+  StaffAdminKnowledgeGapsRoute: typeof StaffAdminKnowledgeGapsRoute
   StaffAdminLessonsListRoute: typeof StaffAdminLessonsListRoute
+  StaffAdminMaterialListsRoute: typeof StaffAdminMaterialListsRoute
   StaffAdminOrganizationRoute: typeof StaffAdminOrganizationRoute
   StaffAdminSchoolYearsListRoute: typeof StaffAdminSchoolYearsListRoute
   StaffAdminStaffListRoute: typeof StaffAdminStaffListRoute
@@ -1027,7 +1067,9 @@ const StaffRouteChildren: StaffRouteChildren = {
   StaffAdminEventsListRoute: StaffAdminEventsListRoute,
   StaffAdminGradeLevelsListRoute: StaffAdminGradeLevelsListRoute,
   StaffAdminGroupsListRoute: StaffAdminGroupsListRoute,
+  StaffAdminKnowledgeGapsRoute: StaffAdminKnowledgeGapsRoute,
   StaffAdminLessonsListRoute: StaffAdminLessonsListRoute,
+  StaffAdminMaterialListsRoute: StaffAdminMaterialListsRoute,
   StaffAdminOrganizationRoute: StaffAdminOrganizationRoute,
   StaffAdminSchoolYearsListRoute: StaffAdminSchoolYearsListRoute,
   StaffAdminStaffListRoute: StaffAdminStaffListRoute,

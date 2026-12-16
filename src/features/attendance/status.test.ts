@@ -32,30 +32,34 @@ describe('attendance rules', () => {
 })
 
 describe('sheet ↔ form', () => {
-  const key = { department: 5, lesson: 3, date: '2026-10-15' }
+  const key = { department: 5, date: '2026-10-15', session: 40 }
 
-  it('keeps the class, lesson and day asked for, and normalizes each entry', () => {
-    const form = sheetToForm(key, { departmentId: 99, entries: [{ studentId: 1, studentName: 'Άννα', status: 'LATE', justified: true, note: null }, { studentId: 2 }] })
+  it('keeps the group, day and lesson asked for, whether it was held, and normalizes each entry', () => {
+    const form = sheetToForm(key, { held: null, entries: [{ studentId: 1, studentName: 'Άννα', status: 'LATE', justified: true, note: null }, { studentId: 2 }] })
     expect(form).toEqual({
       ...key,
+      held: true,
       entries: [
         { studentId: 1, studentName: 'Άννα', status: 'LATE', justified: true, note: '' },
         { studentId: 2, studentName: '', status: null, justified: false, note: '' },
       ],
     })
     expect(sheetToForm(key, {}).entries).toEqual([])
+    expect(sheetToForm(key, { held: false }).held).toBe(false)
   })
 
   it('sends recorded students only; "justified" only where it applies', () => {
     const form = { ...key, entries: [entry(1, 'PRESENT', { justified: true }), entry(2, null), entry(3, 'ABSENT', { justified: true, note: 'Ιατρός' })] }
     expect(sheetPayload(form)).toEqual({
-      departmentId: 5,
-      lessonId: 3,
-      date: '2026-10-15',
+      held: true,
       entries: [
         { studentId: 1, status: 'PRESENT', justified: false, note: '' },
         { studentId: 3, status: 'ABSENT', justified: true, note: 'Ιατρός' },
       ],
     })
+  })
+
+  it('sends no students for a lesson that was not held', () => {
+    expect(sheetPayload({ ...key, held: false, entries: [entry(1, 'PRESENT')] })).toEqual({ held: false, entries: [] })
   })
 })

@@ -9,25 +9,27 @@ import ResourceList from '@/components/records/ResourceList'
 import RecordForm from '@/components/records/RecordForm'
 import { useRecordForm } from '@/components/records/useRecordForm'
 import type { RecordData, FieldConfig, Option } from '@/components/records/types'
-import { useDepartmentOptions, useLessonOptions, useSchoolYearFilter } from '@/features/academics/schoolOptions'
+import { useDepartmentOptions, useSchoolYearFilter } from '@/features/academics/schoolOptions'
+import { dayLessonOptions, useDayLessons } from './dayLessons'
 import {
   justifiable, markAllPresent, recordedCount, sheetPayload, sheetToForm, STATUSES, STATUS_STYLE, type SheetEntry,
 } from './status'
 import { tKey } from '@/lib/i18n'
 
-const KEY_FIELDS = ['department', 'lesson', 'date']
+const KEY_FIELDS = ['department', 'date', 'session']
 
 /** Attendance of a class: the sheet of one lesson on one day, and the totals per student. */
 export default function StaffAttendance() {
   const { t } = useTranslation()
   const [tab, setTab] = useState<'sheet' | 'summary'>('sheet')
-  // The class, lesson and day being recorded are kept in the URL (?department=…&lesson=…&date=…); the day defaults to today.
+  // The group, day and lesson being recorded are kept in the URL (?department=…&date=…&session=…); the day defaults to today.
   const search = attendanceSearchSchema.parse(useSearch({ strict: false }))
   const navigate = useNavigate()
-  const sheetKey: RecordData = { department: search.department ?? null, lesson: search.lesson ?? null, date: search.date ?? isoDate() }
+  const sheetKey: RecordData = { department: search.department ?? null, date: search.date ?? isoDate(), session: search.session ?? null }
   const setSheetKey = (key: RecordData) => navigate({
     to: '/staff/attendance',
-    search: { department: key.department ?? undefined, lesson: key.lesson ?? undefined, date: key.date && key.date !== isoDate() ? key.date : undefined },
+    search: { department: key.department ?? undefined, date: key.date && key.date !== isoDate() ? key.date : undefined,
+      session: key.session ?? undefined },
     replace: true,
   })
 
@@ -45,7 +47,7 @@ export default function StaffAttendance() {
 
       {tab === 'sheet'
         ? <AttendanceSheet sheetKey={sheetKey} onKeyChange={setSheetKey} />
-        : <ClassTotals department={sheetKey.department} onDepartmentChange={department => setSheetKey({ ...sheetKey, department, lesson: null })} />}
+        : <ClassTotals department={sheetKey.department} onDepartmentChange={department => setSheetKey({ ...sheetKey, department, session: null })} />}
     </section>
   )
 }
@@ -54,17 +56,17 @@ function AttendanceSheet({ sheetKey, onKeyChange }: { sheetKey: RecordData; onKe
   const { t } = useTranslation()
   const today = isoDate()
   const departments = useDepartmentOptions()
-  const lessons = useLessonOptions(sheetKey.department ?? undefined)
-  const ready = !!(sheetKey.department && sheetKey.lesson && sheetKey.date)
+  const dayLessons = useDayLessons(sheetKey.department, sheetKey.date)
+  const lessons = dayLessonOptions(dayLessons.data, t)
+  const ready = !!(sheetKey.department && sheetKey.date && sheetKey.session)
   const editor = useRecordForm({
     endpoint: 'attendance',
-    loadPath: 'attendance/sheet',
-    loadParams: { department: sheetKey.department, lesson: sheetKey.lesson, date: sheetKey.date },
+    loadPath: `v1/attendance/lessons/${sheetKey.session}`,
     loadEnabled: ready,
-    initial: { ...sheetKey, entries: [] },
+    initial: { ...sheetKey, held: true, entries: [] },
     toForm: sheet => sheetToForm(sheetKey, sheet),
     toRequest: sheetPayload,
-    savePath: 'attendance/sheet',
+    savePath: `v1/attendance/lessons/${sheetKey.session}`,
     saveMethod: 'put',
     applyResponse: true,
   })
@@ -76,13 +78,16 @@ function AttendanceSheet({ sheetKey, onKeyChange }: { sheetKey: RecordData; onKe
   const keyFields: FieldConfig[] = [
     { id: 'department', type: 'select', label: t('Class'), options: departments, required: true, autoSelect: true,
       emptyText: t('No classes available'), colSize: 4 },
-    { id: 'lesson', type: 'select', label: t('Lesson'), options: lessons, required: true, disabled: !sheetKey.department, colSize: 4 },
     { id: 'date', type: 'date', label: t('Date'), required: true, max: today, colSize: 4 },
+    { id: 'session', type: 'select', label: t('Lesson'), options: lessons, required: true, autoSelect: true,
+      disabled: !sheetKey.department, emptyText: dayLessons.isLoading ? t('Loading…') : t('No lessons that day'), colSize: 4 },
   ]
+  const held: FieldConfig = { id: 'held', type: 'switch', label: t('The lesson was held'), optionLabel: t('The lesson was held'),
+    hint: t('Lesson held help') }
   const entries: FieldConfig = {
     id: 'entries', type: 'grid', rowKey: 'studentId', rowLabel: 'studentName',
     emptyText: editor.loading ? t('Loading…') : t('No students in this class'),
-    validate: rows => (recordedCount(rows as SheetEntry[]) ? '' : t('Record at least one student')),
+    validate: (rows, record) => (record.held === false || recordedCount(rows as SheetEntry[]) ? '' : t('Record at least one student')),
     columns: [
       { id: 'studentName', type: 'text', label: t('Student'), readonly: true, width: 'minmax(160px, 1.2fr)' },
       { id: 'status', type: 'choice', label: t('Status'), options: statusOptions, width: 'auto' },
@@ -102,20 +107,22 @@ function AttendanceSheet({ sheetKey, onKeyChange }: { sheetKey: RecordData; onKe
       successMessage={tKey('Attendance saved')}
       submitActions={[{ title: tKey('Save attendance') }]}
       groups={[
-        { fields: keyFields, description: ready ? undefined : t('Select class, lesson and date') },
+        { fields: keyFields, description: ready ? undefined : t('Select class, date and lesson') },
+        { hidden: !ready, fields: [held] },
         {
-          hidden: !ready,
+          hidden: !ready || editor.record.held === false,
           fields: [entries],
           summary: record => `${t('Recorded')}: ${recordedCount(record.entries)}/${record.entries?.length ?? 0}`,
           actions: [{ title: tKey('Mark all present'), onClick: record => ({ ...record, entries: markAllPresent(record.entries) }) }],
         },
       ]}
-      // Another class, lesson or day is another sheet: its rows load afresh.
+      // Another group, day or lesson is another sheet: its rows load afresh.
       onFieldChange={(field, _value, record) =>
-        field === 'department' ? { ...record, lesson: null, entries: [] } : KEY_FIELDS.includes(field) ? { ...record, entries: [] } : record}
+        field === 'department' || field === 'date' ? { ...record, session: null, entries: [] }
+          : KEY_FIELDS.includes(field) ? { ...record, entries: [] } : record}
       onEdit={(field, value) => {
         if (!KEY_FIELDS.includes(field)) return
-        onKeyChange({ ...sheetKey, [field]: value, ...(field === 'department' ? { lesson: null } : {}) })
+        onKeyChange({ ...sheetKey, [field]: value, ...(field === 'department' || field === 'date' ? { session: null } : {}) })
       }}
     />
   )
@@ -132,7 +139,7 @@ function ClassTotals({ department, onDepartmentChange }: { department?: number; 
     <ResourceList
       endpoint="attendance"
       paged={false}
-      path={filters => `attendance/department/${filters.department}/summary`}
+      path={filters => `v1/attendance/groups/${filters.department}/summary`}
       filters={[yearFilter, { id: 'department', type: 'select', label: t('Class'), options: departments, required: true, autoSelect: true,
         emptyText: t('No classes available'), colSize: 4, resetWith: 'schoolYear' }]}
       filterValues={{ schoolYear, department }}

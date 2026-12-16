@@ -35,7 +35,7 @@ export const recordedCount = (entries: SheetEntry[] = []) => entries.filter(entr
 export const markAllPresent = (entries: SheetEntry[] = []): SheetEntry[] =>
   entries.map(entry => (entry.status ? entry : { ...entry, status: 'PRESENT' }))
 
-/** The sheet as the API returns it → form state (the class, lesson and date it was asked for, plus the roster). */
+/** The sheet as the API returns it → form state (the group, day and lesson it was asked for, whether it was held, the roster). */
 export function sheetToForm(key: RecordData, sheet: RecordData): RecordData {
   const entries = ((sheet.entries ?? []) as Partial<SheetEntry>[]).map(entry => ({
     studentId: entry.studentId,
@@ -44,16 +44,15 @@ export function sheetToForm(key: RecordData, sheet: RecordData): RecordData {
     justified: !!entry.justified,
     note: entry.note || '',
   }))
-  return { department: key.department, lesson: key.lesson, date: key.date, entries }
+  return { department: key.department, date: key.date, session: key.session, held: sheet.held ?? true, entries }
 }
 
-/** Form state → request body: recorded students only; "justified" only where it applies. */
+/** Form state → request body: whether it was held, and the recorded students only; "justified" only where it applies. */
 export function sheetPayload(form: RecordData): RecordData {
+  const held = form.held !== false
   return {
-    departmentId: form.department,
-    lessonId: form.lesson,
-    date: form.date,
-    entries: ((form.entries ?? []) as SheetEntry[])
+    held,
+    entries: !held ? [] : ((form.entries ?? []) as SheetEntry[])
       .filter(entry => entry.status)
       .map(({ studentId, status, justified, note }) => ({ studentId, status, justified: justified && justifiable(status), note })),
   }

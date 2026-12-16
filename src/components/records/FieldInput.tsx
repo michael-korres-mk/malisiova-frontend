@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import TextField from '@mui/material/TextField'
 import MenuItem from '@mui/material/MenuItem'
@@ -205,9 +205,15 @@ function SelectField({ field, value, set, common, locked, ariaLabel }: SelectPro
 
   // The only option is chosen by itself (once options have loaded and nothing is chosen yet).
   const single = field.autoSelect && !field.multiple && !locked && options.length === 1 && (value == null || value === '') ? options[0] : null
-  useEffect(() => {
+  // Keyed on the option's id: options and `set` may be new on every render, and the chosen value may reach `value`
+  // a little later (e.g. through the URL), which must not choose it again and again meanwhile.
+  const chooseSingle = useEffectEvent(() => {
     if (single) set(field.object ? { id: single.id, title: single.title } : single.id)
-  }, [single, set, field.object])
+  })
+  const singleKey = single ? key(single.id) : null
+  useEffect(() => {
+    if (singleKey != null) chooseSingle()
+  }, [singleKey])
 
   const titleOf = (k: string) => {
     const option = byKey(k)

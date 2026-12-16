@@ -31,7 +31,7 @@ describe('parent pages', () => {
 
   it('attendance: totals and the history with the weekday', async () => {
     answerGets({
-      'attendance/student/7': {
+      'v1/attendance/students/7': {
         totals: { absent: 2, unjustifiedAbsences: 1, justifiedAbsences: 1, late: 3 },
         records: [{ id: 1, date: '2026-10-05', lesson: 'Φυσική', status: 'ABSENT', justified: true, note: 'Ιατρός' }],
       },

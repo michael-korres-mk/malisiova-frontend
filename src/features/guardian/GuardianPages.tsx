@@ -51,7 +51,7 @@ export function GuardianAttendance() {
     <ResourceList
       className="mv-page"
       endpoint="attendance"
-      path={`attendance/student/${child.id}`}
+      path={`v1/attendance/students/${child.id}`}
       paged={false}
       select={data => data.records ?? []}
       keyFigures={data => [

@@ -13,6 +13,8 @@ import StairsOutlined from '@mui/icons-material/StairsOutlined'
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined'
 import PeopleOutlined from '@mui/icons-material/PeopleOutlined'
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined'
+import ListAltOutlined from '@mui/icons-material/ListAltOutlined'
+import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined'
 import type { StaticRoutePath } from './links'
 import { tKey } from '@/lib/i18n'
 
@@ -46,6 +48,8 @@ export const STAFF_NAV: NavItem[] = [
   { title: tKey('Student evaluations'), to: '/staff/evaluations', icon: RateReviewOutlined },
   { title: tKey('Announcements'), to: '/admin/announcements-list', icon: CampaignOutlined, match: '/admin/announcements' },
   { title: tKey('Taught Materials'), to: '/admin/taught-materials-list', icon: MenuBookOutlined, match: '/admin/taught-materials' },
+  { title: tKey('Material lists'), to: '/admin/material-lists', icon: ListAltOutlined, authorities: ['taught_view'] },
+  { title: tKey('Knowledge gaps'), to: '/admin/knowledge-gaps', icon: ReportProblemOutlined, authorities: ['knowledge_gaps_view'] },
   {
     title: tKey('Organization'), to: '/admin/organization', icon: AccountTreeOutlined,
     match: ['/admin/organization', '/admin/school-years', '/admin/lessons', '/admin/grade-levels', '/admin/groups', '/admin/students', '/admin/staff-'],
