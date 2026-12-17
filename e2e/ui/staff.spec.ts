@@ -3,14 +3,14 @@ import { chooseOption, expectToast, chooseRecentLesson } from './helpers'
 
 test.use({ storageState: 'e2e/.auth/teacher.json' })
 
-test('header uses the brand green with the white Malisiova logo', async ({ page }) => {
+test('the sidebar shows the white Malisiova logo on brand green', { tag: '@SEC-NAV-001' }, async ({ page }) => {
   await page.goto('/admin')
-  const header = page.locator('.mv-header')
-  await expect(header).toHaveCSS('background-color', 'rgb(42, 122, 69)') // #2a7a45
-  const logo = header.getByRole('img', { name: 'Malisiova' })
+  const brand = page.locator('.mv-sidebar__brand')
+  await expect(brand).toHaveCSS('background-color', 'rgb(42, 122, 69)') // #2a7a45
+  const logo = brand.getByRole('img', { name: 'Malisiova' })
   await expect(logo).toBeVisible()
   expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
-  await expect(header.getByRole('button', { name: 'Μενού λογαριασμού' })).toHaveCSS('color', 'rgb(255, 255, 255)') // white, 5.3:1
+  await expect(page.locator('.mv-topbar').getByRole('button', { name: 'Μενού λογαριασμού' })).toBeVisible()
 })
 
 test('the staff dashboard offers the four academic areas', async ({ page }) => {
@@ -18,9 +18,35 @@ test('the staff dashboard offers the four academic areas', async ({ page }) => {
   for (const title of ['Παρουσίες', 'Βαθμολογίες', 'Αξιολογήσεις μαθητών', 'Ανακοινώσεις']) {
     await expect(page.locator('.button-card').filter({ hasText: title })).toBeVisible()
   }
-  // The school year sits in the navigation bar, left of the avatar (years only)
-  await expect(page.locator('.mv-appbar__year')).toHaveText(/^\s*Εκπαιδευτική περίοδος:\s*\d{4}-\d{4}\s*$/)
+  // The school year and the role sit at the bottom of the sidebar (years only)
+  await expect(page.locator('.mv-sidebar__foot')).toContainText(/Εκπαιδευτική περίοδος:\s*\d{4}-\d{4}/)
+  await expect(page.locator('.mv-sidebar__foot')).toContainText('Σύνδεση ως')
   await expect(page.getByText('Χρήστης:')).toHaveCount(0)
+})
+
+test('a teacher is offered only the areas the teacher holds a right for', { tag: '@SEC-NAV-001' }, async ({ page }) => {
+  await page.goto('/admin')
+  const menu = page.locator('.mv-sidebar').getByRole('navigation', { name: 'Κύριο μενού' })
+  const school = menu.getByRole('group', { name: 'Σχολείο' })
+  for (const title of ['Παρουσίες', 'Βαθμολογίες', 'Αξιολογήσεις μαθητών', 'Ανακοινώσεις', 'Διδαχθείσα ύλη']) {
+    await expect(school.getByRole('link', { name: title })).toBeVisible()
+  }
+  // No structure, student, school-year or program-change rights; no Office entries yet
+  await expect(menu.getByRole('link', { name: 'Οργάνωση' })).toHaveCount(0)
+  await expect(menu.getByRole('link', { name: 'Αλλαγές προγράμματος' })).toHaveCount(0)
+  await expect(page.locator('.button-card').filter({ hasText: 'Οργάνωση' })).toHaveCount(0)
+  await expect(menu.getByRole('group', { name: 'Γραφείο' })).toHaveCount(0)
+})
+
+test('the search box takes Ctrl K and says search is coming', { tag: '@SEC-NAV-001' }, async ({ page }) => {
+  await page.goto('/admin')
+  const search = page.getByRole('searchbox', { name: 'Αναζήτηση παντού' })
+  await expect(search).toBeVisible()
+  await expect(search).not.toBeFocused()
+  await page.keyboard.press('Control+k')
+  await expect(search).toBeFocused()
+  await search.fill('Μαθηματικά')
+  await expect(page.getByText('Η αναζήτηση έρχεται σύντομα')).toBeVisible()
 })
 
 test('take attendance for a lesson', async ({ page }) => {
@@ -81,28 +107,34 @@ test('grade entry rejects values outside 0–20 before saving', async ({ page })
   await expect(page.locator('.mv-table tbody tr').filter({ hasText: 'Δημοσιευμένο' }).first()).toBeVisible()
 })
 
-test('navigation bar on wide screens, left drawer on narrow ones, account menu with logout', async ({ page }) => {
+test('sidebar on wide screens, left drawer on narrow ones, account menu with logout', { tag: '@SEC-NAV-001' }, async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/admin')
-  const bar = page.locator('.mv-header').getByRole('navigation', { name: 'Κύριο μενού' })
-  await bar.getByRole('link', { name: 'Βαθμολογίες' }).click()
+  const sidebar = page.locator('.mv-sidebar')
+  expect((await sidebar.boundingBox())!.x).toBeLessThan(1)
+  const menu = sidebar.getByRole('navigation', { name: 'Κύριο μενού' })
+  await menu.getByRole('link', { name: 'Βαθμολογίες' }).click()
   await expect(page).toHaveURL(/\/staff\/grades(\?department=\d+)?$/)
-  await expect(bar.getByRole('link', { name: 'Βαθμολογίες' })).toHaveAttribute('aria-current', 'page')
+  await expect(menu.getByRole('link', { name: 'Βαθμολογίες' })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('button', { name: 'Άνοιγμα μενού' })).toHaveCount(0)
+  // Breadcrumbs and the language sit in the page header beside the sidebar
+  await expect(page.locator('.mv-topbar').getByRole('navigation', { name: 'Διαδρομή πλοήγησης' })).toContainText('Αρχική')
+  await expect(page.locator('.mv-topbar').getByRole('button', { name: 'Ελληνικά' })).toHaveAttribute('aria-pressed', 'true')
 
   // Account menu (not clicking Logout: it would end the shared test session)
   await page.getByRole('button', { name: 'Μενού λογαριασμού' }).click()
   await expect(page.getByRole('button', { name: 'Αποσύνδεση' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Ελληνικά' })).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('Escape')
 
-  // Narrow screen: the sections move into a drawer on the left
+  // Narrow screen (below 1024px): the green bar; the same entries move into a drawer on the left
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(bar).toHaveCount(0)
+  await expect(sidebar).toHaveCount(0)
+  await expect(page.locator('.mv-header')).toHaveCSS('background-color', 'rgb(42, 122, 69)')
   await page.getByRole('button', { name: 'Άνοιγμα μενού' }).click()
   const drawer = page.locator('#mv-nav-drawer')
   await expect(drawer).toBeVisible()
   expect((await drawer.boundingBox())!.x).toBeLessThan(10)
+  await expect(drawer.getByRole('group', { name: 'Σχολείο' })).toBeVisible()
   await drawer.getByRole('link', { name: 'Παρουσίες' }).click()
   await expect(page).toHaveURL(/\/staff\/attendance(\?department=\d+)?$/)
   await expect(drawer).toBeHidden()
