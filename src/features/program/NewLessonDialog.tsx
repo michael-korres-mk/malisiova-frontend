@@ -19,9 +19,10 @@ import { useGroups } from '@/features/organization/queries'
 import { groupOptions, lessonOptionsOf } from '@/features/organization/groupOptions'
 import { usePeopleOptions } from '@/features/organization/forms'
 import { PROGRAM_KEY, useRooms, type ViolationView } from './queries'
-import { idempotencyKey, previewChange, violationsOf, type ChangeOperation, type ChangePreview } from './changes'
+import { idempotencyKey, previewChange, violationsOf, type ChangeOperation, type ChangePreview, clearingSteps, meetingsInWay, type MeetingInWay } from './changes'
 import FreeTimes from './FreeTimes'
 import Violations from './Violations'
+import ClearMeetings from './ClearMeetings'
 
 export type SessionView = components['schemas']['SessionView']
 
@@ -66,11 +67,12 @@ export default function NewLessonDialog({ target, onClose }: { target: NewLesson
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [key] = useState(idempotencyKey)
+  const [cleared, setCleared] = useState<MeetingInWay[]>([])
 
   const operations = useMemo<ChangeOperation[]>(() => (groupId && lessonId && date && startTime ? [{
     type: 'ADD_SESSION', groupId: Number(groupId), lessonId: Number(lessonId), teacherId: id(teacherId), roomId: id(roomId),
     date, startTime, endTime: endTime || undefined, makeupForId: makeup?.id,
-  }] : []), [groupId, lessonId, teacherId, roomId, date, startTime, endTime, makeup])
+  }, ...clearingSteps(cleared, note)] : []), [groupId, lessonId, teacherId, roomId, date, startTime, endTime, makeup, cleared, note])
 
   // The preview, a moment after the last edit.
   const previewKey = operations.length ? JSON.stringify(operations) : ''
@@ -151,6 +153,7 @@ export default function NewLessonDialog({ target, onClose }: { target: NewLesson
                 {shown.operations.map(step => <li key={step.position}><strong>{step.label}</strong>: {step.after}</li>)}
               </ul>
               <Violations violations={violations ?? shown.violations} />
+              <ClearMeetings found={meetingsInWay(violations ?? shown.violations)} cleared={cleared} onChange={found => { setCleared(found); setViolations(null) }} />
               {needsReason && (
                 <TextField required multiline minRows={2} label={t('Why apply it despite the conflicts')} value={overrideReason}
                   onChange={event => setOverrideReason(event.target.value)} slotProps={{ htmlInput: { maxLength: 1000 } }} />

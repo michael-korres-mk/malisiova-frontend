@@ -26,6 +26,7 @@ import SlotDialog, { type SlotTarget } from './SlotDialog'
 import PublishDialog from './PublishDialog'
 import LessonChangeDialog, { type Drop } from './LessonChangeDialog'
 import NewLessonDialog, { type NewLessonTarget } from './NewLessonDialog'
+import LessonStudentsDialog from './LessonStudentsDialog'
 import { CONFLICT_NAMES, DAY_NAMES } from './texts'
 
 /** Pixels per minute of the grid. */
@@ -67,6 +68,7 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
   const [publishing, setPublishing] = useState(false)
   const [changing, setChanging] = useState<{ item: CalendarItem; drop?: Drop } | null>(null)
   const [adding, setAdding] = useState<NewLessonTarget | null>(null)
+  const [students, setStudents] = useState<CalendarItem | null>(null)
   /** The lesson being dragged, and how far below its top it was picked up. */
   const dragged = useRef<{ item: CalendarItem; offset: number } | null>(null)
 
@@ -274,6 +276,7 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
 
       {slot && <SlotDialog target={slot} onClose={() => setSlot(null)} />}
       {publishing && publication.data && <PublishDialog publication={publication.data} onClose={() => setPublishing(false)} />}
+      {students && <LessonStudentsDialog item={students} onClose={() => setStudents(null)} />}
       {adding && <NewLessonDialog target={adding} onClose={() => setAdding(null)} />}
       {changing && <LessonChangeDialog item={changing.item} drop={changing.drop} onClose={() => setChanging(null)} />}
       {opened && (
@@ -301,6 +304,9 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
               })}>
                 {t('Attendance')}
               </Button>
+            )}
+            {published && canChange && opened.state === 'SCHEDULED' && opened.date >= isoDate() && opened.refs.groupId && (
+              <Button onClick={() => { setStudents(opened); setOpened(null) }}>{t('Students')}</Button>
             )}
             {movable(opened) && (
               <Button onClick={() => { setChanging({ item: opened }); setOpened(null) }}>{canPropose ? t('Propose a change') : t('Change')}</Button>

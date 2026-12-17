@@ -2698,6 +2698,8 @@ export interface components {
             responses: components["schemas"]["ResponseView"][];
             studentCounts?: components["schemas"]["ResponseCounts"] | null;
             availableActions: string[];
+            /** @description An OPEN proposal's steps as they were asked, for whoever may amend it; otherwise null */
+            proposedSteps?: components["schemas"]["ChangeOperation"][] | null;
         };
     };
     responses: never;

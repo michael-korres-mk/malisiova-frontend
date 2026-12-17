@@ -19,6 +19,7 @@ import type { components } from '@/api/v1'
 import { PROGRAM_KEY, type ViolationView } from './queries'
 import { useAnsweredByMe, useAwaitingMe, useChanges, useMyProposals, violationsOf, type ChangeView } from './changes'
 import Violations from './Violations'
+import AmendDialog from './AmendDialog'
 import { ANSWER_NAMES, CHANGE_STATUS_NAMES, CHANNEL_NAMES, STAGE_NAMES } from './texts'
 
 type ResponseView = components['schemas']['ResponseView']
@@ -126,6 +127,7 @@ function ProposalCard({ change }: { change: ChangeView }) {
   const [recording, setRecording] = useState<ResponseView | null>(null)
   const [finalizing, setFinalizing] = useState(false)
   const [withdrawing, setWithdrawing] = useState(false)
+  const [amending, setAmending] = useState(false)
   const can = (name: string) => change.availableActions.includes(name)
   const counts = change.studentCounts
   const students = change.responses.filter(response => response.responderType === 'STUDENT')
@@ -169,8 +171,9 @@ function ProposalCard({ change }: { change: ChangeView }) {
         <p className="mv-body-s">{t(CHANGE_STATUS_NAMES[change.status])}: {change.closedBy.title}, {formatDateTime(change.closedAt)}</p>
       )}
 
-      {(can('finalize') || can('withdraw')) && (
+      {(can('finalize') || can('withdraw') || can('amend')) && (
         <div className="mv-changes__foot">
+          {can('amend') && change.proposedSteps && <Button size="small" onClick={() => setAmending(true)}>{t('Amend')}</Button>}
           {can('withdraw') && !withdrawing && <Button size="small" color="error" onClick={() => setWithdrawing(true)}>{t('Withdraw')}</Button>}
           {withdrawing && (
             <Button size="small" color="error" variant="contained" disabled={action.busy}
@@ -186,6 +189,7 @@ function ProposalCard({ change }: { change: ChangeView }) {
       )}
       {action.error && <Alert severity="error">{action.error}</Alert>}
       {recording && <RecordDialog change={change} response={recording} onClose={() => setRecording(null)} />}
+      {amending && <AmendDialog change={change} onClose={() => setAmending(false)} />}
       {finalizing && <FinalizeDialog change={change} onClose={() => setFinalizing(false)} />}
     </li>
   )

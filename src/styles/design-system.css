@@ -350,6 +350,7 @@ html.mv-a11y-large { font-size: 118%; }
 /* Changes to the published program (SCH-CHG-001) */
 .mv-calendar__item--movable { cursor: grab; }
 .mv-calendar__item--movable:active { cursor: grabbing; }
+.mv-amend__step { border: 1px solid var(--mv-border); border-radius: 8px; padding: 8px 12px 12px; margin: 0; display: flex; flex-direction: column; gap: 12px; }
 .mv-free-times { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .mv-free-times__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .mv-free-times__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }

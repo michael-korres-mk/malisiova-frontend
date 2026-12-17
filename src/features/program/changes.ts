@@ -74,3 +74,15 @@ export function useMyProposals(enabled: boolean) {
     enabled,
   })
 }
+
+/** A teacher's meeting in a lesson's way: a free meeting slot, or one a guardian booked. */
+export interface MeetingInWay { meetingId: number; booked: boolean }
+
+/** The meetings the checker found in the way (TEACHER_MEETING, TEACHER_MEETING_BOOKED), with their ids. */
+export const meetingsInWay = (violations: ViolationView[] | null | undefined): MeetingInWay[] =>
+  (violations ?? []).filter(violation => violation.code === 'TEACHER_MEETING' || violation.code === 'TEACHER_MEETING_BOOKED')
+    .flatMap(violation => violation.meetingIds.map(meetingId => ({ meetingId, booked: violation.code === 'TEACHER_MEETING_BOOKED' })))
+
+/** The steps that clear the chosen meetings with the change (SCH-MTG-001, plan D11). */
+export const clearingSteps = (cleared: MeetingInWay[], reason: string): ChangeOperation[] => cleared.map(meeting =>
+  meeting.booked ? { type: 'CANCEL_MEETING', meetingId: meeting.meetingId, reason: reason.trim() || undefined } : { type: 'REMOVE_MEETING_SLOT', meetingId: meeting.meetingId })

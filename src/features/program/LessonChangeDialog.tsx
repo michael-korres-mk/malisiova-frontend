@@ -19,10 +19,11 @@ import { formatDate, isoDate } from '@/lib/format'
 import { useSession } from '@/lib/session'
 import { usePeopleOptions } from '@/features/organization/forms'
 import { PROGRAM_KEY, useRooms, type CalendarItem, type ViolationView } from './queries'
-import { idempotencyKey, lessonOf, previewChange, violationsOf, type ChangeOperation, type ChangePreview, type ChangeView } from './changes'
+import { idempotencyKey, lessonOf, previewChange, violationsOf, type ChangeOperation, type ChangePreview, type ChangeView, clearingSteps, meetingsInWay, type MeetingInWay } from './changes'
 import { dayOfWeek, toMinutes, toTime } from './layout'
 import Violations from './Violations'
 import FreeTimes from './FreeTimes'
+import ClearMeetings from './ClearMeetings'
 import { DAY_NAMES, DAYS } from './texts'
 
 /** Where a dragged lesson was dropped: its new day and start. */
@@ -74,9 +75,10 @@ export default function LessonChangeDialog({ item, drop, onClose }: { item: Cale
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [key] = useState(idempotencyKey)
+  const [cleared, setCleared] = useState<MeetingInWay[]>([])
 
   const lesson = lessonOf(item)
-  const operations = useMemo<ChangeOperation[]>(() => {
+  const lessonSteps = useMemo<ChangeOperation[]>(() => {
     if (action === 'cancel') {
       return scope === 'onwards' && weekly
         ? [{ type: 'END_SLOT_FROM', slotId: item.refs.slotId!, fromDate: item.date }]
@@ -101,6 +103,9 @@ export default function LessonChangeDialog({ item, drop, onClose }: { item: Cale
     // `lesson` is derived from `item`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [action, scope, weekly, item, reason, date, day, startTime, endTime, teacherId, roomId])
+  /** Meetings cleared out of the way go with the lesson's own steps, and only while there are any. */
+  const operations = useMemo<ChangeOperation[]>(() => (lessonSteps.length && action === 'change'
+    ? [...lessonSteps, ...clearingSteps(cleared, note)] : lessonSteps), [lessonSteps, action, cleared, note])
 
   // The preview, a moment after the last edit.
   const previewKey = canApply && operations.length && startTime && endTime ? JSON.stringify(operations) : ''
@@ -238,6 +243,9 @@ export default function LessonChangeDialog({ item, drop, onClose }: { item: Cale
                 ))}
               </ul>
               <Violations violations={violations ?? shown.violations} />
+              {action === 'change' && (
+                <ClearMeetings found={meetingsInWay(violations ?? shown.violations)} cleared={cleared} onChange={found => { setCleared(found); setViolations(null) }} />
+              )}
               {asking && <p className="mv-body-s">{t('Those asked')}: {recipients.map(recipient => recipient.person.title).join(', ')}</p>}
               {!asking && needsReason && (
                 <TextField required multiline minRows={2} label={t('Why apply it despite the conflicts')} value={overrideReason}
