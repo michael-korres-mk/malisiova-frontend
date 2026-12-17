@@ -16,6 +16,7 @@ import BadgeOutlined from '@mui/icons-material/BadgeOutlined'
 import ListAltOutlined from '@mui/icons-material/ListAltOutlined'
 import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined'
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined'
+import EventRepeatOutlined from '@mui/icons-material/EventRepeatOutlined'
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined'
 import HowToVoteOutlined from '@mui/icons-material/HowToVoteOutlined'
 import TuneOutlined from '@mui/icons-material/TuneOutlined'
@@ -51,6 +52,7 @@ export const STAFF_NAV: NavItem[] = [
   { title: tKey('Home'), to: '/admin', icon: HomeOutlined, exact: true },
   { title: tKey('Program'), to: '/admin/program', icon: CalendarMonthOutlined, authorities: ['program_view', 'program_own_view'], exact: true },
   { title: tKey('Program changes'), to: '/admin/program-changes', icon: HistoryOutlined, authorities: ['program_changes_view'] },
+  { title: tKey('Missing makeups'), to: '/admin/program-makeups', icon: EventRepeatOutlined, authorities: ['program_changes_view'] },
   {
     title: tKey('Program proposals'), to: '/admin/program-proposals', icon: HowToVoteOutlined,
     authorities: ['program_changes_view', 'program_change_proposals_edit', 'program_change_responses_edit'],

@@ -1143,7 +1143,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Free times for a lesson between two days (at most 31 apart), best first: no hard conflict for its teacher, students and room, fewest soft ones, nearest to where it is now. A free room big enough is chosen (the lesson's own first); when the center has rooms and none is free, the time is left out. The lesson is an existing one (sessionId, or slotId and occurrenceDate) or a new one of a group (groupId, lessonId, teacherId default the only one assigned). minutes default: the lesson's length, else the center's; limit default 10, at most 50. Staff (program_view) */
+        /** Free times for a lesson between two days (at most 31 apart), best first: no hard conflict for its teacher, students and room, fewest soft ones, nearest to where it is now; with perDay, at most so many of each day. A free room big enough is chosen (the lesson's own first); when the center has rooms and none is free, the time is left out. The lesson is an existing one (sessionId, or slotId and occurrenceDate) or a new one of a group (groupId, lessonId, teacherId default the only one assigned). minutes default: the lesson's length, else the center's; limit default 10, at most 50. Staff (program_view) */
         get: operations["getSuggestions"];
         put?: never;
         post?: never;
@@ -4858,6 +4858,7 @@ export interface operations {
                 teacherId?: number;
                 minutes?: number;
                 limit?: number;
+                perDay?: number;
             };
             header?: never;
             path?: never;

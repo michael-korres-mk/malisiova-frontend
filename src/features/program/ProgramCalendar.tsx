@@ -25,6 +25,7 @@ import { useCalendar, usePublication, useRooms, type CalendarItem, type Perspect
 import SlotDialog, { type SlotTarget } from './SlotDialog'
 import PublishDialog from './PublishDialog'
 import LessonChangeDialog, { type Drop } from './LessonChangeDialog'
+import NewLessonDialog, { type NewLessonTarget } from './NewLessonDialog'
 import { CONFLICT_NAMES, DAY_NAMES } from './texts'
 
 /** Pixels per minute of the grid. */
@@ -65,6 +66,7 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
   const [opened, setOpened] = useState<CalendarItem | null>(null)
   const [publishing, setPublishing] = useState(false)
   const [changing, setChanging] = useState<{ item: CalendarItem; drop?: Drop } | null>(null)
+  const [adding, setAdding] = useState<NewLessonTarget | null>(null)
   /** The lesson being dragged, and how far below its top it was picked up. */
   const dragged = useRef<{ item: CalendarItem; offset: number } | null>(null)
 
@@ -91,12 +93,16 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
     : perspective === 'TEACHER' ? teachers
       : perspective === 'ROOM' ? (rooms.data ?? []).map(room => ({ id: room.id, title: room.title })) : []
 
+  /** In a draft a click adds a weekly lesson; once published, one lesson on that day (SCH-CHG-001). */
+  const addable = editable || (published && canChange)
   const addAt = (date: string, event: MouseEvent<HTMLDivElement>) => {
-    if (!editable || event.target !== event.currentTarget) return
+    if (!addable || event.target !== event.currentTarget) return
     const offset = event.nativeEvent.offsetY / SCALE
     const minutes = Math.min(hours.to - SNAP, hours.from + Math.floor(offset / SNAP) * SNAP)
     const of = (wanted: Perspective) => (perspective === wanted ? search.id : undefined)
-    setSlot({ dayOfWeek: dayOfWeek(date) as never, startTime: toTime(minutes), groupId: of('GROUP'), teacherId: of('TEACHER'), roomId: of('ROOM') })
+    const at = { startTime: toTime(minutes), groupId: of('GROUP'), teacherId: of('TEACHER'), roomId: of('ROOM') }
+    if (editable) setSlot({ dayOfWeek: dayOfWeek(date) as never, ...at })
+    else setAdding({ date, ...at })
   }
   const startDrag = (item: CalendarItem, event: DragEvent<HTMLButtonElement>) => {
     dragged.current = { item, offset: event.clientY - event.currentTarget.getBoundingClientRect().top }
@@ -211,11 +217,11 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
             const closed = backgrounds.filter(entry => entry.date === date && entry.kind === 'CLOSED')
             const blocks = backgrounds.filter(entry => entry.date === date && entry.kind !== 'CLOSED' && entry.startTime && entry.endTime)
             return (
-              <div key={date} className={`mv-calendar__day${editable ? ' mv-calendar__day--editable' : ''}`} style={{ height }}
+              <div key={date} className={`mv-calendar__day${addable ? ' mv-calendar__day--editable' : ''}`} style={{ height }}
                 onClick={event => addAt(date, event)}
                 onDragOver={event => { if (dragged.current) event.preventDefault() }}
                 onDrop={event => dropAt(date, event)}
-                title={editable ? t('Click an empty time to add a lesson') : undefined}>
+                title={editable ? t('Click an empty time to add a lesson') : addable ? t('Click an empty time to add an extra lesson') : undefined}>
                 {closed.length > 0 && <div className="mv-calendar__closed">{closed.map(entry => entry.title).join(', ')}</div>}
                 {blocks.map((entry, index) => (
                   <div key={`b${index}`} className={`mv-calendar__block mv-calendar__block--${entry.severity === 'HARD' ? 'hard' : 'soft'}`}
@@ -268,6 +274,7 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
 
       {slot && <SlotDialog target={slot} onClose={() => setSlot(null)} />}
       {publishing && publication.data && <PublishDialog publication={publication.data} onClose={() => setPublishing(false)} />}
+      {adding && <NewLessonDialog target={adding} onClose={() => setAdding(null)} />}
       {changing && <LessonChangeDialog item={changing.item} drop={changing.drop} onClose={() => setChanging(null)} />}
       {opened && (
         <Dialog open onClose={() => setOpened(null)} fullWidth maxWidth="xs" aria-labelledby="lesson-dialog-title">

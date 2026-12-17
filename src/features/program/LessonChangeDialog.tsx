@@ -22,6 +22,7 @@ import { PROGRAM_KEY, useRooms, type CalendarItem, type ViolationView } from './
 import { idempotencyKey, lessonOf, previewChange, violationsOf, type ChangeOperation, type ChangePreview, type ChangeView } from './changes'
 import { dayOfWeek, toMinutes, toTime } from './layout'
 import Violations from './Violations'
+import FreeTimes from './FreeTimes'
 import { DAY_NAMES, DAYS } from './texts'
 
 /** Where a dragged lesson was dropped: its new day and start. */
@@ -195,6 +196,10 @@ export default function LessonChangeDialog({ item, drop, onClose }: { item: Cale
                   }} />
                 <TextField type="time" label={t('End')} value={endTime} slotProps={{ inputLabel: { shrink: true } }} onChange={event => setEndTime(event.target.value)} />
               </div>
+              {canApply && scope === 'once' && (
+                <FreeTimes lesson={{ ...lesson, minutes: startTime && endTime ? toMinutes(endTime) - toMinutes(startTime) : length }} near={item.date}
+                  onPick={time => { setDate(time.date); setStartTime(time.startTime); setEndTime(time.endTime); setRoomId(time.room ? String(time.room.id) : '') }} />
+              )}
               {canApply && (
                 <TextField select label={t('Teacher')} value={teacherId} onChange={event => setTeacherId(event.target.value)}>
                   {teachers.map(option => <MenuItem key={String(option.id)} value={String(option.id)}>{option.title}</MenuItem>)}

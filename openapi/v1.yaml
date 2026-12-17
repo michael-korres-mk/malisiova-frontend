@@ -2143,7 +2143,7 @@ paths:
     get:
       tags:
       - Free time
-      summary: 'Free times for a lesson between two days (at most 31 apart), best first: no hard conflict for its teacher, students and room, fewest soft ones, nearest to where it is now. A free room big enough is chosen (the lesson''s own first); when the center has rooms and none is free, the time is left out. The lesson is an existing one (sessionId, or slotId and occurrenceDate) or a new one of a group (groupId, lessonId, teacherId default the only one assigned). minutes default: the lesson''s length, else the center''s; limit default 10, at most 50. Staff (program_view)'
+      summary: 'Free times for a lesson between two days (at most 31 apart), best first: no hard conflict for its teacher, students and room, fewest soft ones, nearest to where it is now; with perDay, at most so many of each day. A free room big enough is chosen (the lesson''s own first); when the center has rooms and none is free, the time is left out. The lesson is an existing one (sessionId, or slotId and occurrenceDate) or a new one of a group (groupId, lessonId, teacherId default the only one assigned). minutes default: the lesson''s length, else the center''s; limit default 10, at most 50. Staff (program_view)'
       operationId: getSuggestions
       parameters:
       - name: from
@@ -2201,6 +2201,12 @@ paths:
           type: integer
           format: int32
       - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: perDay
         in: query
         required: false
         schema:

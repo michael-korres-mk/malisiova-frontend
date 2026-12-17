@@ -40,6 +40,7 @@ import { Route as StaffAdminMaterialListsRouteImport } from './routes/_staff/adm
 import { Route as StaffAdminOrganizationRouteImport } from './routes/_staff/admin/organization'
 import { Route as StaffAdminProgramRouteImport } from './routes/_staff/admin/program'
 import { Route as StaffAdminProgramChangesRouteImport } from './routes/_staff/admin/program-changes'
+import { Route as StaffAdminProgramMakeupsRouteImport } from './routes/_staff/admin/program-makeups'
 import { Route as StaffAdminProgramProposalsRouteImport } from './routes/_staff/admin/program-proposals'
 import { Route as StaffAdminProgramSetupRouteImport } from './routes/_staff/admin/program-setup'
 import { Route as StaffAdminSchoolYearsListRouteImport } from './routes/_staff/admin/school-years-list'
@@ -227,6 +228,12 @@ const StaffAdminProgramChangesRoute =
     path: '/admin/program-changes',
     getParentRoute: () => StaffRoute,
   } as any)
+const StaffAdminProgramMakeupsRoute =
+  StaffAdminProgramMakeupsRouteImport.update({
+    id: '/admin/program-makeups',
+    path: '/admin/program-makeups',
+    getParentRoute: () => StaffRoute,
+  } as any)
 const StaffAdminProgramProposalsRoute =
   StaffAdminProgramProposalsRouteImport.update({
     id: '/admin/program-proposals',
@@ -408,6 +415,7 @@ export interface FileRoutesByFullPath {
   '/admin/organization': typeof StaffAdminOrganizationRoute
   '/admin/program': typeof StaffAdminProgramRoute
   '/admin/program-changes': typeof StaffAdminProgramChangesRoute
+  '/admin/program-makeups': typeof StaffAdminProgramMakeupsRoute
   '/admin/program-proposals': typeof StaffAdminProgramProposalsRoute
   '/admin/program-setup': typeof StaffAdminProgramSetupRoute
   '/admin/school-years-list': typeof StaffAdminSchoolYearsListRoute
@@ -465,6 +473,7 @@ export interface FileRoutesByTo {
   '/admin/organization': typeof StaffAdminOrganizationRoute
   '/admin/program': typeof StaffAdminProgramRoute
   '/admin/program-changes': typeof StaffAdminProgramChangesRoute
+  '/admin/program-makeups': typeof StaffAdminProgramMakeupsRoute
   '/admin/program-proposals': typeof StaffAdminProgramProposalsRoute
   '/admin/program-setup': typeof StaffAdminProgramSetupRoute
   '/admin/school-years-list': typeof StaffAdminSchoolYearsListRoute
@@ -525,6 +534,7 @@ export interface FileRoutesById {
   '/_staff/admin/organization': typeof StaffAdminOrganizationRoute
   '/_staff/admin/program': typeof StaffAdminProgramRoute
   '/_staff/admin/program-changes': typeof StaffAdminProgramChangesRoute
+  '/_staff/admin/program-makeups': typeof StaffAdminProgramMakeupsRoute
   '/_staff/admin/program-proposals': typeof StaffAdminProgramProposalsRoute
   '/_staff/admin/program-setup': typeof StaffAdminProgramSetupRoute
   '/_staff/admin/school-years-list': typeof StaffAdminSchoolYearsListRoute
@@ -585,6 +595,7 @@ export interface FileRouteTypes {
     | '/admin/organization'
     | '/admin/program'
     | '/admin/program-changes'
+    | '/admin/program-makeups'
     | '/admin/program-proposals'
     | '/admin/program-setup'
     | '/admin/school-years-list'
@@ -642,6 +653,7 @@ export interface FileRouteTypes {
     | '/admin/organization'
     | '/admin/program'
     | '/admin/program-changes'
+    | '/admin/program-makeups'
     | '/admin/program-proposals'
     | '/admin/program-setup'
     | '/admin/school-years-list'
@@ -701,6 +713,7 @@ export interface FileRouteTypes {
     | '/_staff/admin/organization'
     | '/_staff/admin/program'
     | '/_staff/admin/program-changes'
+    | '/_staff/admin/program-makeups'
     | '/_staff/admin/program-proposals'
     | '/_staff/admin/program-setup'
     | '/_staff/admin/school-years-list'
@@ -956,6 +969,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffAdminProgramChangesRouteImport
       parentRoute: typeof StaffRoute
     }
+    '/_staff/admin/program-makeups': {
+      id: '/_staff/admin/program-makeups'
+      path: '/admin/program-makeups'
+      fullPath: '/admin/program-makeups'
+      preLoaderRoute: typeof StaffAdminProgramMakeupsRouteImport
+      parentRoute: typeof StaffRoute
+    }
     '/_staff/admin/program-proposals': {
       id: '/_staff/admin/program-proposals'
       path: '/admin/program-proposals'
@@ -1198,6 +1218,7 @@ interface StaffRouteChildren {
   StaffAdminOrganizationRoute: typeof StaffAdminOrganizationRoute
   StaffAdminProgramRoute: typeof StaffAdminProgramRoute
   StaffAdminProgramChangesRoute: typeof StaffAdminProgramChangesRoute
+  StaffAdminProgramMakeupsRoute: typeof StaffAdminProgramMakeupsRoute
   StaffAdminProgramProposalsRoute: typeof StaffAdminProgramProposalsRoute
   StaffAdminProgramSetupRoute: typeof StaffAdminProgramSetupRoute
   StaffAdminSchoolYearsListRoute: typeof StaffAdminSchoolYearsListRoute
@@ -1240,6 +1261,7 @@ const StaffRouteChildren: StaffRouteChildren = {
   StaffAdminOrganizationRoute: StaffAdminOrganizationRoute,
   StaffAdminProgramRoute: StaffAdminProgramRoute,
   StaffAdminProgramChangesRoute: StaffAdminProgramChangesRoute,
+  StaffAdminProgramMakeupsRoute: StaffAdminProgramMakeupsRoute,
   StaffAdminProgramProposalsRoute: StaffAdminProgramProposalsRoute,
   StaffAdminProgramSetupRoute: StaffAdminProgramSetupRoute,
   StaffAdminSchoolYearsListRoute: StaffAdminSchoolYearsListRoute,
