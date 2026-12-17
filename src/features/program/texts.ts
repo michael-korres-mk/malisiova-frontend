@@ -50,6 +50,10 @@ export const STAGE_NAMES: Record<string, string> = {
 }
 
 /** How an answer was given; those not in the app are recorded by the secretariat. */
+export const HOLIDAY_KIND_NAMES: Record<'PUBLIC_HOLIDAY' | 'SCHOOL_BREAK' | 'SCHOOL_DAY_OFF', string> = {
+  PUBLIC_HOLIDAY: tKey('Public holiday'), SCHOOL_BREAK: tKey('School break'), SCHOOL_DAY_OFF: tKey('School day off'),
+}
+
 export const CHANNEL_NAMES: Record<string, string> = {
   APP: tKey('in the app'), PHONE: tKey('by phone'), IN_PERSON: tKey('in person'), OTHER: tKey('another way'),
 }

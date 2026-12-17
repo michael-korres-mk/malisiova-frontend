@@ -565,6 +565,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/program/settings/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The weekly lessons from today on that these settings would no longer fit (off the step or outside the day); nothing is saved */
+        post: operations["checkProgramSettings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/program/rooms": {
         parameters: {
             query?: never;
@@ -2004,6 +2021,17 @@ export interface components {
             dayEnd: string;
             /** Format: int32 */
             gridMinutes: number;
+        };
+        /** @description A weekly lesson from today on that new time settings would no longer fit */
+        SettingsImpactView: {
+            /** Format: int64 */
+            slotId: number;
+            label: string;
+            when: string;
+            /** @description Its start or end is off the new time step */
+            offGrid: boolean;
+            /** @description It falls outside the new day hours */
+            outsideDay: boolean;
         };
         /** @description The active center's time settings; times HH:mm in timeZone */
         ProgramSettingsView: {
@@ -3756,6 +3784,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProgramSettingsView"];
+                };
+            };
+        };
+    };
+    checkProgramSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgramSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsImpactView"][];
                 };
             };
         };

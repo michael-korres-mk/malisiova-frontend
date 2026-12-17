@@ -1143,6 +1143,27 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProgramSettingsView'
+  /v1/program/settings/check:
+    post:
+      tags:
+      - Program settings
+      summary: 'The weekly lessons from today on that these settings would no longer fit (off the step or outside the day); nothing is saved'
+      operationId: checkProgramSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgramSettingsRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SettingsImpactView'
   /v1/program/rooms:
     get:
       tags:
@@ -4110,6 +4131,29 @@ components:
         gridMinutes:
           type: integer
           format: int32
+    SettingsImpactView:
+      type: object
+      description: 'A weekly lesson from today on that new time settings would no longer fit'
+      required:
+      - slotId
+      - label
+      - when
+      - offGrid
+      - outsideDay
+      properties:
+        slotId:
+          type: integer
+          format: int64
+        label:
+          type: string
+        when:
+          type: string
+        offGrid:
+          type: boolean
+          description: 'Its start or end is off the new time step'
+        outsideDay:
+          type: boolean
+          description: 'It falls outside the new day hours'
     ProgramSettingsView:
       type: object
       description: 'The active center''s time settings; times HH:mm in timeZone'
