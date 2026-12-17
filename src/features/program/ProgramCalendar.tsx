@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react'
+import { useRef, useState, type DragEvent, type MouseEvent } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import dayjs from 'dayjs'
@@ -24,6 +24,7 @@ import { dayOfWeek, gridHours, mondayOf, placeDay, toMinutes, toTime, weekDays }
 import { useCalendar, usePublication, useRooms, type CalendarItem, type Perspective } from './queries'
 import SlotDialog, { type SlotTarget } from './SlotDialog'
 import PublishDialog from './PublishDialog'
+import LessonChangeDialog, { type Drop } from './LessonChangeDialog'
 import { CONFLICT_NAMES, DAY_NAMES } from './texts'
 
 /** Pixels per minute of the grid. */
@@ -38,7 +39,8 @@ const colorOf = (key: string) => [...key].reduce((sum, char) => (sum * 31 + char
  * The center's program as a week calendar (SCH-TT-001, SCH-CHK-001, SCH-PUB-001). While it is a draft, staff with
  * program_edit add a lesson by clicking an empty time, open one to change or remove it, see each lesson's conflicts
  * as they arise and publish it; once published it is shown as it stands, dated lessons and all. Teachers and
- * guardians see their own published program.
+ * guardians see their own published program. Staff with program_changes_edit change a published lesson by dragging it
+ * to another time or opening it (SCH-CHG-001); every change is previewed before it is applied.
  */
 export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | 'guardian' }) {
   const { t } = useTranslation()
@@ -46,6 +48,7 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
   const { hasAuthority, student } = useSession()
   const staff = hasAuthority('program_view')
   const canEdit = hasAuthority('program_edit')
+  const canChange = hasAuthority('program_changes_edit')
   const search = programSearchSchema.parse(useSearch({ strict: false }))
   const monday = mondayOf(search.week ?? isoDate())
   const perspective: Perspective = area === 'guardian' ? 'STUDENT' : staff ? (search.perspective ?? 'CENTER') : 'MINE'
@@ -59,10 +62,15 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
   const [slot, setSlot] = useState<SlotTarget | null>(null)
   const [opened, setOpened] = useState<CalendarItem | null>(null)
   const [publishing, setPublishing] = useState(false)
+  const [changing, setChanging] = useState<{ item: CalendarItem; drop?: Drop } | null>(null)
+  /** The lesson being dragged, and how far below its top it was picked up. */
+  const dragged = useRef<{ item: CalendarItem; offset: number } | null>(null)
 
   const status = publication.data?.status
   const draft = staff && status !== undefined && status !== 'PUBLISHED'
   const editable = draft && canEdit
+  const published = staff && status === 'PUBLISHED'
+  const movable = (item: CalendarItem) => published && canChange && item.availableActions.includes('move')
   const go = (changes: Partial<typeof search>) =>
     navigate({ to: area === 'guardian' ? '/guardian/program' : '/admin/program', search: { ...search, ...changes }, replace: true })
 
@@ -87,6 +95,24 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
     const of = (wanted: Perspective) => (perspective === wanted ? search.id : undefined)
     setSlot({ dayOfWeek: dayOfWeek(date) as never, startTime: toTime(minutes), groupId: of('GROUP'), teacherId: of('TEACHER'), roomId: of('ROOM') })
   }
+  const startDrag = (item: CalendarItem, event: DragEvent<HTMLButtonElement>) => {
+    dragged.current = { item, offset: event.clientY - event.currentTarget.getBoundingClientRect().top }
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', item.id)
+  }
+  const dropAt = (date: string, event: DragEvent<HTMLDivElement>) => {
+    const moving = dragged.current
+    dragged.current = null
+    if (!moving) return
+    event.preventDefault()
+    const offset = (event.clientY - event.currentTarget.getBoundingClientRect().top - moving.offset) / SCALE
+    const length = toMinutes(moving.item.endTime) - toMinutes(moving.item.startTime)
+    const minutes = Math.max(hours.from, Math.min(hours.to - length, hours.from + Math.round(offset / SNAP) * SNAP))
+    if (Number.isNaN(minutes)) return
+    const startTime = toTime(minutes)
+    if (date === moving.item.date && startTime === moving.item.startTime) return
+    setChanging({ item: moving.item, drop: { date, startTime } })
+  }
   const open = (item: CalendarItem) => {
     if (item.type === 'SLOT_OCCURRENCE' && editable && item.refs.slotId) setSlot({ slotId: item.refs.slotId })
     else setOpened(item)
@@ -102,7 +128,7 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
       <header className="mv-page__header mv-program__header">
         <div>
           <h1 className="mv-heading-l">{staff ? t('Program') : area === 'guardian' ? t('Lesson program') : t('My program')}</h1>
-          <p className="mv-body-s">{staff ? (editable ? t('Program help draft') : t('Program help')) : area === 'guardian' ? t('Child program help') : t('My program help')}</p>
+          <p className="mv-body-s">{staff ? (editable ? t('Program help draft') : published && canChange ? t('Program help changes') : t('Program help')) : area === 'guardian' ? t('Child program help') : t('My program help')}</p>
         </div>
         {staff && publication.data && (
           <div className="mv-program__status">
@@ -116,6 +142,9 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
               <span className="mv-status mv-status--warning">{t('Lines with hints only')}: {publication.data.slotsWithSoftConflicts}</span>
             )}
             {editable && <Button variant="contained" onClick={() => setPublishing(true)}>{t('Publish')}</Button>}
+            {published && hasAuthority('program_changes_view') && (
+              <Button onClick={() => navigate({ to: '/admin/program-changes' })}>{t('Changes')}</Button>
+            )}
           </div>
         )}
       </header>
@@ -181,6 +210,8 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
             return (
               <div key={date} className={`mv-calendar__day${editable ? ' mv-calendar__day--editable' : ''}`} style={{ height }}
                 onClick={event => addAt(date, event)}
+                onDragOver={event => { if (dragged.current) event.preventDefault() }}
+                onDrop={event => dropAt(date, event)}
                 title={editable ? t('Click an empty time to add a lesson') : undefined}>
                 {closed.length > 0 && <div className="mv-calendar__closed">{closed.map(entry => entry.title).join(', ')}</div>}
                 {blocks.map((entry, index) => (
@@ -196,10 +227,12 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
                   const canceled = item.state === 'CANCELED'
                   return (
                     <button key={item.id} type="button" onClick={() => open(item)} aria-label={label(item)} title={label(item)}
+                      draggable={movable(item)} onDragStart={event => startDrag(item, event)} onDragEnd={() => { dragged.current = null }}
                       className={[
                         'mv-calendar__item', `mv-calendar__item--c${colorOf(item.colorKey ?? item.title)}`,
                         hard.length ? 'mv-calendar__item--hard' : soft.length ? 'mv-calendar__item--soft' : '',
                         canceled ? 'mv-calendar__item--canceled' : '', item.state === 'DRAFT' ? 'mv-calendar__item--draft' : '',
+                        movable(item) ? 'mv-calendar__item--movable' : '',
                       ].join(' ')}
                       style={{
                         top: top(item.startTime), height: Math.max(20, (toMinutes(item.endTime) - toMinutes(item.startTime)) * SCALE - 2),
@@ -232,6 +265,7 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
 
       {slot && <SlotDialog target={slot} onClose={() => setSlot(null)} />}
       {publishing && publication.data && <PublishDialog publication={publication.data} onClose={() => setPublishing(false)} />}
+      {changing && <LessonChangeDialog item={changing.item} drop={changing.drop} onClose={() => setChanging(null)} />}
       {opened && (
         <Dialog open onClose={() => setOpened(null)} fullWidth maxWidth="xs" aria-labelledby="lesson-dialog-title">
           <DialogTitle id="lesson-dialog-title">{opened.title}</DialogTitle>
@@ -257,6 +291,9 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
               })}>
                 {t('Attendance')}
               </Button>
+            )}
+            {movable(opened) && (
+              <Button onClick={() => { setChanging({ item: opened }); setOpened(null) }}>{t('Change')}</Button>
             )}
             <Button onClick={() => setOpened(null)}>{t('Close')}</Button>
           </DialogActions>

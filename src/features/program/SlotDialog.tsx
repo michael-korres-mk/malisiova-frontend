@@ -16,9 +16,7 @@ import { groupOptions, lessonOptionsOf } from '@/features/organization/groupOpti
 import { usePeopleOptions } from '@/features/organization/forms'
 import { checkSlot, PROGRAM_KEY, useRooms, type SlotRequest, type SlotView, type ViolationView } from './queries'
 import Violations from './Violations'
-import { DAY_NAMES } from './texts'
-
-const DAYS: SlotRequest['dayOfWeek'][] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']
+import { DAY_NAMES, DAYS } from './texts'
 
 /** What the dialog opens with: an existing line, or the day and time of an empty cell. */
 export type SlotTarget = { slotId: number } | { dayOfWeek: SlotRequest['dayOfWeek']; startTime: string; groupId?: number; teacherId?: number; roomId?: number }

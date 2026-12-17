@@ -20,3 +20,21 @@ export const DAY_NAMES: Record<string, string> = {
   MONDAY: tKey('MONDAY'), TUESDAY: tKey('TUESDAY'), WEDNESDAY: tKey('WEDNESDAY'), THURSDAY: tKey('THURSDAY'),
   FRIDAY: tKey('FRIDAY'), SATURDAY: tKey('SATURDAY'), SUNDAY: tKey('SUNDAY'),
 }
+
+/** What a step of a change did, for the history (SCH-CHG-001); the undo steps read as what they restore. */
+export const OPERATION_NAMES: Record<string, string> = {
+  MOVE_SESSION: tKey('MOVE_SESSION'), CHANGE_ROOM: tKey('CHANGE_ROOM'), CHANGE_TEACHER: tKey('CHANGE_TEACHER'),
+  CANCEL_SESSION: tKey('CANCEL_SESSION'), ADD_SESSION: tKey('ADD_SESSION'), CHANGE_PARTICIPANTS: tKey('CHANGE_PARTICIPANTS'),
+  CHANGE_SLOT_FROM: tKey('CHANGE_SLOT_FROM'), END_SLOT_FROM: tKey('END_SLOT_FROM'), ADD_SLOT: tKey('ADD_SLOT'),
+  REMOVE_MEETING_SLOT: tKey('REMOVE_MEETING_SLOT'), CANCEL_MEETING: tKey('CANCEL_MEETING'),
+  RESTORE_SESSION: tKey('RESTORE_SESSION'), REMOVE_SESSION: tKey('REMOVE_SESSION'), RESTORE_SLOT_END: tKey('RESTORE_SLOT_END'),
+  REMOVE_SLOT: tKey('REMOVE_SLOT'), RESTORE_MEETING_SLOT: tKey('RESTORE_MEETING_SLOT'), RESTORE_MEETING: tKey('RESTORE_MEETING'),
+}
+
+/** A change's state as the history shows it. */
+export const CHANGE_STATUS_NAMES: Record<string, string> = {
+  OPEN: tKey('Open proposal'), APPLIED: tKey('Applied'), REVERTED: tKey('Undone'), WITHDRAWN: tKey('Withdrawn'),
+}
+
+/** Weekdays in order, by Java's DayOfWeek. */
+export const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const

@@ -346,3 +346,15 @@ html.mv-a11y-large { font-size: 118%; }
 .mv-violations .mv-status { display: block; white-space: normal; }
 .mv-slot-form { display: flex; flex-direction: column; gap: 16px; padding-top: 8px; }
 .mv-slot-form__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* Changes to the published program (SCH-CHG-001) */
+.mv-calendar__item--movable { cursor: grab; }
+.mv-calendar__item--movable:active { cursor: grabbing; }
+.mv-change__steps { margin: 8px 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.mv-change__recipients { display: flex; flex-direction: column; padding-left: 28px; max-height: 180px; overflow-y: auto; }
+.mv-changes__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.mv-changes__item, .mv-changes__notices { padding: 12px 16px; }
+.mv-changes__notices { margin-bottom: 16px; }
+.mv-changes__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.mv-changes__number { margin-left: auto; }
+.mv-changes__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

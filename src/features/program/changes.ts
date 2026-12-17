@@ -1,0 +1,48 @@
+import { useQuery } from '@tanstack/react-query'
+import type { AxiosError } from 'axios'
+import api from '@/lib/api'
+import type { components } from '@/api/v1'
+import { PROGRAM_KEY, type CalendarItem, type ViolationView } from './queries'
+
+export type ChangeOperation = components['schemas']['ChangeOperation']
+export type ChangeRequest = components['schemas']['ChangeRequest']
+export type ChangePreview = components['schemas']['ChangePreview']
+export type ChangeView = components['schemas']['ChangeView']
+export type ChangeStatus = components['schemas']['ChangeStatus']
+export type PendingNoticeView = components['schemas']['PendingNoticeView']
+
+/** The changes to the current year's program, newest first (all, or those in one state). */
+export function useChanges(status?: ChangeStatus) {
+  return useQuery({
+    queryKey: [PROGRAM_KEY, 'changes', status],
+    queryFn: async () => (await api.get<ChangeView[]>('v1/program/changes', { params: status ? { status } : {} })).data,
+  })
+}
+
+/** Notices of changes still waiting to go out at the center. */
+export function usePendingNotices() {
+  return useQuery({
+    queryKey: [PROGRAM_KEY, 'notices'],
+    queryFn: async () => (await api.get<PendingNoticeView[]>('v1/program/notices')).data,
+  })
+}
+
+/** What a change would do, without doing it. */
+export async function previewChange(request: ChangeRequest) {
+  return (await api.post<ChangePreview>('v1/program/changes/preview', request)).data
+}
+
+/**
+ * How a step names a lesson of the calendar: a stored lesson by its id, one beyond the stored weeks by its weekly
+ * line and day.
+ */
+export const lessonOf = (item: CalendarItem): Pick<ChangeOperation, 'sessionId' | 'slotId' | 'occurrenceDate'> =>
+  item.refs.sessionId ? { sessionId: item.refs.sessionId } : { slotId: item.refs.slotId ?? undefined, occurrenceDate: item.date }
+
+/** The conflicts a refused change came back with (400 error.override_reason_required), if any. */
+export const violationsOf = (failure: unknown) =>
+  (failure as AxiosError<{ violations?: ViolationView[] }>).response?.data?.violations ?? null
+
+/** A fresh key per attempt, so a retried request is not applied twice. */
+export const idempotencyKey = () =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`

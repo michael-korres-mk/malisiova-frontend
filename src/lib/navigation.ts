@@ -16,6 +16,7 @@ import BadgeOutlined from '@mui/icons-material/BadgeOutlined'
 import ListAltOutlined from '@mui/icons-material/ListAltOutlined'
 import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined'
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined'
+import HistoryOutlined from '@mui/icons-material/HistoryOutlined'
 import type { StaticRoutePath } from './links'
 import { tKey } from '@/lib/i18n'
 
@@ -44,7 +45,8 @@ export const ORGANIZATION_NAV: NavItem[] = [
 
 export const STAFF_NAV: NavItem[] = [
   { title: tKey('Home'), to: '/admin', icon: HomeOutlined, exact: true },
-  { title: tKey('Program'), to: '/admin/program', icon: CalendarMonthOutlined, authorities: ['program_view', 'program_own_view'] },
+  { title: tKey('Program'), to: '/admin/program', icon: CalendarMonthOutlined, authorities: ['program_view', 'program_own_view'], exact: true },
+  { title: tKey('Program changes'), to: '/admin/program-changes', icon: HistoryOutlined, authorities: ['program_changes_view'] },
   { title: tKey('Attendance'), to: '/staff/attendance', icon: FactCheckOutlined },
   { title: tKey('Grades'), to: '/staff/grades', icon: SchoolOutlined },
   { title: tKey('Student evaluations'), to: '/staff/evaluations', icon: RateReviewOutlined },
