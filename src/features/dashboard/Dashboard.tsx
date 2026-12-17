@@ -35,7 +35,7 @@ export function CardGrid({ cards }: { cards: Card[] }) {
   )
 }
 
-/** The navigation sections other than home (and child switching), as cards. */
+/** The navigation sections other than home (and child switching), as cards: the menu's entries, so the same rights apply. */
 const sections = (items: NavItem[]) => items.filter(item => !item.exact && item.to !== '/student-select')
 
 export function StaffDashboard() {
@@ -58,10 +58,10 @@ export function OrganizationDashboard() {
   )
 }
 
-/** Parent home: one card per area, with a note when there are new grades or unread announcements. */
+/** Parent home: one card per area the parent's rights allow (SEC-NAV-001), with a note when there are new grades or unread announcements. */
 export function GuardianDashboard() {
   const { t } = useTranslation()
-  const { student } = useSession()
+  const { student, hasAuthority } = useSession()
   const badges = useQuery({
     queryKey: ['guardian-badges', student?.id],
     queryFn: async () => {
@@ -91,5 +91,5 @@ export function GuardianDashboard() {
     '/guardian/grades': badges.data?.newGrades ? t('New Grade Notification') : null,
     '/guardian/announcements-list': badges.data?.unreadAnnouncements ? t('New Announcement Notification') : null,
   }
-  return <CardGrid cards={sections(GUARDIAN_NAV).map(({ to, title, icon }) => ({ to, title, icon, notification: notes[to] }))} />
+  return <CardGrid cards={sections(allowedNav(GUARDIAN_NAV, hasAuthority)).map(({ to, title, icon }) => ({ to, title, icon, notification: notes[to] }))} />
 }

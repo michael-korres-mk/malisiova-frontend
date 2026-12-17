@@ -81,6 +81,7 @@ button { font: inherit; }
 .mv-admin-main-content { flex: 1 1 auto; min-width: 0; }
 
 /* ----- Header (navigation bar) ------------------------------------------- */
+/* Narrow screens (below 1024px: phones, the mobile app): the green bar; the menu opens in a drawer from the left. */
 .mv-header { background: var(--mv-brand); color: var(--mv-on-brand); border-bottom: 4px solid var(--mv-brand-900); }
 /* Phones draw the status bar and notch over the app (mobile apps, installed web app): keep content clear of them. */
 .mv-header { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
@@ -90,16 +91,6 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 .mv-header-logo { display: inline-flex; align-items: center; margin-right: 16px; border-radius: var(--mv-radius); }
 .mv-header-logo img { display: block; height: 48px; width: auto; }
 .mv-header-logo:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; box-shadow: none; }
-.mv-appbar__nav { display: flex; align-items: stretch; gap: 4px; flex: 1 1 auto; min-width: 0; align-self: stretch; }
-.mv-appbar__link {
-  display: inline-flex; align-items: center; padding: 0 9px;
-  color: rgba(255, 255, 255, 0.86); font-weight: 500; text-decoration: none; white-space: nowrap;
-  border-bottom: 3px solid transparent; border-top: 3px solid transparent;
-}
-.mv-appbar__link:hover { color: #ffffff; background: rgba(255, 255, 255, 0.08); }
-/* The current section is marked by weight and an underline bar, not color alone. */
-.mv-appbar__link.is-active { color: #ffffff; font-weight: 700; border-bottom-color: #ffffff; }
-.mv-appbar__link:focus-visible { outline: 2px solid #ffffff; outline-offset: -4px; box-shadow: none; }
 .mv-appbar__year {
   margin-left: auto; padding: 4px 12px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px;
   color: var(--mv-on-brand); font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
@@ -108,24 +99,90 @@ body { padding-bottom: env(safe-area-inset-bottom); }
   display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%;
   background: #ffffff; color: var(--mv-brand-800); font-size: 0.875rem; font-weight: 700; letter-spacing: 0.02em; flex: 0 0 auto;
 }
+.mv-avatar--brand { background: var(--mv-brand-700); color: #ffffff; }
 .mv-avatar--soft { width: 44px; height: 44px; background: var(--mv-brand-50); border: 1px solid var(--mv-brand-200); }
 .mv-drawer__head {
   display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 0 8px 0 20px;
   background: var(--mv-brand);
 }
 .mv-drawer__logo { display: block; height: 44px; width: auto; }
-.mv-drawer__nav { display: flex; flex-direction: column; gap: 2px; padding: 12px 8px; }
-.mv-drawer__link {
-  display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 12px; border-radius: var(--mv-radius);
-  color: var(--mv-text); font-weight: 500; text-decoration: none;
-}
-.mv-drawer__link:hover { background: var(--mv-subtle); }
-.mv-drawer__link.is-active { background: var(--mv-primary-soft); color: var(--mv-primary); font-weight: 700; box-shadow: inset 3px 0 0 var(--mv-primary); }
-.mv-drawer__link .MuiSvgIcon-root { color: var(--mv-text-muted); }
-.mv-drawer__link.is-active .MuiSvgIcon-root { color: var(--mv-primary); }
+.mv-drawer__body { display: flex; flex-direction: column; flex: 1 1 auto; padding: 12px 8px; }
+.mv-drawer__body .mv-search { margin: 4px 4px 8px; }
 
 .mv-breadcrumbs { background: var(--mv-subtle); }
 .mv-breadcrumbs .mv-header__container { padding-top: 12px; padding-bottom: 12px; }
+.mv-breadcrumbs--inline { background: none; flex: 1 1 auto; min-width: 0; }
+
+/* ----- App shell: sidebar + main area (wide screens) ---------------------- */
+.mv-shell { min-height: 100vh; }
+.mv-shell__main { display: flex; flex-direction: column; min-height: 100vh; min-width: 0; }
+.mv-shell__main > .mv-footer { margin-top: auto; }
+.mv-shell__main > main { width: 100%; box-sizing: border-box; }
+.mv-shell--wide { display: flex; align-items: flex-start; --mv-fab-left: 280px; }
+.mv-shell--wide .mv-shell__main { flex: 1 1 auto; }
+
+.mv-sidebar {
+  position: sticky; top: 0; flex: 0 0 256px; width: 256px; height: 100vh; box-sizing: border-box; overflow-y: auto;
+  display: flex; flex-direction: column; padding: 20px 14px 16px;
+  background: var(--mv-surface); border-right: 1px solid var(--mv-border);
+}
+/* The logo is white: it sits on a brand-green tile, as on the green bar. */
+.mv-sidebar__brand {
+  display: flex; align-items: center; justify-content: center; min-height: 56px; border-radius: var(--mv-radius-lg);
+  background: var(--mv-brand); text-decoration: none;
+}
+.mv-sidebar__brand img { display: block; height: 40px; width: auto; }
+.mv-sidebar__brand:focus-visible { box-shadow: var(--mv-focus); }
+.mv-sidebar > .mv-search { margin: 16px 0 8px; }
+.mv-sidebar__foot {
+  margin-top: auto; padding: 14px 10px 0; border-top: 1px solid var(--mv-border);
+  font-size: 0.8125rem; line-height: 1.6; color: var(--mv-text-muted);
+}
+.mv-sidebar__foot b { color: var(--mv-text); font-variant-numeric: tabular-nums; }
+.mv-drawer__body .mv-sidebar__foot { margin-top: 16px; }
+
+/* Full-text search (UI only until the search API exists). */
+.mv-search__box {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; box-sizing: border-box;
+  border: 1px solid var(--mv-border); border-radius: var(--mv-radius); background: var(--mv-background); color: var(--mv-text-muted);
+  cursor: text;
+}
+.mv-search__box:focus-within { border-color: var(--mv-primary); box-shadow: var(--mv-focus); }
+.mv-search__box input {
+  flex: 1 1 auto; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--mv-text); font: inherit; font-size: 0.875rem;
+}
+.mv-search__box input:focus-visible { box-shadow: none; }
+.mv-search__box input::placeholder { color: var(--mv-text-muted); opacity: 1; }
+.mv-search__box kbd {
+  font: 600 0.6875rem var(--mv-font); color: var(--mv-text-muted); padding: 1px 6px; white-space: nowrap;
+  border: 1px solid var(--mv-border); border-radius: 5px; background: var(--mv-surface);
+}
+.mv-search__note { font-size: 0.8125rem; color: var(--mv-info); padding: 4px 4px 0; }
+.mv-search__note:empty { display: none; }
+
+/* The menu in sections (sidebar and drawer). The current entry: weight, tint and an inset bar, not color alone. */
+.mv-sidenav { display: flex; flex-direction: column; gap: 2px; }
+.mv-sidenav__section { display: flex; flex-direction: column; gap: 2px; }
+.mv-sidenav__label {
+  padding: 12px 10px 4px; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--mv-text-muted);
+}
+.mv-sidenav__link {
+  display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border-radius: var(--mv-radius);
+  color: var(--mv-text); font-size: 0.9375rem; font-weight: 500; text-decoration: none;
+}
+.mv-sidenav__link:hover { background: var(--mv-subtle); }
+.mv-sidenav__link.is-active { background: var(--mv-primary-soft); color: var(--mv-primary); font-weight: 700; box-shadow: inset 3px 0 0 var(--mv-primary); }
+.mv-sidenav__link.is-active:focus-visible { box-shadow: inset 3px 0 0 var(--mv-primary), var(--mv-focus); }
+.mv-sidenav__link .MuiSvgIcon-root { color: var(--mv-text-muted); flex: 0 0 auto; }
+.mv-sidenav__link.is-active .MuiSvgIcon-root { color: var(--mv-primary); }
+
+/* Page header beside the sidebar: breadcrumbs on the left; language, center and account on the right. */
+.mv-topbar {
+  display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 24px; box-sizing: border-box;
+  border-bottom: 1px solid var(--mv-border); background: var(--mv-surface);
+}
+.mv-topbar__actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: 0 0 auto; }
 
 .mv-footer { margin-top: 48px; background: var(--mv-surface); border-top: 1px solid var(--mv-border); color: var(--mv-text-muted); padding: 24px 0; }
 .mv-footer p { font-size: 0.875rem; margin: 0; }

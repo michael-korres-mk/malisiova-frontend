@@ -5,8 +5,11 @@ import Typography from '@mui/material/Typography'
 import NavigateNextIcon from '@mui/icons-material/NavigateNext'
 import { useSession } from '@/lib/session'
 
-/** Home › current page. Titles come from each route's staticData.breadcrumb. */
-export default function Breadcrumbs() {
+/**
+ * Home › current page. Titles come from each route's staticData.breadcrumb. `inline`: inside the wide page header
+ * (beside the sidebar) instead of a band under the green bar.
+ */
+export default function Breadcrumbs({ inline = false }: { inline?: boolean }) {
   const { t } = useTranslation()
   const { isStaff } = useSession()
   const matches = useMatches()
@@ -14,9 +17,7 @@ export default function Breadcrumbs() {
   const trail = matches.filter(match => match.staticData?.breadcrumb)
   const atHome = matches.some(match => match.staticData?.home)
 
-  return (
-    <div className="mv-breadcrumbs">
-      <div className="mv-header__container">
+  const trailNav = (
         <MuiBreadcrumbs separator={<NavigateNextIcon fontSize="small" />} aria-label={t('Breadcrumb')}>
           {atHome ? (
             <Typography color="text.secondary">{t('Home')}</Typography>
@@ -29,7 +30,11 @@ export default function Breadcrumbs() {
             </Typography>
           ))}
         </MuiBreadcrumbs>
-      </div>
+  )
+  if (inline) return <div className="mv-breadcrumbs mv-breadcrumbs--inline">{trailNav}</div>
+  return (
+    <div className="mv-breadcrumbs">
+      <div className="mv-header__container">{trailNav}</div>
     </div>
   )
 }

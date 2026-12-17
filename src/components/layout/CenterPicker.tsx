@@ -16,7 +16,7 @@ import { toastApiError } from '@/lib/toast'
  * The center a staff member works in (phase R, slice R3; approval item 45). Shown only to people with roles at more
  * than one center; switching reloads their rights and every list, and returns to the home page.
  */
-export default function CenterPicker({ home }: { home: string }) {
+export default function CenterPicker({ home, tone = 'onBrand' }: { home: string, tone?: 'onBrand' | 'onLight' }) {
   const { t } = useTranslation()
   const { centers, activeCenter } = useSession()
   const queryClient = useQueryClient()
@@ -47,8 +47,9 @@ export default function CenterPicker({ home }: { home: string }) {
         aria-haspopup="menu"
         disabled={switching}
         onClick={event => setAnchor(event.currentTarget)}
-        sx={{ minHeight: 44, px: 1, borderRadius: 999, color: 'common.white', gap: 0.5, maxWidth: 220,
-          '&:hover': { backgroundColor: 'rgba(255,255,255,0.12)' } }}
+        sx={{ minHeight: 44, px: 1, borderRadius: 999, gap: 0.5, maxWidth: 220,
+          color: tone === 'onBrand' ? 'common.white' : 'text.primary',
+          '&:hover': { backgroundColor: tone === 'onBrand' ? 'rgba(255,255,255,0.12)' : 'action.hover' } }}
       >
         <ApartmentOutlined fontSize="small" />
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{activeCenter?.title}</span>

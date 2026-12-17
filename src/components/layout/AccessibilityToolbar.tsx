@@ -54,7 +54,8 @@ export default function AccessibilityToolbar() {
           aria-label={t('Accessibility')}
           aria-haspopup="menu"
           onClick={event => setAnchor(event.currentTarget)}
-          sx={{ position: 'fixed', left: 24, bottom: 24, zIndex: 1200 }}
+          // Beside the sidebar on wide screens (--mv-fab-left), so it never covers the menu or the year and role.
+          sx={{ position: 'fixed', left: 'var(--mv-fab-left, 24px)', bottom: 24, zIndex: 1200 }}
         >
           <AccessibilityNewIcon />
         </Fab>
