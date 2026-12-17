@@ -19,6 +19,7 @@ import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined'
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined'
 import HowToVoteOutlined from '@mui/icons-material/HowToVoteOutlined'
 import TuneOutlined from '@mui/icons-material/TuneOutlined'
+import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined'
 import type { StaticRoutePath } from './links'
 import { tKey } from '@/lib/i18n'
 
@@ -54,6 +55,7 @@ export const STAFF_NAV: NavItem[] = [
     title: tKey('Program proposals'), to: '/admin/program-proposals', icon: HowToVoteOutlined,
     authorities: ['program_changes_view', 'program_change_proposals_edit', 'program_change_responses_edit'],
   },
+  { title: tKey('Availability'), to: '/admin/availability', icon: EventBusyOutlined, authorities: ['availability_center_view', 'availability_self_edit'] },
   { title: tKey('Attendance'), to: '/staff/attendance', icon: FactCheckOutlined },
   { title: tKey('Grades'), to: '/staff/grades', icon: SchoolOutlined },
   { title: tKey('Student evaluations'), to: '/staff/evaluations', icon: RateReviewOutlined },
@@ -72,6 +74,7 @@ export const GUARDIAN_NAV: NavItem[] = [
   { title: tKey('Home'), to: '/guardian', icon: HomeOutlined, exact: true },
   { title: tKey('Lesson program'), to: '/guardian/program', icon: CalendarMonthOutlined, exact: true },
   { title: tKey('Program proposals'), to: '/guardian/program-proposals', icon: HowToVoteOutlined },
+  { title: tKey('Availability'), to: '/guardian/availability', icon: EventBusyOutlined },
   { title: tKey('Grades'), to: '/guardian/grades', icon: SchoolOutlined },
   { title: tKey('Attendance'), to: '/guardian/attendance', icon: FactCheckOutlined },
   { title: tKey('Student evaluations'), to: '/guardian/evaluations', icon: RateReviewOutlined },

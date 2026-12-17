@@ -368,10 +368,12 @@ html.mv-a11y-large { font-size: 118%; }
 .mv-proposal__act { text-align: right; }
 .mv-setup .mv-table { margin-top: 8px; }
 .mv-setup__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.mv-setup__head h2 { margin: 0 auto 0 0; }
+.mv-setup__head h2, .mv-setup__head h3 { margin: 0 auto 0 0; }
+.mv-setup__answers { margin: 8px 0 16px; padding: 12px 16px; border: 1px solid var(--mv-border); border-radius: 8px; }
 .mv-setup__settings { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin: 16px 0 8px; }
 .mv-setup__off td { color: var(--mv-text-muted); }
 .mv-setup__impact { margin: 4px 0 0; padding-left: 20px; }
+.mv-setup__period { display: block; color: var(--mv-text-muted); }
 .mv-setup__year { min-width: 220px; margin-top: 20px !important; }
 .mv-grow { flex: 1; }
 .mv-proposal__respond { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }

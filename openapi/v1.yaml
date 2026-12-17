@@ -2368,6 +2368,54 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RoundView'
+  /v1/availability/rounds/{id}/answers:
+    get:
+      tags:
+      - Constraint rounds
+      summary: 'Who was asked in a round and whether they answered: the secretariat sees the center''s teachers and enrolled students; a teacher their own line; a guardian their children''s'
+      operationId: listRoundAnswers
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoundAnswerView'
+  /v1/availability/rounds/{id}/nothing-to-add:
+    post:
+      tags:
+      - Constraint rounds
+      summary: 'Say there is nothing to add while a round is open: a teacher for themselves, a guardian for a child (studentId)'
+      operationId: nothingToAdd
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NothingToAddRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoundAnswerView'
   /v1/attendance/lessons:
     get:
       tags:
@@ -5012,6 +5060,37 @@ components:
           format: date
         message:
           type: string
+          nullable: true
+    RoundAnswerState:
+      type: string
+      description: 'Entered or changed a constraint since the round opened, said there is nothing to add, or not yet'
+      enum:
+      - WAITING
+      - ANSWERED
+      - NOTHING_TO_ADD
+    RoundAnswerView:
+      type: object
+      description: 'A teacher or a student asked in a round, with their answer and when'
+      required:
+      - state
+      properties:
+        teacher:
+          $ref: '#/components/schemas/RefDTO'
+        student:
+          $ref: '#/components/schemas/RefDTO'
+        state:
+          $ref: '#/components/schemas/RoundAnswerState'
+        at:
+          type: string
+          format: date-time
+          nullable: true
+    NothingToAddRequest:
+      type: object
+      description: 'studentId: the child, for a guardian; empty for a teacher'
+      properties:
+        studentId:
+          type: integer
+          format: int64
           nullable: true
     RoundView:
       type: object

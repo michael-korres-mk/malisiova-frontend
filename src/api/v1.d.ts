@@ -1224,6 +1224,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/availability/rounds/{id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who was asked in a round and whether they answered: the secretariat sees the center's teachers and enrolled students; a teacher their own line; a guardian their children's */
+        get: operations["listRoundAnswers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/availability/rounds/{id}/nothing-to-add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say there is nothing to add while a round is open: a teacher for themselves, a guardian for a child (studentId) */
+        post: operations["nothingToAdd"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/attendance/lessons": {
         parameters: {
             query?: never;
@@ -2420,6 +2454,24 @@ export interface components {
             /** Format: date */
             deadline: string;
             message?: string | null;
+        };
+        /**
+         * @description Entered or changed a constraint since the round opened, said there is nothing to add, or not yet
+         * @enum {string}
+         */
+        RoundAnswerState: "WAITING" | "ANSWERED" | "NOTHING_TO_ADD";
+        /** @description A teacher or a student asked in a round, with their answer and when */
+        RoundAnswerView: {
+            teacher?: components["schemas"]["RefDTO"];
+            student?: components["schemas"]["RefDTO"];
+            state: components["schemas"]["RoundAnswerState"];
+            /** Format: date-time */
+            at?: string | null;
+        };
+        /** @description studentId: the child, for a guardian; empty for a teacher */
+        NothingToAddRequest: {
+            /** Format: int64 */
+            studentId?: number | null;
         };
         /** @description A round of collecting constraints; open until the deadline unless closed earlier */
         RoundView: {
@@ -4982,6 +5034,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoundView"];
+                };
+            };
+        };
+    };
+    listRoundAnswers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoundAnswerView"][];
+                };
+            };
+        };
+    };
+    nothingToAdd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["NothingToAddRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoundAnswerView"];
                 };
             };
         };

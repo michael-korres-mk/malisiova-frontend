@@ -50,6 +50,14 @@ export const STAGE_NAMES: Record<string, string> = {
 }
 
 /** How an answer was given; those not in the app are recorded by the secretariat. */
+export const CONSTRAINT_KIND_NAMES: Record<'UNAVAILABLE' | 'PREFER_NOT', string> = {
+  UNAVAILABLE: tKey('Unavailable'), PREFER_NOT: tKey('Better not'),
+}
+
+export const CONSTRAINT_SOURCE_NAMES: Record<'SELF' | 'GUARDIAN' | 'CENTER', string> = {
+  SELF: tKey('the teacher'), GUARDIAN: tKey('the guardian'), CENTER: tKey('the center'),
+}
+
 export const HOLIDAY_KIND_NAMES: Record<'PUBLIC_HOLIDAY' | 'SCHOOL_BREAK' | 'SCHOOL_DAY_OFF', string> = {
   PUBLIC_HOLIDAY: tKey('Public holiday'), SCHOOL_BREAK: tKey('School break'), SCHOOL_DAY_OFF: tKey('School day off'),
 }
