@@ -38,3 +38,18 @@ export const CHANGE_STATUS_NAMES: Record<string, string> = {
 
 /** Weekdays in order, by Java's DayOfWeek. */
 export const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const
+
+/** An answer to a proposal (SCH-RES-001). */
+export const ANSWER_NAMES: Record<string, string> = {
+  PENDING: tKey('No answer yet'), ACCEPTED: tKey('Accepted'), DECLINED: tKey('Declined'),
+}
+
+/** Where an open proposal stands. */
+export const STAGE_NAMES: Record<string, string> = {
+  WAITING: tKey('Waiting for answers'), BLOCKED: tKey('A teacher declined'), READY: tKey('Ready to finalize'),
+}
+
+/** How an answer was given; those not in the app are recorded by the secretariat. */
+export const CHANNEL_NAMES: Record<string, string> = {
+  APP: tKey('in the app'), PHONE: tKey('by phone'), IN_PERSON: tKey('in person'), OTHER: tKey('another way'),
+}

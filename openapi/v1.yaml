@@ -1807,6 +1807,36 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ChangeView'
+  /v1/program/changes/answered-by-me:
+    get:
+      tags:
+      - Program changes
+      summary: 'OPEN proposals the reader has answered, for themselves or each of their children (none still waiting), so an answer can be changed'
+      operationId: listChangesAnsweredByMe
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChangeView'
+  /v1/program/changes/proposed-by-me:
+    get:
+      tags:
+      - Program changes
+      summary: 'The reader''s own proposals at the active center, newest first, in any state, so a proposer can follow the answers'
+      operationId: listMyProposals
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChangeView'
   /v1/program/changes/{id}/proposal:
     put:
       tags:

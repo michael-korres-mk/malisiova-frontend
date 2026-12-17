@@ -25,6 +25,7 @@ import { Route as GuardianEvaluationsRouteImport } from './routes/guardian/evalu
 import { Route as GuardianEventsListRouteImport } from './routes/guardian/events-list'
 import { Route as GuardianGradesRouteImport } from './routes/guardian/grades'
 import { Route as GuardianProgramRouteImport } from './routes/guardian/program'
+import { Route as GuardianProgramProposalsRouteImport } from './routes/guardian/program-proposals'
 import { Route as GuardianTaughtMaterialsListRouteImport } from './routes/guardian/taught-materials-list'
 import { Route as StaffAdminIndexRouteImport } from './routes/_staff/admin/index'
 import { Route as StaffAdminAnnouncementsListRouteImport } from './routes/_staff/admin/announcements-list'
@@ -37,6 +38,7 @@ import { Route as StaffAdminMaterialListsRouteImport } from './routes/_staff/adm
 import { Route as StaffAdminOrganizationRouteImport } from './routes/_staff/admin/organization'
 import { Route as StaffAdminProgramRouteImport } from './routes/_staff/admin/program'
 import { Route as StaffAdminProgramChangesRouteImport } from './routes/_staff/admin/program-changes'
+import { Route as StaffAdminProgramProposalsRouteImport } from './routes/_staff/admin/program-proposals'
 import { Route as StaffAdminSchoolYearsListRouteImport } from './routes/_staff/admin/school-years-list'
 import { Route as StaffAdminStaffListRouteImport } from './routes/_staff/admin/staff-list'
 import { Route as StaffAdminStudentsListRouteImport } from './routes/_staff/admin/students-list'
@@ -142,6 +144,12 @@ const GuardianProgramRoute = GuardianProgramRouteImport.update({
   path: '/program',
   getParentRoute: () => GuardianRouteRoute,
 } as any)
+const GuardianProgramProposalsRoute =
+  GuardianProgramProposalsRouteImport.update({
+    id: '/program-proposals',
+    path: '/program-proposals',
+    getParentRoute: () => GuardianRouteRoute,
+  } as any)
 const GuardianTaughtMaterialsListRoute =
   GuardianTaughtMaterialsListRouteImport.update({
     id: '/taught-materials-list',
@@ -204,6 +212,12 @@ const StaffAdminProgramChangesRoute =
   StaffAdminProgramChangesRouteImport.update({
     id: '/admin/program-changes',
     path: '/admin/program-changes',
+    getParentRoute: () => StaffRoute,
+  } as any)
+const StaffAdminProgramProposalsRoute =
+  StaffAdminProgramProposalsRouteImport.update({
+    id: '/admin/program-proposals',
+    path: '/admin/program-proposals',
     getParentRoute: () => StaffRoute,
   } as any)
 const StaffAdminSchoolYearsListRoute =
@@ -361,6 +375,7 @@ export interface FileRoutesByFullPath {
   '/guardian/events-list': typeof GuardianEventsListRoute
   '/guardian/grades': typeof GuardianGradesRoute
   '/guardian/program': typeof GuardianProgramRoute
+  '/guardian/program-proposals': typeof GuardianProgramProposalsRoute
   '/guardian/taught-materials-list': typeof GuardianTaughtMaterialsListRoute
   '/guardian/': typeof GuardianIndexRoute
   '/admin/announcements-list': typeof StaffAdminAnnouncementsListRoute
@@ -373,6 +388,7 @@ export interface FileRoutesByFullPath {
   '/admin/organization': typeof StaffAdminOrganizationRoute
   '/admin/program': typeof StaffAdminProgramRoute
   '/admin/program-changes': typeof StaffAdminProgramChangesRoute
+  '/admin/program-proposals': typeof StaffAdminProgramProposalsRoute
   '/admin/school-years-list': typeof StaffAdminSchoolYearsListRoute
   '/admin/staff-list': typeof StaffAdminStaffListRoute
   '/admin/students-list': typeof StaffAdminStudentsListRoute
@@ -413,6 +429,7 @@ export interface FileRoutesByTo {
   '/guardian/events-list': typeof GuardianEventsListRoute
   '/guardian/grades': typeof GuardianGradesRoute
   '/guardian/program': typeof GuardianProgramRoute
+  '/guardian/program-proposals': typeof GuardianProgramProposalsRoute
   '/guardian/taught-materials-list': typeof GuardianTaughtMaterialsListRoute
   '/guardian': typeof GuardianIndexRoute
   '/admin/announcements-list': typeof StaffAdminAnnouncementsListRoute
@@ -425,6 +442,7 @@ export interface FileRoutesByTo {
   '/admin/organization': typeof StaffAdminOrganizationRoute
   '/admin/program': typeof StaffAdminProgramRoute
   '/admin/program-changes': typeof StaffAdminProgramChangesRoute
+  '/admin/program-proposals': typeof StaffAdminProgramProposalsRoute
   '/admin/school-years-list': typeof StaffAdminSchoolYearsListRoute
   '/admin/staff-list': typeof StaffAdminStaffListRoute
   '/admin/students-list': typeof StaffAdminStudentsListRoute
@@ -468,6 +486,7 @@ export interface FileRoutesById {
   '/guardian/events-list': typeof GuardianEventsListRoute
   '/guardian/grades': typeof GuardianGradesRoute
   '/guardian/program': typeof GuardianProgramRoute
+  '/guardian/program-proposals': typeof GuardianProgramProposalsRoute
   '/guardian/taught-materials-list': typeof GuardianTaughtMaterialsListRoute
   '/guardian/': typeof GuardianIndexRoute
   '/_staff/admin/announcements-list': typeof StaffAdminAnnouncementsListRoute
@@ -480,6 +499,7 @@ export interface FileRoutesById {
   '/_staff/admin/organization': typeof StaffAdminOrganizationRoute
   '/_staff/admin/program': typeof StaffAdminProgramRoute
   '/_staff/admin/program-changes': typeof StaffAdminProgramChangesRoute
+  '/_staff/admin/program-proposals': typeof StaffAdminProgramProposalsRoute
   '/_staff/admin/school-years-list': typeof StaffAdminSchoolYearsListRoute
   '/_staff/admin/staff-list': typeof StaffAdminStaffListRoute
   '/_staff/admin/students-list': typeof StaffAdminStudentsListRoute
@@ -523,6 +543,7 @@ export interface FileRouteTypes {
     | '/guardian/events-list'
     | '/guardian/grades'
     | '/guardian/program'
+    | '/guardian/program-proposals'
     | '/guardian/taught-materials-list'
     | '/guardian/'
     | '/admin/announcements-list'
@@ -535,6 +556,7 @@ export interface FileRouteTypes {
     | '/admin/organization'
     | '/admin/program'
     | '/admin/program-changes'
+    | '/admin/program-proposals'
     | '/admin/school-years-list'
     | '/admin/staff-list'
     | '/admin/students-list'
@@ -575,6 +597,7 @@ export interface FileRouteTypes {
     | '/guardian/events-list'
     | '/guardian/grades'
     | '/guardian/program'
+    | '/guardian/program-proposals'
     | '/guardian/taught-materials-list'
     | '/guardian'
     | '/admin/announcements-list'
@@ -587,6 +610,7 @@ export interface FileRouteTypes {
     | '/admin/organization'
     | '/admin/program'
     | '/admin/program-changes'
+    | '/admin/program-proposals'
     | '/admin/school-years-list'
     | '/admin/staff-list'
     | '/admin/students-list'
@@ -629,6 +653,7 @@ export interface FileRouteTypes {
     | '/guardian/events-list'
     | '/guardian/grades'
     | '/guardian/program'
+    | '/guardian/program-proposals'
     | '/guardian/taught-materials-list'
     | '/guardian/'
     | '/_staff/admin/announcements-list'
@@ -641,6 +666,7 @@ export interface FileRouteTypes {
     | '/_staff/admin/organization'
     | '/_staff/admin/program'
     | '/_staff/admin/program-changes'
+    | '/_staff/admin/program-proposals'
     | '/_staff/admin/school-years-list'
     | '/_staff/admin/staff-list'
     | '/_staff/admin/students-list'
@@ -789,6 +815,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GuardianProgramRouteImport
       parentRoute: typeof GuardianRouteRoute
     }
+    '/guardian/program-proposals': {
+      id: '/guardian/program-proposals'
+      path: '/program-proposals'
+      fullPath: '/guardian/program-proposals'
+      preLoaderRoute: typeof GuardianProgramProposalsRouteImport
+      parentRoute: typeof GuardianRouteRoute
+    }
     '/guardian/taught-materials-list': {
       id: '/guardian/taught-materials-list'
       path: '/taught-materials-list'
@@ -871,6 +904,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/program-changes'
       fullPath: '/admin/program-changes'
       preLoaderRoute: typeof StaffAdminProgramChangesRouteImport
+      parentRoute: typeof StaffRoute
+    }
+    '/_staff/admin/program-proposals': {
+      id: '/_staff/admin/program-proposals'
+      path: '/admin/program-proposals'
+      fullPath: '/admin/program-proposals'
+      preLoaderRoute: typeof StaffAdminProgramProposalsRouteImport
       parentRoute: typeof StaffRoute
     }
     '/_staff/admin/school-years-list': {
@@ -1052,6 +1092,7 @@ interface GuardianRouteRouteChildren {
   GuardianEventsListRoute: typeof GuardianEventsListRoute
   GuardianGradesRoute: typeof GuardianGradesRoute
   GuardianProgramRoute: typeof GuardianProgramRoute
+  GuardianProgramProposalsRoute: typeof GuardianProgramProposalsRoute
   GuardianTaughtMaterialsListRoute: typeof GuardianTaughtMaterialsListRoute
   GuardianIndexRoute: typeof GuardianIndexRoute
   GuardianAnnouncementsEditChar123IdChar125Route: typeof GuardianAnnouncementsEditChar123IdChar125Route
@@ -1067,6 +1108,7 @@ const GuardianRouteRouteChildren: GuardianRouteRouteChildren = {
   GuardianEventsListRoute: GuardianEventsListRoute,
   GuardianGradesRoute: GuardianGradesRoute,
   GuardianProgramRoute: GuardianProgramRoute,
+  GuardianProgramProposalsRoute: GuardianProgramProposalsRoute,
   GuardianTaughtMaterialsListRoute: GuardianTaughtMaterialsListRoute,
   GuardianIndexRoute: GuardianIndexRoute,
   GuardianAnnouncementsEditChar123IdChar125Route:
@@ -1096,6 +1138,7 @@ interface StaffRouteChildren {
   StaffAdminOrganizationRoute: typeof StaffAdminOrganizationRoute
   StaffAdminProgramRoute: typeof StaffAdminProgramRoute
   StaffAdminProgramChangesRoute: typeof StaffAdminProgramChangesRoute
+  StaffAdminProgramProposalsRoute: typeof StaffAdminProgramProposalsRoute
   StaffAdminSchoolYearsListRoute: typeof StaffAdminSchoolYearsListRoute
   StaffAdminStaffListRoute: typeof StaffAdminStaffListRoute
   StaffAdminStudentsListRoute: typeof StaffAdminStudentsListRoute
@@ -1135,6 +1178,7 @@ const StaffRouteChildren: StaffRouteChildren = {
   StaffAdminOrganizationRoute: StaffAdminOrganizationRoute,
   StaffAdminProgramRoute: StaffAdminProgramRoute,
   StaffAdminProgramChangesRoute: StaffAdminProgramChangesRoute,
+  StaffAdminProgramProposalsRoute: StaffAdminProgramProposalsRoute,
   StaffAdminSchoolYearsListRoute: StaffAdminSchoolYearsListRoute,
   StaffAdminStaffListRoute: StaffAdminStaffListRoute,
   StaffAdminStudentsListRoute: StaffAdminStudentsListRoute,

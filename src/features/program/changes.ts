@@ -12,8 +12,9 @@ export type ChangeStatus = components['schemas']['ChangeStatus']
 export type PendingNoticeView = components['schemas']['PendingNoticeView']
 
 /** The changes to the current year's program, newest first (all, or those in one state). */
-export function useChanges(status?: ChangeStatus) {
+export function useChanges(status?: ChangeStatus, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: [PROGRAM_KEY, 'changes', status],
     queryFn: async () => (await api.get<ChangeView[]>('v1/program/changes', { params: status ? { status } : {} })).data,
   })
@@ -46,3 +47,30 @@ export const violationsOf = (failure: unknown) =>
 /** A fresh key per attempt, so a retried request is not applied twice. */
 export const idempotencyKey = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`
+
+/** Open proposals waiting for the reader's answer, or their children's. */
+export function useAwaitingMe(enabled: boolean) {
+  return useQuery({
+    queryKey: [PROGRAM_KEY, 'proposals', 'awaiting-me'],
+    queryFn: async () => (await api.get<ChangeView[]>('v1/program/changes/awaiting-me')).data,
+    enabled,
+  })
+}
+
+/** OPEN proposals the reader answered, for themselves or each child, so the answer can still be changed. */
+export function useAnsweredByMe(enabled: boolean) {
+  return useQuery({
+    queryKey: [PROGRAM_KEY, 'proposals', 'answered-by-me'],
+    queryFn: async () => (await api.get<ChangeView[]>('v1/program/changes/answered-by-me')).data,
+    enabled,
+  })
+}
+
+/** The reader's own proposals, newest first, in any state. */
+export function useMyProposals(enabled: boolean) {
+  return useQuery({
+    queryKey: [PROGRAM_KEY, 'proposals', 'mine'],
+    queryFn: async () => (await api.get<ChangeView[]>('v1/program/changes/proposed-by-me')).data,
+    enabled,
+  })
+}

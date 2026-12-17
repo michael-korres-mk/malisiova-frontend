@@ -358,3 +358,12 @@ html.mv-a11y-large { font-size: 118%; }
 .mv-changes__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .mv-changes__number { margin-left: auto; }
 .mv-changes__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* Proposals and their answers (SCH-RES-001) */
+.mv-changes > section + section { margin-top: 20px; }
+.mv-changes h2 { margin: 0 0 8px; }
+.mv-proposal__answers { width: 100%; border-collapse: collapse; margin: 8px 0; }
+.mv-proposal__answers th, .mv-proposal__answers td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--mv-border); vertical-align: middle; }
+.mv-proposal__answers th { font-weight: 500; white-space: nowrap; }
+.mv-proposal__act { text-align: right; }
+.mv-proposal__respond { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }

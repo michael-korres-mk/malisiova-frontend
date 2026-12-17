@@ -49,6 +49,8 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
   const staff = hasAuthority('program_view')
   const canEdit = hasAuthority('program_edit')
   const canChange = hasAuthority('program_changes_edit')
+  /** A teacher proposes changes to their own lessons (SCH-RES-001, plan D17). */
+  const canPropose = !staff && area === 'admin' && hasAuthority('program_change_proposals_edit')
   const search = programSearchSchema.parse(useSearch({ strict: false }))
   const monday = mondayOf(search.week ?? isoDate())
   const perspective: Perspective = area === 'guardian' ? 'STUDENT' : staff ? (search.perspective ?? 'CENTER') : 'MINE'
@@ -70,7 +72,8 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
   const draft = staff && status !== undefined && status !== 'PUBLISHED'
   const editable = draft && canEdit
   const published = staff && status === 'PUBLISHED'
-  const movable = (item: CalendarItem) => published && canChange && item.availableActions.includes('move')
+  const movable = (item: CalendarItem) => (published && canChange && item.availableActions.includes('move'))
+    || (canPropose && item.state === 'SCHEDULED' && item.date >= isoDate())
   const go = (changes: Partial<typeof search>) =>
     navigate({ to: area === 'guardian' ? '/guardian/program' : '/admin/program', search: { ...search, ...changes }, replace: true })
 
@@ -293,7 +296,7 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
               </Button>
             )}
             {movable(opened) && (
-              <Button onClick={() => { setChanging({ item: opened }); setOpened(null) }}>{t('Change')}</Button>
+              <Button onClick={() => { setChanging({ item: opened }); setOpened(null) }}>{canPropose ? t('Propose a change') : t('Change')}</Button>
             )}
             <Button onClick={() => setOpened(null)}>{t('Close')}</Button>
           </DialogActions>

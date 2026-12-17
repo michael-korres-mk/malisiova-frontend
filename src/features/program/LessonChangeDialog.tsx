@@ -15,7 +15,8 @@ import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import api, { apiErrorMessage } from '@/lib/api'
 import { successToast } from '@/lib/toast'
-import { formatDate } from '@/lib/format'
+import { formatDate, isoDate } from '@/lib/format'
+import { useSession } from '@/lib/session'
 import { usePeopleOptions } from '@/features/organization/forms'
 import { PROGRAM_KEY, useRooms, type CalendarItem, type ViolationView } from './queries'
 import { idempotencyKey, lessonOf, previewChange, violationsOf, type ChangeOperation, type ChangePreview, type ChangeView } from './changes'
@@ -28,22 +29,30 @@ export interface Drop { date: string; startTime: string }
 
 type Action = 'change' | 'cancel'
 type Scope = 'once' | 'onwards'
+/** Apply at once (the secretariat), or ask those affected first (SCH-RES-001). */
+type How = 'apply' | 'ask'
 
 const text = (value: number | null | undefined) => (value == null ? '' : String(value))
 
 /**
  * Changing one lesson of the published program (SCH-CHG-001): move it, change its length, teacher or room, for this
  * lesson only or for the weekly lesson from this week on; or cancel it (or stop the weekly lesson from this week).
- * The preview shows what would change, its conflicts and who would be told, before anything is applied.
+ * The preview shows what would change, its conflicts and who would be told, before anything is applied. Instead of
+ * applying it, the change can be proposed: those affected answer first and the secretariat finalizes it (SCH-RES-001).
+ * A teacher without the secretariat's rights only proposes, for their own lessons, without the preview, teacher or room.
  */
 export default function LessonChangeDialog({ item, drop, onClose }: { item: CalendarItem; drop?: Drop; onClose: () => void }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const teachers = usePeopleOptions('v1/teachers')
-  const rooms = useRooms(true)
+  const { hasAuthority } = useSession()
+  const canApply = hasAuthority('program_changes_edit')
+  const teachers = usePeopleOptions('v1/teachers', canApply)
+  const rooms = useRooms(canApply)
   const length = toMinutes(item.endTime) - toMinutes(item.startTime)
   const weekly = !!item.refs.slotId
 
+  const [how, setHow] = useState<How>(canApply ? 'apply' : 'ask')
+  const [respondBy, setRespondBy] = useState('')
   const [action, setAction] = useState<Action>('change')
   const [scope, setScope] = useState<Scope>('once')
   const [date, setDate] = useState(drop?.date ?? item.date)
@@ -93,7 +102,7 @@ export default function LessonChangeDialog({ item, drop, onClose }: { item: Cale
   }, [action, scope, weekly, item, reason, date, day, startTime, endTime, teacherId, roomId])
 
   // The preview, a moment after the last edit.
-  const previewKey = operations.length && startTime && endTime ? JSON.stringify(operations) : ''
+  const previewKey = canApply && operations.length && startTime && endTime ? JSON.stringify(operations) : ''
   useEffect(() => {
     if (!previewKey) return
     let current = true
@@ -110,19 +119,24 @@ export default function LessonChangeDialog({ item, drop, onClose }: { item: Cale
   }, [previewKey, t])
 
   const shown = previewKey ? preview : null
-  const needsReason = !!shown?.overrideReasonRequired || !!violations?.some(violation => violation.severity === 'HARD')
+  const asking = how === 'ask'
+  const needsReason = !asking && !!shown?.overrideReasonRequired || !!violations?.some(violation => violation.severity === 'HARD')
   const recipients = shown?.recipients ?? []
 
   const apply = async () => {
     setBusy(true)
     setError('')
     try {
-      await api.post<ChangeView>('v1/program/changes', {
-        operations, note: note.trim() || null, overrideReason: overrideReason.trim() || null,
-        notifyPeople: notify, excludedRecipientIds: notify ? excluded : [], sendNow: notify && sendNow,
-      }, { headers: { 'idempotency-key': key } })
+      if (asking) {
+        await api.post<ChangeView>('v1/program/changes/proposals', { operations, note: note.trim(), respondBy: respondBy || null })
+      } else {
+        await api.post<ChangeView>('v1/program/changes', {
+          operations, note: note.trim() || null, overrideReason: overrideReason.trim() || null,
+          notifyPeople: notify, excludedRecipientIds: notify ? excluded : [], sendNow: notify && sendNow,
+        }, { headers: { 'idempotency-key': key } })
+      }
       await queryClient.invalidateQueries({ queryKey: [PROGRAM_KEY] })
-      successToast(t('The change was applied'))
+      successToast(asking ? t('The proposal was sent') : t('The change was applied'))
       onClose()
     } catch (failure) {
       const found = violationsOf(failure)
@@ -134,15 +148,22 @@ export default function LessonChangeDialog({ item, drop, onClose }: { item: Cale
   }
 
   const toggle = (id: number) => setExcluded(previous => (previous.includes(id) ? previous.filter(other => other !== id) : [...previous, id]))
-  const ready = operations.length > 0 && !!shown && !refused && (!needsReason || !!overrideReason.trim())
-    && (action === 'change' || scope === 'onwards' || !!reason.trim())
+  const ready = operations.length > 0 && !refused && (action === 'change' || scope === 'onwards' || !!reason.trim())
+    && (asking ? !!note.trim() && (!canApply || !!shown) : !!shown && (!needsReason || !!overrideReason.trim()))
 
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="change-dialog-title">
-      <DialogTitle id="change-dialog-title">{t('Change lesson')}: {item.title}</DialogTitle>
+      <DialogTitle id="change-dialog-title">{canApply ? t('Change lesson') : t('Propose a change')}: {item.title}</DialogTitle>
       <DialogContent>
         <p className="mv-body-s">{t(DAY_NAMES[dayOfWeek(item.date)])} {formatDate(item.date)}, {item.startTime}–{item.endTime}</p>
         <div className="mv-slot-form">
+          {canApply && (
+            <ToggleButtonGroup exclusive size="small" value={how} onChange={(_, value: How | null) => value && setHow(value)} aria-label={t('How')}>
+              <ToggleButton value="apply">{t('Apply now')}</ToggleButton>
+              <ToggleButton value="ask">{t('Ask those affected first')}</ToggleButton>
+            </ToggleButtonGroup>
+          )}
+          {asking && <p className="mv-body-s">{t('Proposal help')}</p>}
           <ToggleButtonGroup exclusive size="small" value={action} onChange={(_, value: Action | null) => value && setAction(value)} aria-label={t('What to do')}>
             <ToggleButton value="change">{t('Move or change')}</ToggleButton>
             <ToggleButton value="cancel">{t('Cancel lesson')}</ToggleButton>
@@ -168,27 +189,39 @@ export default function LessonChangeDialog({ item, drop, onClose }: { item: Cale
                   onChange={event => {
                     const value = event.target.value
                     setStartTime(value)
-                    if (value) setEndTime(toTime(toMinutes(value) + toMinutes(endTime) - toMinutes(startTime)))
+                    // Keep the lesson's length; while the start was cleared, its length is the lesson's own.
+                    const span = startTime && endTime ? toMinutes(endTime) - toMinutes(startTime) : length
+                    if (value) setEndTime(toTime(toMinutes(value) + span))
                   }} />
                 <TextField type="time" label={t('End')} value={endTime} slotProps={{ inputLabel: { shrink: true } }} onChange={event => setEndTime(event.target.value)} />
               </div>
-              <TextField select label={t('Teacher')} value={teacherId} onChange={event => setTeacherId(event.target.value)}>
-                {teachers.map(option => <MenuItem key={String(option.id)} value={String(option.id)}>{option.title}</MenuItem>)}
-              </TextField>
-              <TextField select label={t('Room')} value={roomId} onChange={event => setRoomId(event.target.value)}
+              {canApply && (
+                <TextField select label={t('Teacher')} value={teacherId} onChange={event => setTeacherId(event.target.value)}>
+                  {teachers.map(option => <MenuItem key={String(option.id)} value={String(option.id)}>{option.title}</MenuItem>)}
+                </TextField>
+              )}
+              {canApply && <TextField select label={t('Room')} value={roomId} onChange={event => setRoomId(event.target.value)}
                 slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
                 {scope === 'once' || !item.refs.roomId ? <MenuItem value="">{scope === 'once' ? t('No room') : t('As now')}</MenuItem> : null}
                 {(rooms.data ?? []).filter(room => room.enabled).map(room => <MenuItem key={room.id} value={String(room.id)}>{room.title}</MenuItem>)}
-              </TextField>
+              </TextField>}
             </>
           )}
           {action === 'cancel' && scope === 'once' && (
             <TextField required label={t('Why is it canceled')} value={reason} onChange={event => setReason(event.target.value)} inputProps={{ maxLength: 500 }} />
           )}
 
+          {asking && (
+            <>
+              <TextField required multiline minRows={2} label={t('Why is it proposed')} value={note}
+                onChange={event => setNote(event.target.value)} inputProps={{ maxLength: 1000 }} />
+              <TextField type="date" label={t('Answer by')} value={respondBy} helperText={t('Empty: no deadline')}
+                slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: isoDate() } }} onChange={event => setRespondBy(event.target.value)} />
+            </>
+          )}
           {!operations.length ? (
             <p className="mv-body-s">{t('Nothing changed yet')}</p>
-          ) : refused ? (
+          ) : !canApply ? null : refused ? (
             <Alert severity="warning">{refused}</Alert>
           ) : !shown ? (
             <p className="mv-body-s">{t('Checking…')}</p>
@@ -200,14 +233,15 @@ export default function LessonChangeDialog({ item, drop, onClose }: { item: Cale
                 ))}
               </ul>
               <Violations violations={violations ?? shown.violations} />
-              {needsReason && (
+              {asking && <p className="mv-body-s">{t('Those asked')}: {recipients.map(recipient => recipient.person.title).join(', ')}</p>}
+              {!asking && needsReason && (
                 <TextField required multiline minRows={2} label={t('Why apply it despite the conflicts')} value={overrideReason}
                   onChange={event => setOverrideReason(event.target.value)} inputProps={{ maxLength: 1000 }} />
               )}
-              <TextField label={t('Note for those affected')} value={note} onChange={event => setNote(event.target.value)} inputProps={{ maxLength: 1000 }} />
-              <FormControlLabel control={<Checkbox checked={notify} onChange={event => setNotify(event.target.checked)} />}
-                label={recipients.length ? t('Tell those affected ({count})', { count: recipients.length - excluded.length }) : t('Tell those affected')} />
-              {notify && recipients.length > 0 && (
+              {!asking && <TextField label={t('Note for those affected')} value={note} onChange={event => setNote(event.target.value)} inputProps={{ maxLength: 1000 }} />}
+              {!asking && <FormControlLabel control={<Checkbox checked={notify} onChange={event => setNotify(event.target.checked)} />}
+                label={recipients.length ? t('Tell those affected ({count})', { count: recipients.length - excluded.length }) : t('Tell those affected')} />}
+              {!asking && notify && recipients.length > 0 && (
                 <div className="mv-change__recipients" aria-label={t('Who will be told')}>
                   {recipients.map(recipient => (
                     <FormControlLabel key={`${recipient.role}-${recipient.person.id}`}
@@ -216,7 +250,7 @@ export default function LessonChangeDialog({ item, drop, onClose }: { item: Cale
                   ))}
                 </div>
               )}
-              {notify && (
+              {!asking && notify && (
                 <FormControlLabel control={<Checkbox checked={sendNow} onChange={event => setSendNow(event.target.checked)} />}
                   label={t('Send now instead of after the short wait')} />
               )}
@@ -227,7 +261,7 @@ export default function LessonChangeDialog({ item, drop, onClose }: { item: Cale
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{t('Close')}</Button>
-        <Button variant="contained" onClick={() => void apply()} disabled={busy || !ready}>{t('Apply change')}</Button>
+        <Button variant="contained" onClick={() => void apply()} disabled={busy || !ready}>{asking ? t('Send proposal') : t('Apply change')}</Button>
       </DialogActions>
     </Dialog>
   )
