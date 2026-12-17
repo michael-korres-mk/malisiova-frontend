@@ -547,10 +547,1162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/program/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The active center's time settings (defaults when it has set none) */
+        get: operations["getProgramSettings"];
+        /** Set the active center's time settings */
+        put: operations["updateProgramSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/settings/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The weekly lessons from today on that these settings would no longer fit (off the step or outside the day); nothing is saved */
+        post: operations["checkProgramSettings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rooms of the active center */
+        get: operations["listRooms"];
+        put?: never;
+        /** Add a room */
+        post: operations["createRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/rooms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a room */
+        put: operations["updateRoom"];
+        post?: never;
+        /** Delete a room no slot or session uses (otherwise disable it) */
+        delete: operations["deleteRoom"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/closures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Closures of the active center overlapping a school year (default: the current one) */
+        get: operations["listClosures"];
+        put?: never;
+        /** Add a closure; sessions on its days are removed (except those changed on their own) */
+        post: operations["createClosure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/closures/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a closure; the sessions of the days it covered or covers are regenerated */
+        put: operations["updateClosure"];
+        post?: never;
+        /** Delete a closure; sessions on its days are generated again */
+        delete: operations["deleteClosure"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Weekly timetable of a school year (default: the current one), by day and time */
+        get: operations["listSlots"];
+        put?: never;
+        /** Add a timetable line and generate its sessions from today on; returns the rule breaks found */
+        post: operations["createSlot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/slots/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dry run: the rule breaks a timetable line would have (slot: the line being changed) */
+        post: operations["checkSlot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/slots/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A timetable line */
+        get: operations["getSlot"];
+        /** Change a timetable line; its sessions from today on follow unless changed on their own */
+        put: operations["updateSlot"];
+        post?: never;
+        /** Remove a timetable line and its sessions from today on (a line with past sessions ends yesterday instead) */
+        delete: operations["deleteSlot"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sessions between two days (at most 92 apart), optionally of one group, teacher, room or student */
+        get: operations["listSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/slots/{id}/occurrences/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The line's session on one of its days, stored now if it is not yet (a day beyond the window of stored sessions); the same session when already stored */
+        post: operations["storeOccurrence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/national-holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** National holidays and school breaks overlapping a school year (default: the current one), disabled ones included */
+        get: operations["listNationalHolidays"];
+        put?: never;
+        /** Add a day every center is closed (e.g. an election day); sessions on it are removed everywhere */
+        post: operations["createNationalHoliday"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/national-holidays/fill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add now the generated holidays missing for every school year that has not ended (also done at startup and every night) */
+        post: operations["fillNationalHolidays"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/national-holidays/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Correct or disable a national holiday; the sessions of the days it covered or covers are regenerated everywhere */
+        put: operations["updateNationalHoliday"];
+        post?: never;
+        /** Delete a holiday added by hand (a generated one is disabled instead) */
+        delete: operations["deleteNationalHoliday"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the active center's program of a school year (default: the current one) is published, and how many timetable lines have hard or only soft conflicts */
+        get: operations["getPublication"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish the program of a school year once and notify its teachers and the guardians of its students; with hard conflicts an override reason is needed (400 error.override_reason_required with violations otherwise) */
+        post: operations["publishProgram"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/changes/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What a change to the published program would do, without doing it: its steps, the conflicts of the result, whether an override reason is needed, who would be told */
+        post: operations["previewChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Changes to the program of a school year (default: the current one) at the active center, newest first; status: only those in that state (e.g. OPEN proposals) */
+        get: operations["listChanges"];
+        put?: never;
+        /** Apply a change to the published program at once and notify those affected; with hard conflicts an override reason is needed (400 error.override_reason_required with violations otherwise). A repeated idempotency-key returns the change made with it */
+        post: operations["applyChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/changes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A change with its steps, or a proposal's tile: the secretariat, the proposer and those who answer it may read it; for the secretariat an OPEN proposal is checked again */
+        get: operations["getChange"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/changes/{id}/revert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo a change as a new change, checked like any other; 409 when something it touched was changed since */
+        post: operations["revertChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/changes/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose a change for answers (SCH-RES-001): nothing changes until the secretariat finalizes it. Every affected teacher and student (through a guardian) is asked; a teacher may propose changes to their own lessons only (400 error.change_own_lessons_only). note is required */
+        post: operations["proposeChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/changes/awaiting-me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** OPEN proposals waiting for the reader's answer, or their children's */
+        get: operations["listChangesAwaitingMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/changes/answered-by-me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** OPEN proposals the reader has answered, for themselves or each of their children (none still waiting), so an answer can be changed */
+        get: operations["listChangesAnsweredByMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/changes/proposed-by-me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The reader's own proposals at the active center, newest first, in any state, so a proposer can follow the answers */
+        get: operations["listMyProposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/changes/{id}/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Amend an OPEN proposal (its proposer or the secretariat): the next revision, and every answer is asked again */
+        put: operations["amendChange"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/changes/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw an OPEN proposal (its proposer or the secretariat); those asked are told */
+        post: operations["withdrawChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/changes/{id}/finalize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply an OPEN proposal like a direct change. Refused while a teacher declines (error.change_declined_by_teacher) or has not answered (error.change_awaits_teacher); students who did not accept need a reason (error.finalize_reason_required); hard conflicts need an override reason */
+        post: operations["finalizeChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/changes/{id}/responses/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Give, change or (PENDING) take back one's own answer, as a teacher or as a guardian for a child (studentId when there are several) */
+        put: operations["respondToChange"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/changes/{id}/responses/{responseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Record an answer given outside the app (the secretariat); the person is told */
+        put: operations["recordChangeResponse"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notices of program changes still waiting at the active center: each waits about 10 minutes, merges later changes to the same lesson, then goes out (lessons of today or tomorrow) or joins the daily digest */
+        get: operations["listPendingNotices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/notices/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send every waiting notice of the active center now */
+        post: operations["sendPendingNotices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hard conflicts accepted with a reason in a school year (default: the current one), newest first */
+        get: operations["listOverrides"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The program between two days (at most 92 apart) as a neutral calendar. Staff (program_view): the active center, draft or published, perspective CENTER (default), GROUP, TEACHER, ROOM or STUDENT with id, conflict badges. Teachers and guardians (program_own_view): their own published program, perspective MINE (default) or STUDENT with a child's id. Sent with an ETag; If-None-Match gives 304 */
+        get: operations["getCalendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/occupancy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What keeps a lesson's teacher, students and room busy between two days (at most 31 apart), as calendar background: their other lessons (kind LESSON), the teacher's meeting slots (MEETING, MEETING_BOOKED), lessons at other centers without details (OTHER_COMMITMENT, when sharing between centers is on), closures (CLOSED) and time constraints (PERSON_UNAVAILABLE, PERSON_PREFERS_NOT). The lesson is named by sessionId, by slotId and occurrenceDate beyond the window, or for a new lesson by any of teacherId, groupId and roomId. Staff (program_view) */
+        get: operations["getOccupancy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Free times for a lesson between two days (at most 31 apart), best first: no hard conflict for its teacher, students and room, fewest soft ones, nearest to where it is now; with perDay, at most so many of each day. A free room big enough is chosen (the lesson's own first); when the center has rooms and none is free, the time is left out. The lesson is an existing one (sessionId, or slotId and occurrenceDate) or a new one of a group (groupId, lessonId, teacherId default the only one assigned). minutes default: the lesson's length, else the center's; limit default 10, at most 50. Staff (program_view) */
+        get: operations["getSuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/availability/constraints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Constraints of a school year (default: the current one). Without teacher or student: the center's (secretariat), or the reader's own (a teacher's, a guardian's children's). Notes the author did not share are left out for the center */
+        get: operations["listConstraints"];
+        put?: never;
+        /** Enter a constraint: a teacher's own at the active center (no teacherId/studentId), a guardian's for their child, or the secretariat's for a teacher or student of its center */
+        post: operations["createConstraint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/availability/constraints/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a constraint: one about the reader or their child, or one the reader's center recorded (409 on a stale version) */
+        put: operations["updateConstraint"];
+        post?: never;
+        /** Delete a constraint the reader may change */
+        delete: operations["deleteConstraint"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/availability/rounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rounds of collecting constraints at the active center (a guardian: their children's centers), newest first */
+        get: operations["listRounds"];
+        put?: never;
+        /** Ask the center's teachers and its students' guardians for their constraints until a deadline (one open round per school year); notifies them */
+        post: operations["openRound"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/availability/rounds/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a round before its deadline */
+        post: operations["closeRound"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/availability/rounds/{id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who was asked in a round and whether they answered: the secretariat sees the center's teachers and enrolled students; a teacher their own line; a guardian their children's */
+        get: operations["listRoundAnswers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/availability/rounds/{id}/nothing-to-add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say there is nothing to add while a round is open: a teacher for themselves, a guardian for a child (studentId) */
+        post: operations["nothingToAdd"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/attendance/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A group's stored lessons on a day that the reader may take attendance for, in order, with how many students are recorded (also used to pick a lesson for taught material) */
+        get: operations["listDayLessons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/attendance/lessons/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A dated lesson's attendance sheet: its students on its day (with the lesson's own exceptions), what was recorded and whether it was held. Its teacher, whoever taught it, or staff with access to the group's lesson */
+        get: operations["getLessonAttendance"];
+        /** Save a dated lesson's attendance, today or earlier, which confirms what took place (held, who taught it, when); held false keeps no attendance. Refused for a canceled lesson (error.attendance_lesson_canceled) and for students not taking part (error.student_not_in_lesson_sheet) */
+        put: operations["saveLessonAttendance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/attendance/students/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A student's attendance with totals, newest first (default: the current school year); staff, or the student's guardian */
+        get: operations["getStudentAttendance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/attendance/groups/{groupId}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Attendance totals per student of a group over its lessons (default: the group's school year) */
+        get: operations["getGroupAttendanceSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/makeups/missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Canceled lessons of the active center without a makeup, oldest first (default: the current school year) */
+        get: operations["listMissingMakeups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/materials/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A lesson's material list for a grade level in the active center, as a tree; staff */
+        get: operations["getMaterialList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/materials/lists/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an item (a book, chapter or section) to a list: its teachers (of the lesson in a group of that grade level at the center) or the secretariat and principal */
+        post: operations["createMaterialItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/materials/lists/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename, move, reorder or hide an item */
+        put: operations["updateMaterialItem"];
+        post?: never;
+        /** Delete an item never taught and with nothing under it (error.material_item_in_use: hide it instead) */
+        delete: operations["deleteMaterialItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/materials/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A group's list for one of its lessons with how often and when the group was taught each item, in list order */
+        get: operations["getMaterialCoverage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/materials/lessons/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was taught (or is planned) in a dated lesson: its teacher, whoever taught it or staff with access; a guardian once the day has come, when it concerns their child */
+        get: operations["getTaughtLesson"];
+        /** Record what was taught (or plan it ahead): items of the lesson's list, notes, files; all empty removes it. Refused for a canceled lesson or one not held. Updates knowledge gaps */
+        put: operations["saveTaughtLesson"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/materials/taught": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recorded lessons, newest first: of a group (groupId, optionally lessonId) or concerning a student (studentId; a guardian: their child, up to today) */
+        get: operations["listTaughtLessons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/materials/gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Knowledge gaps of the active center, newest first */
+        get: operations["listKnowledgeGaps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        GapStatus: "OPEN" | "CLOSED";
+        /** @description An item with the items under it, in order; used: taught at least once (hidden instead of deleted) */
+        MaterialItemView: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            parentId?: number | null;
+            title: string;
+            /** Format: int32 */
+            position: number;
+            hidden: boolean;
+            used: boolean;
+            children: components["schemas"]["MaterialItemView"][];
+        };
+        /** @description editable: the reader may change the list */
+        MaterialListView: {
+            lesson: components["schemas"]["RefDTO"];
+            gradeLevel: components["schemas"]["RefDTO"];
+            editable: boolean;
+            items: components["schemas"]["MaterialItemView"][];
+        };
+        /** @description New: lessonId, gradeLevelId, title (parentId, position default last, hidden optional). Change: any of title, parentId, toTop (move to the top level), position, hidden */
+        SaveMaterialItemRequest: {
+            /** Format: int64 */
+            lessonId?: number | null;
+            /** Format: int64 */
+            gradeLevelId?: number | null;
+            /** Format: int64 */
+            parentId?: number | null;
+            toTop?: boolean | null;
+            title?: string | null;
+            /** Format: int32 */
+            position?: number | null;
+            hidden?: boolean | null;
+        };
+        CoverageItemView: {
+            /** Format: int64 */
+            itemId: number;
+            /** Format: int64 */
+            parentId?: number | null;
+            title: string;
+            path: string;
+            hidden: boolean;
+            /** Format: int32 */
+            timesTaught: number;
+            /** Format: date */
+            firstTaught?: string | null;
+            /** Format: date */
+            lastTaught?: string | null;
+        };
+        /** @description An item as records show it; path: its place in the list, for example "Book › Chapter 2" */
+        MaterialItemRef: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            path: string;
+            hidden: boolean;
+        };
+        /** @description An uploaded file; name is its title */
+        FileDTO: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            enabled: boolean;
+            /** @enum {string} */
+            fileType?: "JPG" | "PNG" | "GIF" | "XLS" | "XLSX" | "PDF" | "DOC" | "ZIP" | "DOCX";
+            filePath?: string;
+            /** Format: float */
+            size?: number;
+            name?: string;
+            /** Format: int32 */
+            level?: number;
+        };
+        /** @description What was taught in a dated lesson; recordedBy null: nothing recorded yet */
+        TaughtLessonView: {
+            /** Format: int64 */
+            sessionId: number;
+            /** Format: date */
+            date: string;
+            /** @example 16:00 */
+            startTime: string;
+            /** @example 16:00 */
+            endTime: string;
+            group: components["schemas"]["RefDTO"];
+            gradeLevel: components["schemas"]["RefDTO"];
+            lesson: components["schemas"]["RefDTO"];
+            teacher: components["schemas"]["RefDTO"];
+            status: components["schemas"]["SessionStatus"];
+            held?: boolean | null;
+            items: components["schemas"]["MaterialItemRef"][];
+            notes?: string | null;
+            files: components["schemas"]["FileDTO"][];
+            recordedBy?: components["schemas"]["RefDTO"] | null;
+            /** Format: date-time */
+            modifiedAt?: string | null;
+        };
+        SaveTaughtLessonRequest: {
+            itemIds?: number[];
+            notes?: string | null;
+            fileIds?: number[];
+        };
+        /** @description A missed item: the lesson missed and, once closed, the later lesson attended that covered it */
+        KnowledgeGapView: {
+            /** Format: int64 */
+            id: number;
+            status: components["schemas"]["GapStatus"];
+            student: components["schemas"]["RefDTO"];
+            item: components["schemas"]["MaterialItemRef"];
+            lesson: components["schemas"]["RefDTO"];
+            group: components["schemas"]["RefDTO"];
+            /** Format: int64 */
+            missedSessionId: number;
+            /** Format: date */
+            missedDate: string;
+            /** Format: date-time */
+            openedAt: string;
+            /** Format: date-time */
+            closedAt?: string | null;
+            /** Format: int64 */
+            closedBySessionId?: number | null;
+            /** Format: date */
+            closedByDate?: string | null;
+        };
+        /** @enum {string} */
+        AttendanceStatus: "PRESENT" | "ABSENT" | "LATE";
+        /** @description One student's line on a sheet; status null until recorded */
+        AttendanceEntryDTO: {
+            /** Format: int64 */
+            studentId: number;
+            studentName: string;
+            status?: components["schemas"]["AttendanceStatus"] | null;
+            justified: boolean;
+            note?: string | null;
+        };
+        /** @description One of a group's lessons on a day; recorded: students with attendance recorded; held null until confirmed */
+        DayLessonView: {
+            /** Format: int64 */
+            sessionId: number;
+            /** Format: date */
+            date: string;
+            /** @example 16:00 */
+            startTime: string;
+            /** @example 16:45 */
+            endTime: string;
+            lesson: components["schemas"]["RefDTO"];
+            teacher: components["schemas"]["RefDTO"];
+            kind: components["schemas"]["SessionKind"];
+            status: components["schemas"]["SessionStatus"];
+            held?: boolean | null;
+            /** Format: int32 */
+            recorded: number;
+        };
+        AttendanceMark: {
+            /** Format: int64 */
+            studentId?: number;
+            status?: components["schemas"]["AttendanceStatus"];
+            justified?: boolean;
+            note?: string | null;
+        };
+        /** @description held (default true): false keeps no attendance; actualTeacherId, actualStartTime, actualEndTime: default the lesson's */
+        SaveLessonAttendanceRequest: {
+            held?: boolean | null;
+            /** Format: int64 */
+            actualTeacherId?: number | null;
+            /** @example 16:00 */
+            actualStartTime?: string | null;
+            /** @example 16:00 */
+            actualEndTime?: string | null;
+            entries?: components["schemas"]["AttendanceMark"][];
+        };
+        /** @description A dated lesson's sheet: held null until confirmed; makeupForId: the canceled lesson it makes up for */
+        LessonAttendanceView: {
+            /** Format: int64 */
+            sessionId: number;
+            /** Format: date */
+            date: string;
+            /** @example 16:00 */
+            startTime: string;
+            /** @example 16:00 */
+            endTime: string;
+            group: components["schemas"]["RefDTO"];
+            lesson: components["schemas"]["RefDTO"];
+            teacher: components["schemas"]["RefDTO"];
+            kind: components["schemas"]["SessionKind"];
+            status: components["schemas"]["SessionStatus"];
+            /** Format: int64 */
+            makeupForId?: number | null;
+            held?: boolean | null;
+            actualTeacher?: components["schemas"]["RefDTO"] | null;
+            /** @example 16:00 */
+            actualStartTime?: string | null;
+            /** @example 16:00 */
+            actualEndTime?: string | null;
+            confirmedBy?: components["schemas"]["RefDTO"] | null;
+            /** Format: date-time */
+            confirmedAt?: string | null;
+            entries: components["schemas"]["AttendanceEntryDTO"][];
+        };
+        AttendanceTotalsDTO: {
+            /** Format: int64 */
+            present: number;
+            /** Format: int64 */
+            late: number;
+            /** Format: int64 */
+            absent: number;
+            /** Format: int64 */
+            justifiedAbsences: number;
+            /** Format: int64 */
+            unjustifiedAbsences: number;
+        };
+        AttendanceRecordDTO: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            sessionId: number;
+            /** Format: date */
+            date: string;
+            /** @example 16:00 */
+            startTime: string;
+            lesson: string;
+            department: string;
+            status: components["schemas"]["AttendanceStatus"];
+            justified: boolean;
+            note?: string | null;
+        };
+        /** @description A student's attendance with totals; records only in a student's history */
+        StudentAttendanceDTO: {
+            /** Format: int64 */
+            studentId: number;
+            studentName: string;
+            totals: components["schemas"]["AttendanceTotalsDTO"];
+            records: components["schemas"]["AttendanceRecordDTO"][];
+        };
         AssignmentRequest: {
             /** Format: int64 */
             teacherId: number;
@@ -870,6 +2022,684 @@ export interface components {
         WithdrawRequest: {
             /** Format: date */
             leftOn?: string | null;
+        };
+        /**
+         * @description A day of the week
+         * @enum {string}
+         */
+        DayOfWeek: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
+        /**
+         * @description HARD breaks need attention, SOFT ones are hints
+         * @enum {string}
+         */
+        Severity: "HARD" | "SOFT";
+        /**
+         * @description From the weekly timetable, added on its own, or a makeup (later slice)
+         * @enum {string}
+         */
+        SessionKind: "REGULAR" | "EXTRA" | "MAKEUP";
+        /**
+         * @description Takes place, or canceled (kept for the record)
+         * @enum {string}
+         */
+        SessionStatus: "SCHEDULED" | "CANCELED";
+        /** @description A center's time settings (Q12); all required. gridMinutes: 5, 10, 15 or 30 */
+        ProgramSettingsRequest: {
+            /** Format: int32 */
+            lessonMinutes: number;
+            /** Format: int32 */
+            breakMinutes: number;
+            /** @example 17:00 */
+            dayStart: string;
+            /** @example 17:00 */
+            dayEnd: string;
+            /** Format: int32 */
+            gridMinutes: number;
+        };
+        /** @description A weekly lesson from today on that new time settings would no longer fit */
+        SettingsImpactView: {
+            /** Format: int64 */
+            slotId: number;
+            label: string;
+            when: string;
+            /** @description Its start or end is off the new time step */
+            offGrid: boolean;
+            /** @description It falls outside the new day hours */
+            outsideDay: boolean;
+        };
+        /** @description The active center's time settings; times HH:mm in timeZone */
+        ProgramSettingsView: {
+            /** Format: int32 */
+            lessonMinutes: number;
+            /** Format: int32 */
+            breakMinutes: number;
+            /** @example 17:00 */
+            dayStart: string;
+            /** @example 17:00 */
+            dayEnd: string;
+            /** Format: int32 */
+            gridMinutes: number;
+            timeZone: string;
+        };
+        /** @description A room; no capacity means not limited */
+        RoomRequest: {
+            title: string;
+            /** Format: int32 */
+            capacity?: number | null;
+            enabled: boolean;
+        };
+        /** @description A room of the active center (SCH-ROOM-001) */
+        RoomView: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** Format: int32 */
+            capacity?: number | null;
+            enabled: boolean;
+        };
+        /** @description Days the center is closed, both ends included */
+        ClosureRequest: {
+            title: string;
+            /** Format: date */
+            fromDate: string;
+            /** Format: date */
+            toDate: string;
+        };
+        /** @description Days the center is closed, both ends included (SCH-CLS-001) */
+        ClosureView: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** Format: date */
+            fromDate: string;
+            /** Format: date */
+            toDate: string;
+        };
+        /** @description A timetable line. teacherId: one assigned to the lesson in the group (default: the only one). endTime: default one lesson length. validFrom/validTo: default the group's school year. The group of an existing line does not change. version: the version last read (a newer stored one is refused, 409). overrideReason: needed once the program is published, when there are hard conflicts (SCH-CHK-001) */
+        SlotRequest: {
+            /** Format: int64 */
+            groupId: number;
+            /** Format: int64 */
+            lessonId: number;
+            /** Format: int64 */
+            teacherId?: number | null;
+            /** Format: int64 */
+            roomId?: number | null;
+            dayOfWeek: components["schemas"]["DayOfWeek"];
+            /** @example 17:00 */
+            startTime: string;
+            /** @example 17:00 */
+            endTime?: string | null;
+            /** Format: date */
+            validFrom?: string | null;
+            /** Format: date */
+            validTo?: string | null;
+            /** Format: int64 */
+            version?: number | null;
+            overrideReason?: string | null;
+        };
+        /** @description A line of the weekly timetable (SCH-TT-001). violations: what the checker found when it was saved (empty in lists) */
+        SlotView: {
+            /** Format: int64 */
+            id: number;
+            schoolYear: components["schemas"]["RefDTO"];
+            group: components["schemas"]["RefDTO"];
+            lesson: components["schemas"]["RefDTO"];
+            teacher: components["schemas"]["RefDTO"];
+            room?: components["schemas"]["RefDTO"] | null;
+            dayOfWeek: components["schemas"]["DayOfWeek"];
+            /** @example 17:00 */
+            startTime: string;
+            /** @example 17:00 */
+            endTime: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo: string;
+            /** Format: int64 */
+            version: number;
+            violations: components["schemas"]["ViolationView"][];
+        };
+        /** @description A dated session (SCH-SES-001). slotId/originalDate: the line and day it comes from (null for EXTRA); detached: changed on its own. violations: found when saved (empty in lists). makeupForId: the canceled lesson it makes up for; held: null until confirmed when attendance is taken */
+        SessionView: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date */
+            date: string;
+            /** @example 17:00 */
+            startTime: string;
+            /** @example 17:00 */
+            endTime: string;
+            kind: components["schemas"]["SessionKind"];
+            status: components["schemas"]["SessionStatus"];
+            detached: boolean;
+            /** Format: int64 */
+            slotId?: number | null;
+            /** Format: date */
+            originalDate?: string | null;
+            group: components["schemas"]["RefDTO"];
+            lesson: components["schemas"]["RefDTO"];
+            teacher: components["schemas"]["RefDTO"];
+            room?: components["schemas"]["RefDTO"] | null;
+            cancelReason?: string | null;
+            /** Format: int64 */
+            version: number;
+            /** @description Students from other groups taking part in this lesson only */
+            addedStudentIds: number[];
+            /** @description Students of the group left out of this lesson only */
+            removedStudentIds: number[];
+            violations: components["schemas"]["ViolationView"][];
+            /** Format: int64 */
+            makeupForId?: number | null;
+            held?: boolean | null;
+        };
+        /** @description A rule break (SCH-CHK-001), reported and never blocking in a draft (plan D7); once the program is published, saving with HARD ones needs an override reason (approval item 48). code is stable: TEACHER_CLASH, ROOM_CLASH, STUDENT_CLASH, ROOM_CAPACITY, CLOSED, PERSON_UNAVAILABLE, TEACHER_MEETING (a free meeting slot), TEACHER_MEETING_BOOKED (a booked meeting; plan D11), OTHER_COMMITMENT (the teacher or a student has a lesson at another center then, no details; only when sharing between centers is on) (hard), OUTSIDE_DAY_HOURS, PERSON_PREFERS_NOT (soft); more may be added; message is its text in the request language; the ids name the other slots, sessions, students and meetings involved */
+        ViolationView: {
+            code: string;
+            severity: components["schemas"]["Severity"];
+            message: string;
+            slotIds: number[];
+            sessionIds: number[];
+            studentIds: number[];
+            meetingIds: number[];
+        };
+        /**
+         * @description A public holiday, a school break, or a day only schools are closed
+         * @enum {string}
+         */
+        HolidayKind: "PUBLIC_HOLIDAY" | "SCHOOL_BREAK" | "SCHOOL_DAY_OFF";
+        /** @description A national holiday as admin sets it; enabled false: no center is closed that day */
+        NationalHolidayRequest: {
+            title: string;
+            /** Format: date */
+            fromDate: string;
+            /** Format: date */
+            toDate: string;
+            kind: components["schemas"]["HolidayKind"];
+            enabled: boolean;
+        };
+        /** @description A national holiday (approval item 51); generated: filled in automatically, disabled rather than deleted */
+        NationalHolidayView: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** Format: date */
+            fromDate: string;
+            /** Format: date */
+            toDate: string;
+            kind: components["schemas"]["HolidayKind"];
+            generated: boolean;
+            enabled: boolean;
+        };
+        /**
+         * @description A center's program of a school year: collecting constraints (an open round), a draft, then published; dated sessions exist only once published
+         * @enum {string}
+         */
+        ProgramStatus: "COLLECTING" | "DRAFT" | "PUBLISHED";
+        /**
+         * @description What was saved despite hard conflicts
+         * @enum {string}
+         */
+        OverrideAction: "PUBLISH" | "CREATE_SLOT" | "UPDATE_SLOT" | "CREATE_SESSION" | "UPDATE_SESSION" | "CHANGE";
+        /**
+         * @description Whose program the calendar shows
+         * @enum {string}
+         */
+        CalendarPerspective: "CENTER" | "GROUP" | "TEACHER" | "ROOM" | "STUDENT" | "MINE";
+        /** @description Whether the program of a school year is published (SCH-PUB-001), and how many timetable lines have hard or only soft conflicts now */
+        PublicationView: {
+            schoolYear: components["schemas"]["RefDTO"];
+            status: components["schemas"]["ProgramStatus"];
+            /** Format: date-time */
+            publishedAt?: string | null;
+            publishedBy?: components["schemas"]["RefDTO"];
+            /** Format: int32 */
+            slotsWithHardConflicts: number;
+            /** Format: int32 */
+            slotsWithSoftConflicts: number;
+            /** Format: date */
+            collectingUntil?: string | null;
+        };
+        /** @description Publish the program of a school year (default: the current one); overrideReason is needed when it has hard conflicts */
+        PublishRequest: {
+            /** Format: int64 */
+            schoolYearId?: number | null;
+            overrideReason?: string | null;
+        };
+        /** @description Hard conflicts accepted with a reason (SCH-CHK-001): what was saved, the conflicts as shown, the reason, who and when */
+        OverrideView: {
+            /** Format: int64 */
+            id: number;
+            action: components["schemas"]["OverrideAction"];
+            /** Format: int64 */
+            slotId?: number | null;
+            /** Format: int64 */
+            sessionId?: number | null;
+            codes: string[];
+            summary: string;
+            reason: string;
+            createdBy?: components["schemas"]["RefDTO"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @description The neutral calendar read shape (program plan section 9a.2): local dates and times with the center's timeZone, typed ids, semantic hints, the actions each item allows */
+        CalendarView: {
+            /** @example Europe/Athens */
+            timeZone: string;
+            range: components["schemas"]["CalendarRange"];
+            grid: components["schemas"]["CalendarGrid"];
+            resources: components["schemas"]["CalendarResource"][];
+            items: components["schemas"]["CalendarItem"][];
+            background: components["schemas"]["CalendarBackground"][];
+        };
+        /** @description The days covered, both included */
+        CalendarRange: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        /** @description The center's time grid and day hours */
+        CalendarGrid: {
+            /** Format: int32 */
+            minutes: number;
+            /** @example 17:00 */
+            dayStart: string;
+            /** @example 17:00 */
+            dayEnd: string;
+        };
+        /** @description A group, teacher or room the items use (type GROUP, TEACHER or ROOM), with a typed id such as room:3 */
+        CalendarResource: {
+            /** @example room:3 */
+            id: string;
+            type: string;
+            title: string;
+            colorKey: string;
+        };
+        /** @description A session (type SESSION, id session:812, state SCHEDULED or CANCELED) or, while the program is a draft, a timetable line on one of its days (type SLOT_OCCURRENCE, id slot:12:2027-01-12, state DRAFT, action edit changes the line); badges (conflicts, staff only), availableActions (open, move, resize, cancel), version to send back with a change, published */
+        CalendarItem: {
+            /** @example session:812 */
+            id: string;
+            /** @example SESSION */
+            type: string;
+            /** Format: date */
+            date: string;
+            /** @example 17:00 */
+            startTime: string;
+            /** @example 17:00 */
+            endTime: string;
+            title: string;
+            resourceIds: string[];
+            /** @example SCHEDULED */
+            state: string;
+            /** @example lesson:7 */
+            colorKey: string;
+            badges: components["schemas"]["CalendarBadge"][];
+            refs: components["schemas"]["CalendarRefs"];
+            availableActions: string[];
+            /** Format: int64 */
+            version: number;
+            published: boolean;
+        };
+        /** @description A conflict on an item: the checker's code and severity */
+        CalendarBadge: {
+            code: string;
+            severity: components["schemas"]["Severity"];
+        };
+        /** @description Plain ids of an item, for the screens a tap opens */
+        CalendarRefs: {
+            /** Format: int64 */
+            sessionId?: number | null;
+            /** Format: int64 */
+            slotId?: number | null;
+            /** Format: int64 */
+            groupId: number;
+            /** Format: int64 */
+            lessonId: number;
+            /** Format: int64 */
+            teacherId: number;
+            /** Format: int64 */
+            roomId?: number | null;
+        };
+        /** @description A free time for a lesson: no hard conflict for its teacher, students and room. room: a free room big enough (null when the center has no rooms); softCodes: the soft rules it breaks */
+        SuggestionView: {
+            /** Format: date */
+            date: string;
+            /** @example 17:00 */
+            startTime: string;
+            /** @example 17:45 */
+            endTime: string;
+            room?: components["schemas"]["RefDTO"] | null;
+            softCodes: string[];
+        };
+        /** @description Time that is not a lesson. kind CLOSED: a whole day nobody is taught, a national holiday (no resourceIds) or a center closure (center:5). kind PERSON_UNAVAILABLE (HARD) or PERSON_PREFERS_NOT (SOFT): a teacher's or student's constraint (teacher:41, student:9). kind MEETING or MEETING_BOOKED (HARD): a teacher's free or booked meeting slot. kind LESSON (only from /occupancy): another lesson of the dragged lesson's teacher, students or room. kind OTHER_COMMITMENT (HARD): the teacher or student has a lesson at another center then, without its details (only when sharing between centers is on). No times: the whole day */
+        CalendarBackground: {
+            /** Format: date */
+            date: string;
+            /** @example 17:00 */
+            startTime?: string | null;
+            /** @example 17:00 */
+            endTime?: string | null;
+            /** @example CLOSED */
+            kind: string;
+            title: string;
+            severity: components["schemas"]["Severity"];
+            resourceIds: string[];
+        };
+        /**
+         * @description UNAVAILABLE: no lessons then (hard rule). PREFER_NOT: better not (soft rule)
+         * @enum {string}
+         */
+        ConstraintKind: "UNAVAILABLE" | "PREFER_NOT";
+        /**
+         * @description Who entered it: the teacher, a guardian, or the center
+         * @enum {string}
+         */
+        ConstraintSource: "SELF" | "GUARDIAN" | "CENTER";
+        /** @description A time constraint. Whose: teacherId or studentId (neither: the signed-in teacher at the active center). Weekly: dayOfWeek with both times, dates default to the school year. Once: fromDate (toDate defaults to it), times both or neither (whole days). version: the version last read, on changes */
+        ConstraintRequest: {
+            /** Format: int64 */
+            teacherId?: number | null;
+            /** Format: int64 */
+            studentId?: number | null;
+            /** Format: int64 */
+            schoolYearId?: number | null;
+            kind: components["schemas"]["ConstraintKind"];
+            dayOfWeek?: components["schemas"]["DayOfWeek"];
+            /** @example 17:00 */
+            startTime?: string | null;
+            /** @example 17:00 */
+            endTime?: string | null;
+            /** Format: date */
+            fromDate?: string | null;
+            /** Format: date */
+            toDate?: string | null;
+            note?: string | null;
+            noteShared: boolean;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        /** @description A time constraint as the reader may see it. note: null for a center when the author did not share it. editable: the reader may change or delete it. changedAfterRound: changed after the center's last round ended, while none was open */
+        ConstraintView: {
+            /** Format: int64 */
+            id: number;
+            center: components["schemas"]["RefDTO"];
+            schoolYear: components["schemas"]["RefDTO"];
+            teacher?: components["schemas"]["RefDTO"];
+            student?: components["schemas"]["RefDTO"];
+            kind: components["schemas"]["ConstraintKind"];
+            dayOfWeek?: components["schemas"]["DayOfWeek"];
+            /** @example 17:00 */
+            startTime?: string | null;
+            /** @example 17:00 */
+            endTime?: string | null;
+            /** Format: date */
+            fromDate: string;
+            /** Format: date */
+            toDate: string;
+            note?: string | null;
+            noteShared: boolean;
+            source: components["schemas"]["ConstraintSource"];
+            /** Format: date-time */
+            modifiedAt: string;
+            changedAfterRound: boolean;
+            editable: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description Ask for constraints until deadline (default school year: the current one) */
+        RoundRequest: {
+            /** Format: int64 */
+            schoolYearId?: number | null;
+            /** Format: date */
+            deadline: string;
+            message?: string | null;
+        };
+        /**
+         * @description Entered or changed a constraint since the round opened, said there is nothing to add, or not yet
+         * @enum {string}
+         */
+        RoundAnswerState: "WAITING" | "ANSWERED" | "NOTHING_TO_ADD";
+        /** @description A teacher or a student asked in a round, with their answer and when */
+        RoundAnswerView: {
+            teacher?: components["schemas"]["RefDTO"];
+            student?: components["schemas"]["RefDTO"];
+            state: components["schemas"]["RoundAnswerState"];
+            /** Format: date-time */
+            at?: string | null;
+        };
+        /** @description studentId: the child, for a guardian; empty for a teacher */
+        NothingToAddRequest: {
+            /** Format: int64 */
+            studentId?: number | null;
+        };
+        /** @description A round of collecting constraints; open until the deadline unless closed earlier */
+        RoundView: {
+            /** Format: int64 */
+            id: number;
+            center: components["schemas"]["RefDTO"];
+            schoolYear: components["schemas"]["RefDTO"];
+            /** Format: date */
+            deadline: string;
+            message?: string | null;
+            /** Format: date-time */
+            openedAt: string;
+            openedBy?: components["schemas"]["RefDTO"];
+            /** Format: date-time */
+            closedAt?: string | null;
+            open: boolean;
+        };
+        /**
+         * @description DIRECT: applied at once; RESPONSES: proposed, answered by those affected, applied when finalized
+         * @enum {string}
+         */
+        ChangeMode: "DIRECT" | "RESPONSES";
+        /**
+         * @description OPEN: a proposal waiting to be finalized; APPLIED; REVERTED once undone; WITHDRAWN: a proposal given up
+         * @enum {string}
+         */
+        ChangeStatus: "OPEN" | "APPLIED" | "REVERTED" | "WITHDRAWN";
+        /**
+         * @description Where an OPEN proposal stands, from its answers and latest check: BLOCKED, a teacher declined; READY, everyone accepted and no hard conflicts; WAITING otherwise
+         * @enum {string}
+         */
+        ChangeStage: "WAITING" | "BLOCKED" | "READY";
+        /** @enum {string} */
+        ResponderType: "TEACHER" | "STUDENT";
+        /** @enum {string} */
+        ResponseAnswer: "PENDING" | "ACCEPTED" | "DECLINED";
+        /** @enum {string} */
+        ResponseChannel: "APP" | "PHONE" | "IN_PERSON" | "OTHER";
+        /** @description A change proposed for answers: the same steps as a direct change, why (required) and by when to answer (optional, today or later) */
+        ProposalRequest: {
+            operations?: components["schemas"]["ChangeOperation"][];
+            note?: string | null;
+            /** Format: date */
+            respondBy?: string | null;
+        };
+        /** @description One's own answer; studentId names the child when a guardian has several affected */
+        RespondRequest: {
+            answer?: components["schemas"]["ResponseAnswer"];
+            comment?: string | null;
+            /** Format: int64 */
+            studentId?: number | null;
+        };
+        /** @description An answer the secretariat records for someone: how it was given (APP is taken as OTHER) and a note */
+        RecordResponseRequest: {
+            answer?: components["schemas"]["ResponseAnswer"];
+            channel?: components["schemas"]["ResponseChannel"];
+            comment?: string | null;
+        };
+        /** @description reason: needed when some students did not accept; overrideReason: needed with hard conflicts; notifyPeople, excludedRecipientIds, sendNow as in ChangeRequest */
+        FinalizeRequest: {
+            reason?: string | null;
+            overrideReason?: string | null;
+            notifyPeople?: boolean | null;
+            excludedRecipientIds?: number[] | null;
+            sendNow?: boolean | null;
+        };
+        /** @description One answer on a proposal; answeredBy is a guardian, or the secretariat with a channel other than APP; mine: the reader may answer it */
+        ResponseView: {
+            /** Format: int64 */
+            id: number;
+            responderType: components["schemas"]["ResponderType"];
+            person: components["schemas"]["RefDTO"];
+            answer: components["schemas"]["ResponseAnswer"];
+            comment?: string | null;
+            channel?: components["schemas"]["ResponseChannel"] | null;
+            answeredBy?: components["schemas"]["RefDTO"] | null;
+            /** Format: date-time */
+            answeredAt?: string | null;
+            mine: boolean;
+        };
+        /** @description Students who accepted, declined or have not answered (what guardians see instead of names) */
+        ResponseCounts: {
+            /** Format: int32 */
+            accepted: number;
+            /** Format: int32 */
+            declined: number;
+            /** Format: int32 */
+            pending: number;
+        };
+        /**
+         * @description A step of a change. REMOVE_MEETING_SLOT and CANCEL_MEETING clear a teacher's meeting out of a lesson's way (SCH-MTG-001, plan D11). RESTORE_SESSION, REMOVE_SESSION, RESTORE_SLOT_END, REMOVE_SLOT, RESTORE_MEETING_SLOT and RESTORE_MEETING are written only by undo
+         * @enum {string}
+         */
+        ChangeOperationType: "MOVE_SESSION" | "CHANGE_ROOM" | "CHANGE_TEACHER" | "CANCEL_SESSION" | "ADD_SESSION" | "CHANGE_PARTICIPANTS" | "CHANGE_SLOT_FROM" | "END_SLOT_FROM" | "ADD_SLOT" | "REMOVE_MEETING_SLOT" | "CANCEL_MEETING" | "RESTORE_SESSION" | "REMOVE_SESSION" | "RESTORE_SLOT_END" | "REMOVE_SLOT" | "RESTORE_MEETING_SLOT" | "RESTORE_MEETING";
+        /** @description One step, with the fields its type uses. MOVE_SESSION: sessionId, date, startTime, endTime (default same length). CHANGE_ROOM: sessionId, roomId (none: no room). CHANGE_TEACHER: sessionId, teacherId. CANCEL_SESSION: sessionId, reason. ADD_SESSION: groupId, lessonId, teacherId, roomId, date, startTime, endTime; with makeupForId, a makeup for that canceled lesson of the same group and lesson (groupId and lessonId default to its own). CHANGE_SLOT_FROM: slotId, fromDate and any of dayOfWeek, startTime, endTime, teacherId, roomId (the line ends the day before, a new one starts). END_SLOT_FROM: slotId, fromDate. CHANGE_PARTICIPANTS: sessionId, addStudentIds (from other groups of the center), removeStudentIds (of the group), for that lesson only. ADD_SLOT: groupId, lessonId, teacherId, roomId, dayOfWeek, startTime, endTime, fromDate (a new line from that day to the end of the year). REMOVE_MEETING_SLOT: meetingId (a teacher's free meeting slot). CANCEL_MEETING: meetingId, reason (default the change's note): a booked meeting, its guardian told at once. A lesson beyond the window of stored sessions has no sessionId yet: name it by slotId and occurrenceDate (its day in the timetable) instead */
+        ChangeOperation: {
+            type: components["schemas"]["ChangeOperationType"];
+            /** Format: int64 */
+            sessionId?: number | null;
+            /** Format: int64 */
+            slotId?: number | null;
+            /** Format: int64 */
+            groupId?: number | null;
+            /** Format: int64 */
+            lessonId?: number | null;
+            /** Format: int64 */
+            teacherId?: number | null;
+            /** Format: int64 */
+            roomId?: number | null;
+            /** Format: date */
+            date?: string | null;
+            /** @example 17:00 */
+            startTime?: string | null;
+            /** @example 17:00 */
+            endTime?: string | null;
+            dayOfWeek?: components["schemas"]["DayOfWeek"];
+            /** Format: date */
+            fromDate?: string | null;
+            /** Format: date */
+            occurrenceDate?: string | null;
+            addStudentIds?: number[] | null;
+            removeStudentIds?: number[] | null;
+            /** Format: int64 */
+            meetingId?: number | null;
+            /** Format: int64 */
+            makeupForId?: number | null;
+            reason?: string | null;
+        };
+        /** @description A change to a published program: up to 50 steps, a note, an override reason for hard conflicts, whether to notify people (notifyPeople, default true), people unticked from the notice, and sendNow to send the notices without the wait */
+        ChangeRequest: {
+            operations: components["schemas"]["ChangeOperation"][];
+            note?: string | null;
+            overrideReason?: string | null;
+            notifyPeople?: boolean | null;
+            excludedRecipientIds?: number[] | null;
+            sendNow?: boolean | null;
+        };
+        /** @description Undoing a change: an override reason when the undo has hard conflicts; notifyPeople default true; sendNow skips the wait */
+        RevertRequest: {
+            overrideReason?: string | null;
+            notifyPeople?: boolean | null;
+            sendNow?: boolean | null;
+        };
+        /** @description A notice waiting to go out: one person, one lesson or line, as it was before the first change and as it is now (Greek texts); digest when it waits for the daily digest */
+        PendingNoticeView: {
+            /** Format: int64 */
+            id: number;
+            recipient: components["schemas"]["RefDTO"];
+            label: string;
+            before: string;
+            after: string;
+            /** Format: date */
+            lessonDate: string;
+            /** Format: date-time */
+            dueAt: string;
+            digest: boolean;
+        };
+        /** @description How many notifications went out (one per person) */
+        NoticesSentView: {
+            /** Format: int32 */
+            notifications: number;
+        };
+        /** @description A step as people read it (Greek texts as stored): label is the lesson and group */
+        OperationView: {
+            /** Format: int32 */
+            position: number;
+            type: components["schemas"]["ChangeOperationType"];
+            /** Format: int64 */
+            sessionId?: number | null;
+            /** Format: int64 */
+            slotId?: number | null;
+            /** Format: int64 */
+            newSlotId?: number | null;
+            /** Format: int64 */
+            meetingId?: number | null;
+            label: string;
+            before: string;
+            after: string;
+        };
+        /** @description Someone a change would notify: role TEACHER or GUARDIAN */
+        ChangeRecipient: {
+            person: components["schemas"]["RefDTO"];
+            /** @example TEACHER */
+            role: string;
+        };
+        /** @description What a change would do (nothing is kept); availableActions: applyDirect */
+        ChangePreview: {
+            operations: components["schemas"]["OperationView"][];
+            violations: components["schemas"]["ViolationView"][];
+            overrideReasonRequired: boolean;
+            recipients: components["schemas"]["ChangeRecipient"][];
+            availableActions: string[];
+        };
+        /** @description A change in the history, or a proposal's tile with the answers the reader may see and what the reader may do (availableActions); violations in the reply to applying or undoing, and on a proposal read by the secretariat */
+        ChangeView: {
+            /** Format: int64 */
+            id: number;
+            schoolYear: components["schemas"]["RefDTO"];
+            mode: components["schemas"]["ChangeMode"];
+            status: components["schemas"]["ChangeStatus"];
+            note?: string | null;
+            overrideReason?: string | null;
+            operations: components["schemas"]["OperationView"][];
+            /** Format: int32 */
+            notified: number;
+            createdBy: components["schemas"]["RefDTO"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int64 */
+            revertsId?: number | null;
+            /** Format: int64 */
+            revertedById?: number | null;
+            revertible: boolean;
+            violations: components["schemas"]["ViolationView"][];
+            /** Format: date */
+            respondBy?: string | null;
+            /** Format: int32 */
+            revision: number;
+            stage?: components["schemas"]["ChangeStage"] | null;
+            finalizeReason?: string | null;
+            closedBy?: components["schemas"]["RefDTO"] | null;
+            /** Format: date-time */
+            closedAt?: string | null;
+            responses: components["schemas"]["ResponseView"][];
+            studentCounts?: components["schemas"]["ResponseCounts"] | null;
+            availableActions: string[];
+            /** @description An OPEN proposal's steps as they were asked, for whoever may amend it; otherwise null */
+            proposedSteps?: components["schemas"]["ChangeOperation"][] | null;
         };
     };
     responses: never;
@@ -1965,6 +3795,1656 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getProgramSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramSettingsView"];
+                };
+            };
+        };
+    };
+    updateProgramSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgramSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramSettingsView"];
+                };
+            };
+        };
+    };
+    checkProgramSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgramSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsImpactView"][];
+                };
+            };
+        };
+    };
+    listRooms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomView"][];
+                };
+            };
+        };
+    };
+    createRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomView"];
+                };
+            };
+        };
+    };
+    updateRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomView"];
+                };
+            };
+        };
+    };
+    deleteRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listClosures: {
+        parameters: {
+            query?: {
+                schoolYear?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosureView"][];
+                };
+            };
+        };
+    };
+    createClosure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClosureRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosureView"];
+                };
+            };
+        };
+    };
+    updateClosure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClosureRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosureView"];
+                };
+            };
+        };
+    };
+    deleteClosure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listSlots: {
+        parameters: {
+            query?: {
+                schoolYear?: number;
+                group?: number;
+                teacher?: number;
+                room?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlotView"][];
+                };
+            };
+        };
+    };
+    createSlot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SlotRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlotView"];
+                };
+            };
+        };
+    };
+    checkSlot: {
+        parameters: {
+            query?: {
+                slot?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SlotRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViolationView"][];
+                };
+            };
+        };
+    };
+    getSlot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlotView"];
+                };
+            };
+        };
+    };
+    updateSlot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SlotRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlotView"];
+                };
+            };
+        };
+    };
+    deleteSlot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listSessions: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                group?: number;
+                teacher?: number;
+                room?: number;
+                student?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"][];
+                };
+            };
+        };
+    };
+    storeOccurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"];
+                };
+            };
+        };
+    };
+    listNationalHolidays: {
+        parameters: {
+            query?: {
+                schoolYear?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NationalHolidayView"][];
+                };
+            };
+        };
+    };
+    createNationalHoliday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NationalHolidayRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NationalHolidayView"];
+                };
+            };
+        };
+    };
+    fillNationalHolidays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NationalHolidayView"][];
+                };
+            };
+        };
+    };
+    updateNationalHoliday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NationalHolidayRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NationalHolidayView"];
+                };
+            };
+        };
+    };
+    deleteNationalHoliday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPublication: {
+        parameters: {
+            query?: {
+                schoolYear?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicationView"];
+                };
+            };
+        };
+    };
+    publishProgram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicationView"];
+                };
+            };
+        };
+    };
+    previewChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePreview"];
+                };
+            };
+        };
+    };
+    listChanges: {
+        parameters: {
+            query?: {
+                schoolYear?: number;
+                status?: components["schemas"]["ChangeStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeView"][];
+                };
+            };
+        };
+    };
+    applyChange: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeView"];
+                };
+            };
+        };
+    };
+    getChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeView"];
+                };
+            };
+        };
+    };
+    revertChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevertRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeView"];
+                };
+            };
+        };
+    };
+    proposeChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeView"];
+                };
+            };
+        };
+    };
+    listChangesAwaitingMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeView"][];
+                };
+            };
+        };
+    };
+    listChangesAnsweredByMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeView"][];
+                };
+            };
+        };
+    };
+    listMyProposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeView"][];
+                };
+            };
+        };
+    };
+    amendChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeView"];
+                };
+            };
+        };
+    };
+    withdrawChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeView"];
+                };
+            };
+        };
+    };
+    finalizeChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinalizeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeView"];
+                };
+            };
+        };
+    };
+    respondToChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RespondRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeView"];
+                };
+            };
+        };
+    };
+    recordChangeResponse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                responseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordResponseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeView"];
+                };
+            };
+        };
+    };
+    listPendingNotices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingNoticeView"][];
+                };
+            };
+        };
+    };
+    sendPendingNotices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticesSentView"];
+                };
+            };
+        };
+    };
+    listOverrides: {
+        parameters: {
+            query?: {
+                schoolYear?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverrideView"][];
+                };
+            };
+        };
+    };
+    getCalendar: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                perspective?: components["schemas"]["CalendarPerspective"];
+                id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarView"];
+                };
+            };
+        };
+    };
+    getOccupancy: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                sessionId?: number;
+                slotId?: number;
+                occurrenceDate?: string;
+                teacherId?: number;
+                groupId?: number;
+                roomId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarBackground"][];
+                };
+            };
+        };
+    };
+    getSuggestions: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                sessionId?: number;
+                slotId?: number;
+                occurrenceDate?: string;
+                groupId?: number;
+                lessonId?: number;
+                teacherId?: number;
+                minutes?: number;
+                limit?: number;
+                perDay?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionView"][];
+                };
+            };
+        };
+    };
+    listConstraints: {
+        parameters: {
+            query?: {
+                schoolYear?: number;
+                teacher?: number;
+                student?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConstraintView"][];
+                };
+            };
+        };
+    };
+    createConstraint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConstraintRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConstraintView"];
+                };
+            };
+        };
+    };
+    updateConstraint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConstraintRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConstraintView"];
+                };
+            };
+        };
+    };
+    deleteConstraint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listRounds: {
+        parameters: {
+            query?: {
+                schoolYear?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoundView"][];
+                };
+            };
+        };
+    };
+    openRound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoundRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoundView"];
+                };
+            };
+        };
+    };
+    closeRound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoundView"];
+                };
+            };
+        };
+    };
+    listRoundAnswers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoundAnswerView"][];
+                };
+            };
+        };
+    };
+    nothingToAdd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["NothingToAddRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoundAnswerView"];
+                };
+            };
+        };
+    };
+    listDayLessons: {
+        parameters: {
+            query: {
+                groupId: number;
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayLessonView"][];
+                };
+            };
+        };
+    };
+    getLessonAttendance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonAttendanceView"];
+                };
+            };
+        };
+    };
+    saveLessonAttendance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveLessonAttendanceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonAttendanceView"];
+                };
+            };
+        };
+    };
+    getStudentAttendance: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                studentId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentAttendanceDTO"];
+                };
+            };
+        };
+    };
+    getGroupAttendanceSummary: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                groupId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentAttendanceDTO"][];
+                };
+            };
+        };
+    };
+    listMissingMakeups: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"][];
+                };
+            };
+        };
+    };
+    getMaterialList: {
+        parameters: {
+            query: {
+                lessonId: number;
+                gradeLevelId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialListView"];
+                };
+            };
+        };
+    };
+    createMaterialItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMaterialItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialItemView"];
+                };
+            };
+        };
+    };
+    updateMaterialItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMaterialItemRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialItemView"];
+                };
+            };
+        };
+    };
+    deleteMaterialItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMaterialCoverage: {
+        parameters: {
+            query: {
+                groupId: number;
+                lessonId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverageItemView"][];
+                };
+            };
+        };
+    };
+    getTaughtLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaughtLessonView"];
+                };
+            };
+        };
+    };
+    saveTaughtLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTaughtLessonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaughtLessonView"];
+                };
+            };
+        };
+    };
+    listTaughtLessons: {
+        parameters: {
+            query?: {
+                groupId?: number;
+                lessonId?: number;
+                studentId?: number;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaughtLessonView"][];
+                };
+            };
+        };
+    };
+    listKnowledgeGaps: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["GapStatus"];
+                studentId?: number;
+                groupId?: number;
+                lessonId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeGapView"][];
+                };
             };
         };
     };

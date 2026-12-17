@@ -34,6 +34,40 @@ tags:
   description: ORG-CTR-001, ORG-CTR-002, ORG-ROL-001 (staff of the active center and their roles there)
 - name: Evaluations
   description: EVL-WRT-001, EVL-VIEW-001
+- name: Program settings
+  description: SCH-TT-001 (time settings per center, Q12)
+- name: Rooms
+  description: SCH-ROOM-001
+- name: Closures
+  description: SCH-CLS-001
+- name: Timetable
+  description: SCH-TT-001, SCH-CHK-001 (the weekly timetable; draft, seen by program_view only until publishing)
+- name: Sessions
+  description: SCH-SES-001 (dated sessions generated from the timetable, or added on their own)
+- name: National holidays
+  description: SCH-CLS-001, approval item 51 (one binding list for every center, filled automatically; admin corrects it)
+- name: Publishing
+  description: SCH-PUB-001, SCH-CHK-001 (draft, publishing once, the log of conflicts accepted with a reason)
+- name: Calendar
+  description: SCH-VIEW-001 (the program as a calendar, neutral read shape of program plan section 9a.2; approval item 52)
+- name: Program changes
+  description: 'SCH-CHG-001 direct mode (program plan sections 6.0 to 6.3 and 9a.3): preview, apply in one step with notices, history, undo'
+- name: Free time
+  description: 'SCH-MTG-001 and plan sections 5 and 9: what keeps a lesson''s teacher, students and room busy while it is dragged, and free times for it'
+- name: Time constraints
+  description: SCH-AVL-001 (teachers and guardians enter when they cannot or would rather not have lessons; the secretariat records them for its center)
+- name: Constraint rounds
+  description: 'SCH-AVL-001, owner 2026-12-16: a center asks for constraints until a deadline, before building the program and again later in the year'
+- name: Attendance
+  description: 'ATT-SES-001, SCH-SES-002 (ADR-0005; owner 2026-12-16: replaces the date-keyed sheet): attendance per dated lesson, which confirms the lesson as held'
+- name: Makeups
+  description: 'SCH-MKP-001: canceled lessons without a makeup'
+- name: Material lists
+  description: 'CUR-SYL-001 (decision 73; owner 2026-12-16: one list per lesson and grade level in each center, kept by its teachers and the secretariat): books, chapters and sections teachers pick from'
+- name: Taught material
+  description: 'CUR-TM-001, CUR-TM-002 on the dated lesson (decision 72; owner 2026-12-16: replaces the record per group, lesson and date)'
+- name: Knowledge gaps
+  description: 'CUR-GAP-001 (decision 74; owner 2026-12-16: a missed item only, for now): items a student missed, for the secretariat'
 paths:
   /v1/school-years:
     get:
@@ -1078,6 +1112,1727 @@ paths:
       responses:
         '200':
           description: OK
+  /v1/program/settings:
+    get:
+      tags:
+      - Program settings
+      summary: 'The active center''s time settings (defaults when it has set none)'
+      operationId: getProgramSettings
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramSettingsView'
+    put:
+      tags:
+      - Program settings
+      summary: 'Set the active center''s time settings'
+      operationId: updateProgramSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgramSettingsRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramSettingsView'
+  /v1/program/settings/check:
+    post:
+      tags:
+      - Program settings
+      summary: 'The weekly lessons from today on that these settings would no longer fit (off the step or outside the day); nothing is saved'
+      operationId: checkProgramSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgramSettingsRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SettingsImpactView'
+  /v1/program/rooms:
+    get:
+      tags:
+      - Rooms
+      summary: 'Rooms of the active center'
+      operationId: listRooms
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoomView'
+    post:
+      tags:
+      - Rooms
+      summary: 'Add a room'
+      operationId: createRoom
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoomRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomView'
+  /v1/program/rooms/{id}:
+    put:
+      tags:
+      - Rooms
+      summary: 'Change a room'
+      operationId: updateRoom
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoomRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomView'
+    delete:
+      tags:
+      - Rooms
+      summary: 'Delete a room no slot or session uses (otherwise disable it)'
+      operationId: deleteRoom
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '204':
+          description: No content
+  /v1/program/closures:
+    get:
+      tags:
+      - Closures
+      summary: 'Closures of the active center overlapping a school year (default: the current one)'
+      operationId: listClosures
+      parameters:
+      - name: schoolYear
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClosureView'
+    post:
+      tags:
+      - Closures
+      summary: 'Add a closure; sessions on its days are removed (except those changed on their own)'
+      operationId: createClosure
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClosureRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClosureView'
+  /v1/program/closures/{id}:
+    put:
+      tags:
+      - Closures
+      summary: 'Change a closure; the sessions of the days it covered or covers are regenerated'
+      operationId: updateClosure
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClosureRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClosureView'
+    delete:
+      tags:
+      - Closures
+      summary: 'Delete a closure; sessions on its days are generated again'
+      operationId: deleteClosure
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '204':
+          description: No content
+  /v1/program/slots:
+    get:
+      tags:
+      - Timetable
+      summary: 'Weekly timetable of a school year (default: the current one), by day and time'
+      operationId: listSlots
+      parameters:
+      - name: schoolYear
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: group
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: teacher
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: room
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SlotView'
+    post:
+      tags:
+      - Timetable
+      summary: 'Add a timetable line and generate its sessions from today on; returns the rule breaks found'
+      operationId: createSlot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlotRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotView'
+  /v1/program/slots/check:
+    post:
+      tags:
+      - Timetable
+      summary: 'Dry run: the rule breaks a timetable line would have (slot: the line being changed)'
+      operationId: checkSlot
+      parameters:
+      - name: slot
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlotRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ViolationView'
+  /v1/program/slots/{id}:
+    get:
+      tags:
+      - Timetable
+      summary: 'A timetable line'
+      operationId: getSlot
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotView'
+    put:
+      tags:
+      - Timetable
+      summary: 'Change a timetable line; its sessions from today on follow unless changed on their own'
+      operationId: updateSlot
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlotRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotView'
+    delete:
+      tags:
+      - Timetable
+      summary: 'Remove a timetable line and its sessions from today on (a line with past sessions ends yesterday instead)'
+      operationId: deleteSlot
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '204':
+          description: No content
+  /v1/program/sessions:
+    get:
+      tags:
+      - Sessions
+      summary: 'Sessions between two days (at most 92 apart), optionally of one group, teacher, room or student'
+      operationId: listSessions
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: group
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: teacher
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: room
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: student
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SessionView'
+  /v1/program/slots/{id}/occurrences/{date}:
+    post:
+      tags:
+      - Sessions
+      summary: 'The line''s session on one of its days, stored now if it is not yet (a day beyond the window of stored sessions); the same session when already stored'
+      operationId: storeOccurrence
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: date
+        in: path
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionView'
+  /v1/program/national-holidays:
+    get:
+      tags:
+      - National holidays
+      summary: 'National holidays and school breaks overlapping a school year (default: the current one), disabled ones included'
+      operationId: listNationalHolidays
+      parameters:
+      - name: schoolYear
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NationalHolidayView'
+    post:
+      tags:
+      - National holidays
+      summary: 'Add a day every center is closed (e.g. an election day); sessions on it are removed everywhere'
+      operationId: createNationalHoliday
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NationalHolidayRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NationalHolidayView'
+  /v1/program/national-holidays/fill:
+    post:
+      tags:
+      - National holidays
+      summary: 'Add now the generated holidays missing for every school year that has not ended (also done at startup and every night)'
+      operationId: fillNationalHolidays
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NationalHolidayView'
+  /v1/program/national-holidays/{id}:
+    put:
+      tags:
+      - National holidays
+      summary: 'Correct or disable a national holiday; the sessions of the days it covered or covers are regenerated everywhere'
+      operationId: updateNationalHoliday
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NationalHolidayRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NationalHolidayView'
+    delete:
+      tags:
+      - National holidays
+      summary: 'Delete a holiday added by hand (a generated one is disabled instead)'
+      operationId: deleteNationalHoliday
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '204':
+          description: No content
+  /v1/program/publication:
+    get:
+      tags:
+      - Publishing
+      summary: 'Whether the active center''s program of a school year (default: the current one) is published, and how many timetable lines have hard or only soft conflicts'
+      operationId: getPublication
+      parameters:
+      - name: schoolYear
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicationView'
+  /v1/program/publish:
+    post:
+      tags:
+      - Publishing
+      summary: 'Publish the program of a school year once and notify its teachers and the guardians of its students; with hard conflicts an override reason is needed (400 error.override_reason_required with violations otherwise)'
+      operationId: publishProgram
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicationView'
+  /v1/program/changes/preview:
+    post:
+      tags:
+      - Program changes
+      summary: 'What a change to the published program would do, without doing it: its steps, the conflicts of the result, whether an override reason is needed, who would be told'
+      operationId: previewChange
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangePreview'
+  /v1/program/changes:
+    get:
+      tags:
+      - Program changes
+      summary: 'Changes to the program of a school year (default: the current one) at the active center, newest first; status: only those in that state (e.g. OPEN proposals)'
+      operationId: listChanges
+      parameters:
+      - name: schoolYear
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/ChangeStatus'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChangeView'
+    post:
+      tags:
+      - Program changes
+      summary: 'Apply a change to the published program at once and notify those affected; with hard conflicts an override reason is needed (400 error.override_reason_required with violations otherwise). A repeated idempotency-key returns the change made with it'
+      operationId: applyChange
+      parameters:
+      - name: idempotency-key
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeView'
+  /v1/program/changes/{id}:
+    get:
+      tags:
+      - Program changes
+      summary: 'A change with its steps, or a proposal''s tile: the secretariat, the proposer and those who answer it may read it; for the secretariat an OPEN proposal is checked again'
+      operationId: getChange
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeView'
+  /v1/program/changes/{id}/revert:
+    post:
+      tags:
+      - Program changes
+      summary: 'Undo a change as a new change, checked like any other; 409 when something it touched was changed since'
+      operationId: revertChange
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevertRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeView'
+  /v1/program/changes/proposals:
+    post:
+      tags:
+      - Program changes
+      summary: 'Propose a change for answers (SCH-RES-001): nothing changes until the secretariat finalizes it. Every affected teacher and student (through a guardian) is asked; a teacher may propose changes to their own lessons only (400 error.change_own_lessons_only). note is required'
+      operationId: proposeChange
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposalRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeView'
+  /v1/program/changes/awaiting-me:
+    get:
+      tags:
+      - Program changes
+      summary: 'OPEN proposals waiting for the reader''s answer, or their children''s'
+      operationId: listChangesAwaitingMe
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChangeView'
+  /v1/program/changes/answered-by-me:
+    get:
+      tags:
+      - Program changes
+      summary: 'OPEN proposals the reader has answered, for themselves or each of their children (none still waiting), so an answer can be changed'
+      operationId: listChangesAnsweredByMe
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChangeView'
+  /v1/program/changes/proposed-by-me:
+    get:
+      tags:
+      - Program changes
+      summary: 'The reader''s own proposals at the active center, newest first, in any state, so a proposer can follow the answers'
+      operationId: listMyProposals
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChangeView'
+  /v1/program/changes/{id}/proposal:
+    put:
+      tags:
+      - Program changes
+      summary: 'Amend an OPEN proposal (its proposer or the secretariat): the next revision, and every answer is asked again'
+      operationId: amendChange
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposalRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeView'
+  /v1/program/changes/{id}/withdraw:
+    post:
+      tags:
+      - Program changes
+      summary: 'Withdraw an OPEN proposal (its proposer or the secretariat); those asked are told'
+      operationId: withdrawChange
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeView'
+  /v1/program/changes/{id}/finalize:
+    post:
+      tags:
+      - Program changes
+      summary: 'Apply an OPEN proposal like a direct change. Refused while a teacher declines (error.change_declined_by_teacher) or has not answered (error.change_awaits_teacher); students who did not accept need a reason (error.finalize_reason_required); hard conflicts need an override reason'
+      operationId: finalizeChange
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinalizeRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeView'
+  /v1/program/changes/{id}/responses/mine:
+    put:
+      tags:
+      - Program changes
+      summary: 'Give, change or (PENDING) take back one''s own answer, as a teacher or as a guardian for a child (studentId when there are several)'
+      operationId: respondToChange
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RespondRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeView'
+  /v1/program/changes/{id}/responses/{responseId}:
+    put:
+      tags:
+      - Program changes
+      summary: 'Record an answer given outside the app (the secretariat); the person is told'
+      operationId: recordChangeResponse
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: responseId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordResponseRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeView'
+  /v1/program/notices:
+    get:
+      tags:
+      - Program changes
+      summary: 'Notices of program changes still waiting at the active center: each waits about 10 minutes, merges later changes to the same lesson, then goes out (lessons of today or tomorrow) or joins the daily digest'
+      operationId: listPendingNotices
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PendingNoticeView'
+  /v1/program/notices/send:
+    post:
+      tags:
+      - Program changes
+      summary: 'Send every waiting notice of the active center now'
+      operationId: sendPendingNotices
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoticesSentView'
+  /v1/program/overrides:
+    get:
+      tags:
+      - Publishing
+      summary: 'Hard conflicts accepted with a reason in a school year (default: the current one), newest first'
+      operationId: listOverrides
+      parameters:
+      - name: schoolYear
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OverrideView'
+  /v1/program/calendar:
+    get:
+      tags:
+      - Calendar
+      summary: 'The program between two days (at most 92 apart) as a neutral calendar. Staff (program_view): the active center, draft or published, perspective CENTER (default), GROUP, TEACHER, ROOM or STUDENT with id, conflict badges. Teachers and guardians (program_own_view): their own published program, perspective MINE (default) or STUDENT with a child''s id. Sent with an ETag; If-None-Match gives 304'
+      operationId: getCalendar
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: perspective
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/CalendarPerspective'
+      - name: id
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarView'
+  /v1/program/occupancy:
+    get:
+      tags:
+      - Free time
+      summary: 'What keeps a lesson''s teacher, students and room busy between two days (at most 31 apart), as calendar background: their other lessons (kind LESSON), the teacher''s meeting slots (MEETING, MEETING_BOOKED), lessons at other centers without details (OTHER_COMMITMENT, when sharing between centers is on), closures (CLOSED) and time constraints (PERSON_UNAVAILABLE, PERSON_PREFERS_NOT). The lesson is named by sessionId, by slotId and occurrenceDate beyond the window, or for a new lesson by any of teacherId, groupId and roomId. Staff (program_view)'
+      operationId: getOccupancy
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: sessionId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: slotId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: occurrenceDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: teacherId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: groupId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: roomId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CalendarBackground'
+  /v1/program/suggestions:
+    get:
+      tags:
+      - Free time
+      summary: 'Free times for a lesson between two days (at most 31 apart), best first: no hard conflict for its teacher, students and room, fewest soft ones, nearest to where it is now; with perDay, at most so many of each day. A free room big enough is chosen (the lesson''s own first); when the center has rooms and none is free, the time is left out. The lesson is an existing one (sessionId, or slotId and occurrenceDate) or a new one of a group (groupId, lessonId, teacherId default the only one assigned). minutes default: the lesson''s length, else the center''s; limit default 10, at most 50. Staff (program_view)'
+      operationId: getSuggestions
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: sessionId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: slotId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: occurrenceDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: groupId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: lessonId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: teacherId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: minutes
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: perDay
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SuggestionView'
+  /v1/availability/constraints:
+    get:
+      tags:
+      - Time constraints
+      summary: 'Constraints of a school year (default: the current one). Without teacher or student: the center''s (secretariat), or the reader''s own (a teacher''s, a guardian''s children''s). Notes the author did not share are left out for the center'
+      operationId: listConstraints
+      parameters:
+      - name: schoolYear
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: teacher
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: student
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConstraintView'
+    post:
+      tags:
+      - Time constraints
+      summary: 'Enter a constraint: a teacher''s own at the active center (no teacherId/studentId), a guardian''s for their child, or the secretariat''s for a teacher or student of its center'
+      operationId: createConstraint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConstraintRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConstraintView'
+  /v1/availability/constraints/{id}:
+    put:
+      tags:
+      - Time constraints
+      summary: 'Change a constraint: one about the reader or their child, or one the reader''s center recorded (409 on a stale version)'
+      operationId: updateConstraint
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConstraintRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConstraintView'
+    delete:
+      tags:
+      - Time constraints
+      summary: Delete a constraint the reader may change
+      operationId: deleteConstraint
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '204':
+          description: No content
+  /v1/availability/rounds:
+    get:
+      tags:
+      - Constraint rounds
+      summary: 'Rounds of collecting constraints at the active center (a guardian: their children''s centers), newest first'
+      operationId: listRounds
+      parameters:
+      - name: schoolYear
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoundView'
+    post:
+      tags:
+      - Constraint rounds
+      summary: 'Ask the center''s teachers and its students'' guardians for their constraints until a deadline (one open round per school year); notifies them'
+      operationId: openRound
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoundRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoundView'
+  /v1/availability/rounds/{id}/close:
+    post:
+      tags:
+      - Constraint rounds
+      summary: Close a round before its deadline
+      operationId: closeRound
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoundView'
+  /v1/availability/rounds/{id}/answers:
+    get:
+      tags:
+      - Constraint rounds
+      summary: 'Who was asked in a round and whether they answered: the secretariat sees the center''s teachers and enrolled students; a teacher their own line; a guardian their children''s'
+      operationId: listRoundAnswers
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoundAnswerView'
+  /v1/availability/rounds/{id}/nothing-to-add:
+    post:
+      tags:
+      - Constraint rounds
+      summary: 'Say there is nothing to add while a round is open: a teacher for themselves, a guardian for a child (studentId)'
+      operationId: nothingToAdd
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NothingToAddRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoundAnswerView'
+  /v1/attendance/lessons:
+    get:
+      tags:
+      - Attendance
+      summary: 'A group''s stored lessons on a day that the reader may take attendance for, in order, with how many students are recorded (also used to pick a lesson for taught material)'
+      operationId: listDayLessons
+      parameters:
+      - name: groupId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: date
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DayLessonView'
+  /v1/attendance/lessons/{sessionId}:
+    get:
+      tags:
+      - Attendance
+      summary: 'A dated lesson''s attendance sheet: its students on its day (with the lesson''s own exceptions), what was recorded and whether it was held. Its teacher, whoever taught it, or staff with access to the group''s lesson'
+      operationId: getLessonAttendance
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonAttendanceView'
+    put:
+      tags:
+      - Attendance
+      summary: 'Save a dated lesson''s attendance, today or earlier, which confirms what took place (held, who taught it, when); held false keeps no attendance. Refused for a canceled lesson (error.attendance_lesson_canceled) and for students not taking part (error.student_not_in_lesson_sheet)'
+      operationId: saveLessonAttendance
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveLessonAttendanceRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonAttendanceView'
+  /v1/attendance/students/{studentId}:
+    get:
+      tags:
+      - Attendance
+      summary: 'A student''s attendance with totals, newest first (default: the current school year); staff, or the student''s guardian'
+      operationId: getStudentAttendance
+      parameters:
+      - name: studentId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentAttendanceDTO'
+  /v1/attendance/groups/{groupId}/summary:
+    get:
+      tags:
+      - Attendance
+      summary: 'Attendance totals per student of a group over its lessons (default: the group''s school year)'
+      operationId: getGroupAttendanceSummary
+      parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StudentAttendanceDTO'
+  /v1/program/makeups/missing:
+    get:
+      tags:
+      - Makeups
+      summary: 'Canceled lessons of the active center without a makeup, oldest first (default: the current school year)'
+      operationId: listMissingMakeups
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SessionView'
+  /v1/materials/lists:
+    get:
+      tags:
+      - Material lists
+      summary: 'A lesson''s material list for a grade level in the active center, as a tree; staff'
+      operationId: getMaterialList
+      parameters:
+      - name: lessonId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: gradeLevelId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialListView'
+  /v1/materials/lists/items:
+    post:
+      tags:
+      - Material lists
+      summary: 'Add an item (a book, chapter or section) to a list: its teachers (of the lesson in a group of that grade level at the center) or the secretariat and principal'
+      operationId: createMaterialItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveMaterialItemRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialItemView'
+  /v1/materials/lists/items/{itemId}:
+    put:
+      tags:
+      - Material lists
+      summary: 'Rename, move, reorder or hide an item'
+      operationId: updateMaterialItem
+      parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveMaterialItemRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialItemView'
+    delete:
+      tags:
+      - Material lists
+      summary: 'Delete an item never taught and with nothing under it (error.material_item_in_use: hide it instead)'
+      operationId: deleteMaterialItem
+      parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '204':
+          description: No Content
+  /v1/materials/coverage:
+    get:
+      tags:
+      - Material lists
+      summary: 'A group''s list for one of its lessons with how often and when the group was taught each item, in list order'
+      operationId: getMaterialCoverage
+      parameters:
+      - name: groupId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: lessonId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CoverageItemView'
+  /v1/materials/lessons/{sessionId}:
+    get:
+      tags:
+      - Taught material
+      summary: 'What was taught (or is planned) in a dated lesson: its teacher, whoever taught it or staff with access; a guardian once the day has come, when it concerns their child'
+      operationId: getTaughtLesson
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaughtLessonView'
+    put:
+      tags:
+      - Taught material
+      summary: 'Record what was taught (or plan it ahead): items of the lesson''s list, notes, files; all empty removes it. Refused for a canceled lesson or one not held. Updates knowledge gaps'
+      operationId: saveTaughtLesson
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveTaughtLessonRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaughtLessonView'
+  /v1/materials/taught:
+    get:
+      tags:
+      - Taught material
+      summary: 'Recorded lessons, newest first: of a group (groupId, optionally lessonId) or concerning a student (studentId; a guardian: their child, up to today)'
+      operationId: listTaughtLessons
+      parameters:
+      - name: groupId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: lessonId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: studentId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TaughtLessonView'
+  /v1/materials/gaps:
+    get:
+      tags:
+      - Knowledge gaps
+      summary: 'Knowledge gaps of the active center, newest first'
+      operationId: listKnowledgeGaps
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/GapStatus'
+      - name: studentId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: groupId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: lessonId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KnowledgeGapView'
 components:
   securitySchemes:
     bearerAuth:
@@ -1086,6 +2841,553 @@ components:
       bearerFormat: JWT
       description: An access token from Keycloak (realm malisiova, audience malisiova-api)
   schemas:
+    GapStatus:
+      type: string
+      enum:
+      - OPEN
+      - CLOSED
+    MaterialItemView:
+      type: object
+      description: 'An item with the items under it, in order; used: taught at least once (hidden instead of deleted)'
+      required:
+      - id
+      - title
+      - position
+      - hidden
+      - used
+      - children
+      properties:
+        id:
+          type: integer
+          format: int64
+        parentId:
+          nullable: true
+          type: integer
+          format: int64
+        title:
+          type: string
+        position:
+          type: integer
+          format: int32
+        hidden:
+          type: boolean
+        used:
+          type: boolean
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaterialItemView'
+    MaterialListView:
+      type: object
+      description: 'editable: the reader may change the list'
+      required:
+      - lesson
+      - gradeLevel
+      - editable
+      - items
+      properties:
+        lesson:
+          $ref: '#/components/schemas/RefDTO'
+        gradeLevel:
+          $ref: '#/components/schemas/RefDTO'
+        editable:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaterialItemView'
+    SaveMaterialItemRequest:
+      type: object
+      description: 'New: lessonId, gradeLevelId, title (parentId, position default last, hidden optional). Change: any of title, parentId, toTop (move to the top level), position, hidden'
+      properties:
+        lessonId:
+          nullable: true
+          type: integer
+          format: int64
+        gradeLevelId:
+          nullable: true
+          type: integer
+          format: int64
+        parentId:
+          nullable: true
+          type: integer
+          format: int64
+        toTop:
+          type: boolean
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        position:
+          type: integer
+          format: int32
+          nullable: true
+        hidden:
+          type: boolean
+          nullable: true
+    CoverageItemView:
+      type: object
+      required:
+      - itemId
+      - title
+      - path
+      - hidden
+      - timesTaught
+      properties:
+        itemId:
+          type: integer
+          format: int64
+        parentId:
+          nullable: true
+          type: integer
+          format: int64
+        title:
+          type: string
+        path:
+          type: string
+        hidden:
+          type: boolean
+        timesTaught:
+          type: integer
+          format: int32
+        firstTaught:
+          type: string
+          format: date
+          nullable: true
+        lastTaught:
+          type: string
+          format: date
+          nullable: true
+    MaterialItemRef:
+      type: object
+      description: 'An item as records show it; path: its place in the list, for example "Book › Chapter 2"'
+      required:
+      - id
+      - title
+      - path
+      - hidden
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        path:
+          type: string
+        hidden:
+          type: boolean
+    FileDTO:
+      type: object
+      description: 'An uploaded file; name is its title'
+      required:
+      - id
+      - title
+      - enabled
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        enabled:
+          type: boolean
+        fileType:
+          type: string
+          enum:
+          - JPG
+          - PNG
+          - GIF
+          - XLS
+          - XLSX
+          - PDF
+          - DOC
+          - ZIP
+          - DOCX
+        filePath:
+          type: string
+        size:
+          type: number
+          format: float
+        name:
+          type: string
+        level:
+          type: integer
+          format: int32
+    TaughtLessonView:
+      type: object
+      description: 'What was taught in a dated lesson; recordedBy null: nothing recorded yet'
+      required:
+      - sessionId
+      - date
+      - startTime
+      - endTime
+      - group
+      - gradeLevel
+      - lesson
+      - teacher
+      - status
+      - items
+      - files
+      properties:
+        sessionId:
+          type: integer
+          format: int64
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+          example: '16:00'
+        endTime:
+          type: string
+          example: '16:00'
+        group:
+          $ref: '#/components/schemas/RefDTO'
+        gradeLevel:
+          $ref: '#/components/schemas/RefDTO'
+        lesson:
+          $ref: '#/components/schemas/RefDTO'
+        teacher:
+          $ref: '#/components/schemas/RefDTO'
+        status:
+          $ref: '#/components/schemas/SessionStatus'
+        held:
+          type: boolean
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaterialItemRef'
+        notes:
+          type: string
+          nullable: true
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/FileDTO'
+        recordedBy:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+        modifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+    SaveTaughtLessonRequest:
+      type: object
+      properties:
+        itemIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+        notes:
+          type: string
+          nullable: true
+        fileIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+    KnowledgeGapView:
+      type: object
+      description: 'A missed item: the lesson missed and, once closed, the later lesson attended that covered it'
+      required:
+      - id
+      - status
+      - student
+      - item
+      - lesson
+      - group
+      - missedSessionId
+      - missedDate
+      - openedAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        status:
+          $ref: '#/components/schemas/GapStatus'
+        student:
+          $ref: '#/components/schemas/RefDTO'
+        item:
+          $ref: '#/components/schemas/MaterialItemRef'
+        lesson:
+          $ref: '#/components/schemas/RefDTO'
+        group:
+          $ref: '#/components/schemas/RefDTO'
+        missedSessionId:
+          type: integer
+          format: int64
+        missedDate:
+          type: string
+          format: date
+        openedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
+        closedBySessionId:
+          nullable: true
+          type: integer
+          format: int64
+        closedByDate:
+          type: string
+          format: date
+          nullable: true
+    AttendanceStatus:
+      type: string
+      enum:
+      - PRESENT
+      - ABSENT
+      - LATE
+    AttendanceEntryDTO:
+      type: object
+      description: 'One student''s line on a sheet; status null until recorded'
+      required:
+      - studentId
+      - studentName
+      - justified
+      properties:
+        studentId:
+          type: integer
+          format: int64
+        studentName:
+          type: string
+        status:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/AttendanceStatus'
+        justified:
+          type: boolean
+        note:
+          type: string
+          nullable: true
+    DayLessonView:
+      type: object
+      description: 'One of a group''s lessons on a day; recorded: students with attendance recorded; held null until confirmed'
+      required:
+      - sessionId
+      - date
+      - startTime
+      - endTime
+      - lesson
+      - teacher
+      - kind
+      - status
+      - recorded
+      properties:
+        sessionId:
+          type: integer
+          format: int64
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+          example: '16:00'
+        endTime:
+          type: string
+          example: '16:45'
+        lesson:
+          $ref: '#/components/schemas/RefDTO'
+        teacher:
+          $ref: '#/components/schemas/RefDTO'
+        kind:
+          $ref: '#/components/schemas/SessionKind'
+        status:
+          $ref: '#/components/schemas/SessionStatus'
+        held:
+          type: boolean
+          nullable: true
+        recorded:
+          type: integer
+          format: int32
+    AttendanceMark:
+      type: object
+      properties:
+        studentId:
+          type: integer
+          format: int64
+        status:
+          $ref: '#/components/schemas/AttendanceStatus'
+        justified:
+          type: boolean
+        note:
+          type: string
+          nullable: true
+    SaveLessonAttendanceRequest:
+      type: object
+      description: 'held (default true): false keeps no attendance; actualTeacherId, actualStartTime, actualEndTime: default the lesson''s'
+      properties:
+        held:
+          type: boolean
+          nullable: true
+        actualTeacherId:
+          type: integer
+          format: int64
+          nullable: true
+        actualStartTime:
+          nullable: true
+          type: string
+          example: '16:00'
+        actualEndTime:
+          nullable: true
+          type: string
+          example: '16:00'
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttendanceMark'
+    LessonAttendanceView:
+      type: object
+      description: 'A dated lesson''s sheet: held null until confirmed; makeupForId: the canceled lesson it makes up for'
+      required:
+      - sessionId
+      - date
+      - startTime
+      - endTime
+      - group
+      - lesson
+      - teacher
+      - kind
+      - status
+      - entries
+      properties:
+        sessionId:
+          type: integer
+          format: int64
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+          example: '16:00'
+        endTime:
+          type: string
+          example: '16:00'
+        group:
+          $ref: '#/components/schemas/RefDTO'
+        lesson:
+          $ref: '#/components/schemas/RefDTO'
+        teacher:
+          $ref: '#/components/schemas/RefDTO'
+        kind:
+          $ref: '#/components/schemas/SessionKind'
+        status:
+          $ref: '#/components/schemas/SessionStatus'
+        makeupForId:
+          type: integer
+          format: int64
+          nullable: true
+        held:
+          type: boolean
+          nullable: true
+        actualTeacher:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+        actualStartTime:
+          nullable: true
+          type: string
+          example: '16:00'
+        actualEndTime:
+          nullable: true
+          type: string
+          example: '16:00'
+        confirmedBy:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+        confirmedAt:
+          type: string
+          format: date-time
+          nullable: true
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttendanceEntryDTO'
+    AttendanceTotalsDTO:
+      type: object
+      required:
+      - present
+      - late
+      - absent
+      - justifiedAbsences
+      - unjustifiedAbsences
+      properties:
+        present:
+          type: integer
+          format: int64
+        late:
+          type: integer
+          format: int64
+        absent:
+          type: integer
+          format: int64
+        justifiedAbsences:
+          type: integer
+          format: int64
+        unjustifiedAbsences:
+          type: integer
+          format: int64
+    AttendanceRecordDTO:
+      type: object
+      required:
+      - id
+      - sessionId
+      - date
+      - startTime
+      - lesson
+      - department
+      - status
+      - justified
+      properties:
+        id:
+          type: integer
+          format: int64
+        sessionId:
+          type: integer
+          format: int64
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+          example: '16:00'
+        lesson:
+          type: string
+        department:
+          type: string
+        status:
+          $ref: '#/components/schemas/AttendanceStatus'
+        justified:
+          type: boolean
+        note:
+          type: string
+          nullable: true
+    StudentAttendanceDTO:
+      type: object
+      description: 'A student''s attendance with totals; records only in a student''s history'
+      required:
+      - studentId
+      - studentName
+      - totals
+      - records
+      properties:
+        studentId:
+          type: integer
+          format: int64
+        studentName:
+          type: string
+        totals:
+          $ref: '#/components/schemas/AttendanceTotalsDTO'
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttendanceRecordDTO'
     AssignmentRequest:
       type: object
       required:
@@ -1828,3 +4130,1515 @@ components:
           type: string
           format: date
           nullable: true
+    DayOfWeek:
+      type: string
+      enum:
+      - MONDAY
+      - TUESDAY
+      - WEDNESDAY
+      - THURSDAY
+      - FRIDAY
+      - SATURDAY
+      - SUNDAY
+      description: 'A day of the week'
+    Severity:
+      type: string
+      enum:
+      - HARD
+      - SOFT
+      description: 'HARD breaks need attention, SOFT ones are hints'
+    SessionKind:
+      type: string
+      enum:
+      - REGULAR
+      - EXTRA
+      - MAKEUP
+      description: 'From the weekly timetable, added on its own, or a makeup (later slice)'
+    SessionStatus:
+      type: string
+      enum:
+      - SCHEDULED
+      - CANCELED
+      description: 'Takes place, or canceled (kept for the record)'
+    ProgramSettingsRequest:
+      type: object
+      description: 'A center''s time settings (Q12); all required. gridMinutes: 5, 10, 15 or 30'
+      required:
+      - lessonMinutes
+      - breakMinutes
+      - dayStart
+      - dayEnd
+      - gridMinutes
+      properties:
+        lessonMinutes:
+          type: integer
+          format: int32
+        breakMinutes:
+          type: integer
+          format: int32
+        dayStart:
+          type: string
+          example: '17:00'
+        dayEnd:
+          type: string
+          example: '17:00'
+        gridMinutes:
+          type: integer
+          format: int32
+    SettingsImpactView:
+      type: object
+      description: 'A weekly lesson from today on that new time settings would no longer fit'
+      required:
+      - slotId
+      - label
+      - when
+      - offGrid
+      - outsideDay
+      properties:
+        slotId:
+          type: integer
+          format: int64
+        label:
+          type: string
+        when:
+          type: string
+        offGrid:
+          type: boolean
+          description: 'Its start or end is off the new time step'
+        outsideDay:
+          type: boolean
+          description: 'It falls outside the new day hours'
+    ProgramSettingsView:
+      type: object
+      description: 'The active center''s time settings; times HH:mm in timeZone'
+      required:
+      - lessonMinutes
+      - breakMinutes
+      - dayStart
+      - dayEnd
+      - gridMinutes
+      - timeZone
+      properties:
+        lessonMinutes:
+          type: integer
+          format: int32
+        breakMinutes:
+          type: integer
+          format: int32
+        dayStart:
+          type: string
+          example: '17:00'
+        dayEnd:
+          type: string
+          example: '17:00'
+        gridMinutes:
+          type: integer
+          format: int32
+        timeZone:
+          type: string
+    RoomRequest:
+      type: object
+      description: 'A room; no capacity means not limited'
+      required:
+      - title
+      - enabled
+      properties:
+        title:
+          type: string
+        capacity:
+          type: integer
+          format: int32
+          nullable: true
+        enabled:
+          type: boolean
+    RoomView:
+      type: object
+      description: 'A room of the active center (SCH-ROOM-001)'
+      required:
+      - id
+      - title
+      - enabled
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        capacity:
+          type: integer
+          format: int32
+          nullable: true
+        enabled:
+          type: boolean
+    ClosureRequest:
+      type: object
+      description: 'Days the center is closed, both ends included'
+      required:
+      - title
+      - fromDate
+      - toDate
+      properties:
+        title:
+          type: string
+        fromDate:
+          type: string
+          format: date
+        toDate:
+          type: string
+          format: date
+    ClosureView:
+      type: object
+      description: 'Days the center is closed, both ends included (SCH-CLS-001)'
+      required:
+      - id
+      - title
+      - fromDate
+      - toDate
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        fromDate:
+          type: string
+          format: date
+        toDate:
+          type: string
+          format: date
+    SlotRequest:
+      type: object
+      description: 'A timetable line. teacherId: one assigned to the lesson in the group (default: the only one). endTime: default one lesson length. validFrom/validTo: default the group''s school year. The group of an existing line does not change. version: the version last read (a newer stored one is refused, 409). overrideReason: needed once the program is published, when there are hard conflicts (SCH-CHK-001)'
+      required:
+      - groupId
+      - lessonId
+      - dayOfWeek
+      - startTime
+      properties:
+        groupId:
+          type: integer
+          format: int64
+        lessonId:
+          type: integer
+          format: int64
+        teacherId:
+          type: integer
+          format: int64
+          nullable: true
+        roomId:
+          type: integer
+          format: int64
+          nullable: true
+        dayOfWeek:
+          $ref: '#/components/schemas/DayOfWeek'
+        startTime:
+          type: string
+          example: '17:00'
+        endTime:
+          type: string
+          example: '17:00'
+          nullable: true
+        validFrom:
+          type: string
+          format: date
+          nullable: true
+        validTo:
+          type: string
+          format: date
+          nullable: true
+        version:
+          type: integer
+          format: int64
+          nullable: true
+        overrideReason:
+          type: string
+          nullable: true
+    SlotView:
+      type: object
+      description: 'A line of the weekly timetable (SCH-TT-001). violations: what the checker found when it was saved (empty in lists)'
+      required:
+      - id
+      - schoolYear
+      - group
+      - lesson
+      - teacher
+      - dayOfWeek
+      - startTime
+      - endTime
+      - validFrom
+      - validTo
+      - version
+      - violations
+      properties:
+        id:
+          type: integer
+          format: int64
+        schoolYear:
+          $ref: '#/components/schemas/RefDTO'
+        group:
+          $ref: '#/components/schemas/RefDTO'
+        lesson:
+          $ref: '#/components/schemas/RefDTO'
+        teacher:
+          $ref: '#/components/schemas/RefDTO'
+        room:
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+          nullable: true
+        dayOfWeek:
+          $ref: '#/components/schemas/DayOfWeek'
+        startTime:
+          type: string
+          example: '17:00'
+        endTime:
+          type: string
+          example: '17:00'
+        validFrom:
+          type: string
+          format: date
+        validTo:
+          type: string
+          format: date
+        version:
+          type: integer
+          format: int64
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ViolationView'
+    SessionView:
+      type: object
+      description: 'A dated session (SCH-SES-001). slotId/originalDate: the line and day it comes from (null for EXTRA); detached: changed on its own. violations: found when saved (empty in lists). makeupForId: the canceled lesson it makes up for; held: null until confirmed when attendance is taken'
+      required:
+      - id
+      - date
+      - startTime
+      - endTime
+      - kind
+      - status
+      - detached
+      - group
+      - lesson
+      - teacher
+      - version
+      - addedStudentIds
+      - removedStudentIds
+      - violations
+      properties:
+        id:
+          type: integer
+          format: int64
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+          example: '17:00'
+        endTime:
+          type: string
+          example: '17:00'
+        kind:
+          $ref: '#/components/schemas/SessionKind'
+        status:
+          $ref: '#/components/schemas/SessionStatus'
+        detached:
+          type: boolean
+        slotId:
+          type: integer
+          format: int64
+          nullable: true
+        originalDate:
+          type: string
+          format: date
+          nullable: true
+        group:
+          $ref: '#/components/schemas/RefDTO'
+        lesson:
+          $ref: '#/components/schemas/RefDTO'
+        teacher:
+          $ref: '#/components/schemas/RefDTO'
+        room:
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+          nullable: true
+        cancelReason:
+          type: string
+          nullable: true
+        version:
+          type: integer
+          format: int64
+        addedStudentIds:
+          type: array
+          description: 'Students from other groups taking part in this lesson only'
+          items:
+            type: integer
+            format: int64
+        removedStudentIds:
+          type: array
+          description: 'Students of the group left out of this lesson only'
+          items:
+            type: integer
+            format: int64
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ViolationView'
+        makeupForId:
+          type: integer
+          format: int64
+          nullable: true
+        held:
+          type: boolean
+          nullable: true
+    ViolationView:
+      type: object
+      description: 'A rule break (SCH-CHK-001), reported and never blocking in a draft (plan D7); once the program is published, saving with HARD ones needs an override reason (approval item 48). code is stable: TEACHER_CLASH, ROOM_CLASH, STUDENT_CLASH, ROOM_CAPACITY, CLOSED, PERSON_UNAVAILABLE, TEACHER_MEETING (a free meeting slot), TEACHER_MEETING_BOOKED (a booked meeting; plan D11), OTHER_COMMITMENT (the teacher or a student has a lesson at another center then, no details; only when sharing between centers is on) (hard), OUTSIDE_DAY_HOURS, PERSON_PREFERS_NOT (soft); more may be added; message is its text in the request language; the ids name the other slots, sessions, students and meetings involved'
+      required:
+      - code
+      - severity
+      - message
+      - slotIds
+      - sessionIds
+      - studentIds
+      - meetingIds
+      properties:
+        code:
+          type: string
+        severity:
+          $ref: '#/components/schemas/Severity'
+        message:
+          type: string
+        slotIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+        sessionIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+        studentIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+        meetingIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+    HolidayKind:
+      type: string
+      enum:
+      - PUBLIC_HOLIDAY
+      - SCHOOL_BREAK
+      - SCHOOL_DAY_OFF
+      description: 'A public holiday, a school break, or a day only schools are closed'
+    NationalHolidayRequest:
+      type: object
+      description: 'A national holiday as admin sets it; enabled false: no center is closed that day'
+      required:
+      - title
+      - fromDate
+      - toDate
+      - kind
+      - enabled
+      properties:
+        title:
+          type: string
+        fromDate:
+          type: string
+          format: date
+        toDate:
+          type: string
+          format: date
+        kind:
+          $ref: '#/components/schemas/HolidayKind'
+        enabled:
+          type: boolean
+    NationalHolidayView:
+      type: object
+      description: 'A national holiday (approval item 51); generated: filled in automatically, disabled rather than deleted'
+      required:
+      - id
+      - title
+      - fromDate
+      - toDate
+      - kind
+      - generated
+      - enabled
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        fromDate:
+          type: string
+          format: date
+        toDate:
+          type: string
+          format: date
+        kind:
+          $ref: '#/components/schemas/HolidayKind'
+        generated:
+          type: boolean
+        enabled:
+          type: boolean
+    ProgramStatus:
+      type: string
+      enum:
+      - COLLECTING
+      - DRAFT
+      - PUBLISHED
+      description: 'A center''s program of a school year: collecting constraints (an open round), a draft, then published; dated sessions exist only once published'
+    OverrideAction:
+      type: string
+      enum:
+      - PUBLISH
+      - CREATE_SLOT
+      - UPDATE_SLOT
+      - CREATE_SESSION
+      - UPDATE_SESSION
+      - CHANGE
+      description: 'What was saved despite hard conflicts'
+    CalendarPerspective:
+      type: string
+      enum:
+      - CENTER
+      - GROUP
+      - TEACHER
+      - ROOM
+      - STUDENT
+      - MINE
+      description: 'Whose program the calendar shows'
+    PublicationView:
+      type: object
+      description: 'Whether the program of a school year is published (SCH-PUB-001), and how many timetable lines have hard or only soft conflicts now'
+      required:
+      - schoolYear
+      - status
+      - slotsWithHardConflicts
+      - slotsWithSoftConflicts
+      properties:
+        schoolYear:
+          $ref: '#/components/schemas/RefDTO'
+        status:
+          $ref: '#/components/schemas/ProgramStatus'
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        publishedBy:
+          $ref: '#/components/schemas/RefDTO'
+        slotsWithHardConflicts:
+          type: integer
+          format: int32
+        slotsWithSoftConflicts:
+          type: integer
+          format: int32
+        collectingUntil:
+          type: string
+          format: date
+          nullable: true
+    PublishRequest:
+      type: object
+      description: 'Publish the program of a school year (default: the current one); overrideReason is needed when it has hard conflicts'
+      properties:
+        schoolYearId:
+          type: integer
+          format: int64
+          nullable: true
+        overrideReason:
+          type: string
+          nullable: true
+    OverrideView:
+      type: object
+      description: 'Hard conflicts accepted with a reason (SCH-CHK-001): what was saved, the conflicts as shown, the reason, who and when'
+      required:
+      - id
+      - action
+      - codes
+      - summary
+      - reason
+      - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        action:
+          $ref: '#/components/schemas/OverrideAction'
+        slotId:
+          type: integer
+          format: int64
+          nullable: true
+        sessionId:
+          type: integer
+          format: int64
+          nullable: true
+        codes:
+          type: array
+          items:
+            type: string
+        summary:
+          type: string
+        reason:
+          type: string
+        createdBy:
+          $ref: '#/components/schemas/RefDTO'
+        createdAt:
+          type: string
+          format: date-time
+    CalendarView:
+      type: object
+      description: 'The neutral calendar read shape (program plan section 9a.2): local dates and times with the center''s timeZone, typed ids, semantic hints, the actions each item allows'
+      required:
+      - timeZone
+      - range
+      - grid
+      - resources
+      - items
+      - background
+      properties:
+        timeZone:
+          type: string
+          example: Europe/Athens
+        range:
+          $ref: '#/components/schemas/CalendarRange'
+        grid:
+          $ref: '#/components/schemas/CalendarGrid'
+        resources:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarResource'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarItem'
+        background:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarBackground'
+    CalendarRange:
+      type: object
+      description: 'The days covered, both included'
+      required:
+      - from
+      - to
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+    CalendarGrid:
+      type: object
+      description: 'The center''s time grid and day hours'
+      required:
+      - minutes
+      - dayStart
+      - dayEnd
+      properties:
+        minutes:
+          type: integer
+          format: int32
+        dayStart:
+          type: string
+          example: '17:00'
+        dayEnd:
+          type: string
+          example: '17:00'
+    CalendarResource:
+      type: object
+      description: 'A group, teacher or room the items use (type GROUP, TEACHER or ROOM), with a typed id such as room:3'
+      required:
+      - id
+      - type
+      - title
+      - colorKey
+      properties:
+        id:
+          type: string
+          example: 'room:3'
+        type:
+          type: string
+        title:
+          type: string
+        colorKey:
+          type: string
+    CalendarItem:
+      type: object
+      description: 'A session (type SESSION, id session:812, state SCHEDULED or CANCELED) or, while the program is a draft, a timetable line on one of its days (type SLOT_OCCURRENCE, id slot:12:2027-01-12, state DRAFT, action edit changes the line); badges (conflicts, staff only), availableActions (open, move, resize, cancel), version to send back with a change, published'
+      required:
+      - id
+      - type
+      - date
+      - startTime
+      - endTime
+      - title
+      - resourceIds
+      - state
+      - colorKey
+      - badges
+      - refs
+      - availableActions
+      - version
+      - published
+      properties:
+        id:
+          type: string
+          example: 'session:812'
+        type:
+          type: string
+          example: SESSION
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+          example: '17:00'
+        endTime:
+          type: string
+          example: '17:00'
+        title:
+          type: string
+        resourceIds:
+          type: array
+          items:
+            type: string
+        state:
+          type: string
+          example: SCHEDULED
+        colorKey:
+          type: string
+          example: 'lesson:7'
+        badges:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarBadge'
+        refs:
+          $ref: '#/components/schemas/CalendarRefs'
+        availableActions:
+          type: array
+          items:
+            type: string
+        version:
+          type: integer
+          format: int64
+        published:
+          type: boolean
+    CalendarBadge:
+      type: object
+      description: 'A conflict on an item: the checker''s code and severity'
+      required:
+      - code
+      - severity
+      properties:
+        code:
+          type: string
+        severity:
+          $ref: '#/components/schemas/Severity'
+    CalendarRefs:
+      type: object
+      description: 'Plain ids of an item, for the screens a tap opens'
+      required:
+      - groupId
+      - lessonId
+      - teacherId
+      properties:
+        sessionId:
+          type: integer
+          format: int64
+          nullable: true
+        slotId:
+          type: integer
+          format: int64
+          nullable: true
+        groupId:
+          type: integer
+          format: int64
+        lessonId:
+          type: integer
+          format: int64
+        teacherId:
+          type: integer
+          format: int64
+        roomId:
+          type: integer
+          format: int64
+          nullable: true
+    SuggestionView:
+      type: object
+      description: 'A free time for a lesson: no hard conflict for its teacher, students and room. room: a free room big enough (null when the center has no rooms); softCodes: the soft rules it breaks'
+      required:
+      - date
+      - startTime
+      - endTime
+      - softCodes
+      properties:
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+          example: '17:00'
+        endTime:
+          type: string
+          example: '17:45'
+        room:
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+          nullable: true
+        softCodes:
+          type: array
+          items:
+            type: string
+    CalendarBackground:
+      type: object
+      description: 'Time that is not a lesson. kind CLOSED: a whole day nobody is taught, a national holiday (no resourceIds) or a center closure (center:5). kind PERSON_UNAVAILABLE (HARD) or PERSON_PREFERS_NOT (SOFT): a teacher''s or student''s constraint (teacher:41, student:9). kind MEETING or MEETING_BOOKED (HARD): a teacher''s free or booked meeting slot. kind LESSON (only from /occupancy): another lesson of the dragged lesson''s teacher, students or room. kind OTHER_COMMITMENT (HARD): the teacher or student has a lesson at another center then, without its details (only when sharing between centers is on). No times: the whole day'
+      required:
+      - date
+      - kind
+      - title
+      - severity
+      - resourceIds
+      properties:
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+          example: '17:00'
+          nullable: true
+        endTime:
+          type: string
+          example: '17:00'
+          nullable: true
+        kind:
+          type: string
+          example: CLOSED
+        title:
+          type: string
+        severity:
+          $ref: '#/components/schemas/Severity'
+        resourceIds:
+          type: array
+          items:
+            type: string
+    ConstraintKind:
+      type: string
+      enum:
+      - UNAVAILABLE
+      - PREFER_NOT
+      description: 'UNAVAILABLE: no lessons then (hard rule). PREFER_NOT: better not (soft rule)'
+    ConstraintSource:
+      type: string
+      enum:
+      - SELF
+      - GUARDIAN
+      - CENTER
+      description: 'Who entered it: the teacher, a guardian, or the center'
+    ConstraintRequest:
+      type: object
+      description: 'A time constraint. Whose: teacherId or studentId (neither: the signed-in teacher at the active center). Weekly: dayOfWeek with both times, dates default to the school year. Once: fromDate (toDate defaults to it), times both or neither (whole days). version: the version last read, on changes'
+      required:
+      - kind
+      - noteShared
+      properties:
+        teacherId:
+          type: integer
+          format: int64
+          nullable: true
+        studentId:
+          type: integer
+          format: int64
+          nullable: true
+        schoolYearId:
+          type: integer
+          format: int64
+          nullable: true
+        kind:
+          $ref: '#/components/schemas/ConstraintKind'
+        dayOfWeek:
+          $ref: '#/components/schemas/DayOfWeek'
+        startTime:
+          type: string
+          example: '17:00'
+          nullable: true
+        endTime:
+          type: string
+          example: '17:00'
+          nullable: true
+        fromDate:
+          type: string
+          format: date
+          nullable: true
+        toDate:
+          type: string
+          format: date
+          nullable: true
+        note:
+          type: string
+          nullable: true
+        noteShared:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+          nullable: true
+    ConstraintView:
+      type: object
+      description: 'A time constraint as the reader may see it. note: null for a center when the author did not share it. editable: the reader may change or delete it. changedAfterRound: changed after the center''s last round ended, while none was open'
+      required:
+      - id
+      - center
+      - schoolYear
+      - kind
+      - fromDate
+      - toDate
+      - noteShared
+      - source
+      - modifiedAt
+      - changedAfterRound
+      - editable
+      - version
+      properties:
+        id:
+          type: integer
+          format: int64
+        center:
+          $ref: '#/components/schemas/RefDTO'
+        schoolYear:
+          $ref: '#/components/schemas/RefDTO'
+        teacher:
+          $ref: '#/components/schemas/RefDTO'
+        student:
+          $ref: '#/components/schemas/RefDTO'
+        kind:
+          $ref: '#/components/schemas/ConstraintKind'
+        dayOfWeek:
+          $ref: '#/components/schemas/DayOfWeek'
+        startTime:
+          type: string
+          example: '17:00'
+          nullable: true
+        endTime:
+          type: string
+          example: '17:00'
+          nullable: true
+        fromDate:
+          type: string
+          format: date
+        toDate:
+          type: string
+          format: date
+        note:
+          type: string
+          nullable: true
+        noteShared:
+          type: boolean
+        source:
+          $ref: '#/components/schemas/ConstraintSource'
+        modifiedAt:
+          type: string
+          format: date-time
+        changedAfterRound:
+          type: boolean
+        editable:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+    RoundRequest:
+      type: object
+      description: 'Ask for constraints until deadline (default school year: the current one)'
+      required:
+      - deadline
+      properties:
+        schoolYearId:
+          type: integer
+          format: int64
+          nullable: true
+        deadline:
+          type: string
+          format: date
+        message:
+          type: string
+          nullable: true
+    RoundAnswerState:
+      type: string
+      description: 'Entered or changed a constraint since the round opened, said there is nothing to add, or not yet'
+      enum:
+      - WAITING
+      - ANSWERED
+      - NOTHING_TO_ADD
+    RoundAnswerView:
+      type: object
+      description: 'A teacher or a student asked in a round, with their answer and when'
+      required:
+      - state
+      properties:
+        teacher:
+          $ref: '#/components/schemas/RefDTO'
+        student:
+          $ref: '#/components/schemas/RefDTO'
+        state:
+          $ref: '#/components/schemas/RoundAnswerState'
+        at:
+          type: string
+          format: date-time
+          nullable: true
+    NothingToAddRequest:
+      type: object
+      description: 'studentId: the child, for a guardian; empty for a teacher'
+      properties:
+        studentId:
+          type: integer
+          format: int64
+          nullable: true
+    RoundView:
+      type: object
+      description: 'A round of collecting constraints; open until the deadline unless closed earlier'
+      required:
+      - id
+      - center
+      - schoolYear
+      - deadline
+      - openedAt
+      - open
+      properties:
+        id:
+          type: integer
+          format: int64
+        center:
+          $ref: '#/components/schemas/RefDTO'
+        schoolYear:
+          $ref: '#/components/schemas/RefDTO'
+        deadline:
+          type: string
+          format: date
+        message:
+          type: string
+          nullable: true
+        openedAt:
+          type: string
+          format: date-time
+        openedBy:
+          $ref: '#/components/schemas/RefDTO'
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
+        open:
+          type: boolean
+    ChangeMode:
+      type: string
+      enum:
+      - DIRECT
+      - RESPONSES
+      description: 'DIRECT: applied at once; RESPONSES: proposed, answered by those affected, applied when finalized'
+    ChangeStatus:
+      type: string
+      enum:
+      - OPEN
+      - APPLIED
+      - REVERTED
+      - WITHDRAWN
+      description: 'OPEN: a proposal waiting to be finalized; APPLIED; REVERTED once undone; WITHDRAWN: a proposal given up'
+    ChangeStage:
+      type: string
+      enum:
+      - WAITING
+      - BLOCKED
+      - READY
+      description: 'Where an OPEN proposal stands, from its answers and latest check: BLOCKED, a teacher declined; READY, everyone accepted and no hard conflicts; WAITING otherwise'
+    ResponderType:
+      type: string
+      enum:
+      - TEACHER
+      - STUDENT
+    ResponseAnswer:
+      type: string
+      enum:
+      - PENDING
+      - ACCEPTED
+      - DECLINED
+    ResponseChannel:
+      type: string
+      enum:
+      - APP
+      - PHONE
+      - IN_PERSON
+      - OTHER
+    ProposalRequest:
+      type: object
+      description: 'A change proposed for answers: the same steps as a direct change, why (required) and by when to answer (optional, today or later)'
+      properties:
+        operations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChangeOperation'
+        note:
+          type: string
+          nullable: true
+        respondBy:
+          type: string
+          format: date
+          nullable: true
+    RespondRequest:
+      type: object
+      description: 'One''s own answer; studentId names the child when a guardian has several affected'
+      properties:
+        answer:
+          $ref: '#/components/schemas/ResponseAnswer'
+        comment:
+          type: string
+          nullable: true
+        studentId:
+          type: integer
+          format: int64
+          nullable: true
+    RecordResponseRequest:
+      type: object
+      description: 'An answer the secretariat records for someone: how it was given (APP is taken as OTHER) and a note'
+      properties:
+        answer:
+          $ref: '#/components/schemas/ResponseAnswer'
+        channel:
+          $ref: '#/components/schemas/ResponseChannel'
+        comment:
+          type: string
+          nullable: true
+    FinalizeRequest:
+      type: object
+      description: 'reason: needed when some students did not accept; overrideReason: needed with hard conflicts; notifyPeople, excludedRecipientIds, sendNow as in ChangeRequest'
+      properties:
+        reason:
+          type: string
+          nullable: true
+        overrideReason:
+          type: string
+          nullable: true
+        notifyPeople:
+          type: boolean
+          nullable: true
+        excludedRecipientIds:
+          type: array
+          nullable: true
+          items:
+            type: integer
+            format: int64
+        sendNow:
+          type: boolean
+          nullable: true
+    ResponseView:
+      type: object
+      description: 'One answer on a proposal; answeredBy is a guardian, or the secretariat with a channel other than APP; mine: the reader may answer it'
+      required:
+      - id
+      - responderType
+      - person
+      - answer
+      - mine
+      properties:
+        id:
+          type: integer
+          format: int64
+        responderType:
+          $ref: '#/components/schemas/ResponderType'
+        person:
+          $ref: '#/components/schemas/RefDTO'
+        answer:
+          $ref: '#/components/schemas/ResponseAnswer'
+        comment:
+          type: string
+          nullable: true
+        channel:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/ResponseChannel'
+        answeredBy:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+        answeredAt:
+          type: string
+          format: date-time
+          nullable: true
+        mine:
+          type: boolean
+    ResponseCounts:
+      type: object
+      description: 'Students who accepted, declined or have not answered (what guardians see instead of names)'
+      required:
+      - accepted
+      - declined
+      - pending
+      properties:
+        accepted:
+          type: integer
+          format: int32
+        declined:
+          type: integer
+          format: int32
+        pending:
+          type: integer
+          format: int32
+    ChangeOperationType:
+      type: string
+      enum:
+      - MOVE_SESSION
+      - CHANGE_ROOM
+      - CHANGE_TEACHER
+      - CANCEL_SESSION
+      - ADD_SESSION
+      - CHANGE_PARTICIPANTS
+      - CHANGE_SLOT_FROM
+      - END_SLOT_FROM
+      - ADD_SLOT
+      - REMOVE_MEETING_SLOT
+      - CANCEL_MEETING
+      - RESTORE_SESSION
+      - REMOVE_SESSION
+      - RESTORE_SLOT_END
+      - REMOVE_SLOT
+      - RESTORE_MEETING_SLOT
+      - RESTORE_MEETING
+      description: 'A step of a change. REMOVE_MEETING_SLOT and CANCEL_MEETING clear a teacher''s meeting out of a lesson''s way (SCH-MTG-001, plan D11). RESTORE_SESSION, REMOVE_SESSION, RESTORE_SLOT_END, REMOVE_SLOT, RESTORE_MEETING_SLOT and RESTORE_MEETING are written only by undo'
+    ChangeOperation:
+      type: object
+      description: 'One step, with the fields its type uses. MOVE_SESSION: sessionId, date, startTime, endTime (default same length). CHANGE_ROOM: sessionId, roomId (none: no room). CHANGE_TEACHER: sessionId, teacherId. CANCEL_SESSION: sessionId, reason. ADD_SESSION: groupId, lessonId, teacherId, roomId, date, startTime, endTime; with makeupForId, a makeup for that canceled lesson of the same group and lesson (groupId and lessonId default to its own). CHANGE_SLOT_FROM: slotId, fromDate and any of dayOfWeek, startTime, endTime, teacherId, roomId (the line ends the day before, a new one starts). END_SLOT_FROM: slotId, fromDate. CHANGE_PARTICIPANTS: sessionId, addStudentIds (from other groups of the center), removeStudentIds (of the group), for that lesson only. ADD_SLOT: groupId, lessonId, teacherId, roomId, dayOfWeek, startTime, endTime, fromDate (a new line from that day to the end of the year). REMOVE_MEETING_SLOT: meetingId (a teacher''s free meeting slot). CANCEL_MEETING: meetingId, reason (default the change''s note): a booked meeting, its guardian told at once. A lesson beyond the window of stored sessions has no sessionId yet: name it by slotId and occurrenceDate (its day in the timetable) instead'
+      required:
+      - type
+      properties:
+        type:
+          $ref: '#/components/schemas/ChangeOperationType'
+        sessionId:
+          type: integer
+          format: int64
+          nullable: true
+        slotId:
+          type: integer
+          format: int64
+          nullable: true
+        groupId:
+          type: integer
+          format: int64
+          nullable: true
+        lessonId:
+          type: integer
+          format: int64
+          nullable: true
+        teacherId:
+          type: integer
+          format: int64
+          nullable: true
+        roomId:
+          type: integer
+          format: int64
+          nullable: true
+        date:
+          type: string
+          format: date
+          nullable: true
+        startTime:
+          type: string
+          example: '17:00'
+          nullable: true
+        endTime:
+          type: string
+          example: '17:00'
+          nullable: true
+        dayOfWeek:
+          $ref: '#/components/schemas/DayOfWeek'
+        fromDate:
+          type: string
+          format: date
+          nullable: true
+        occurrenceDate:
+          type: string
+          format: date
+          nullable: true
+        addStudentIds:
+          type: array
+          nullable: true
+          items:
+            type: integer
+            format: int64
+        removeStudentIds:
+          type: array
+          nullable: true
+          items:
+            type: integer
+            format: int64
+        meetingId:
+          type: integer
+          format: int64
+          nullable: true
+        makeupForId:
+          type: integer
+          format: int64
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+    ChangeRequest:
+      type: object
+      description: 'A change to a published program: up to 50 steps, a note, an override reason for hard conflicts, whether to notify people (notifyPeople, default true), people unticked from the notice, and sendNow to send the notices without the wait'
+      required:
+      - operations
+      properties:
+        operations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChangeOperation'
+        note:
+          type: string
+          nullable: true
+        overrideReason:
+          type: string
+          nullable: true
+        notifyPeople:
+          type: boolean
+          nullable: true
+        excludedRecipientIds:
+          type: array
+          nullable: true
+          items:
+            type: integer
+            format: int64
+        sendNow:
+          type: boolean
+          nullable: true
+    RevertRequest:
+      type: object
+      description: 'Undoing a change: an override reason when the undo has hard conflicts; notifyPeople default true; sendNow skips the wait'
+      properties:
+        overrideReason:
+          type: string
+          nullable: true
+        notifyPeople:
+          type: boolean
+          nullable: true
+        sendNow:
+          type: boolean
+          nullable: true
+    PendingNoticeView:
+      type: object
+      description: 'A notice waiting to go out: one person, one lesson or line, as it was before the first change and as it is now (Greek texts); digest when it waits for the daily digest'
+      required:
+      - id
+      - recipient
+      - label
+      - before
+      - after
+      - lessonDate
+      - dueAt
+      - digest
+      properties:
+        id:
+          type: integer
+          format: int64
+        recipient:
+          $ref: '#/components/schemas/RefDTO'
+        label:
+          type: string
+        before:
+          type: string
+        after:
+          type: string
+        lessonDate:
+          type: string
+          format: date
+        dueAt:
+          type: string
+          format: date-time
+        digest:
+          type: boolean
+    NoticesSentView:
+      type: object
+      description: 'How many notifications went out (one per person)'
+      required:
+      - notifications
+      properties:
+        notifications:
+          type: integer
+          format: int32
+    OperationView:
+      type: object
+      description: 'A step as people read it (Greek texts as stored): label is the lesson and group'
+      required:
+      - position
+      - type
+      - label
+      - before
+      - after
+      properties:
+        position:
+          type: integer
+          format: int32
+        type:
+          $ref: '#/components/schemas/ChangeOperationType'
+        sessionId:
+          type: integer
+          format: int64
+          nullable: true
+        slotId:
+          type: integer
+          format: int64
+          nullable: true
+        newSlotId:
+          type: integer
+          format: int64
+          nullable: true
+        meetingId:
+          type: integer
+          format: int64
+          nullable: true
+        label:
+          type: string
+        before:
+          type: string
+        after:
+          type: string
+    ChangeRecipient:
+      type: object
+      description: 'Someone a change would notify: role TEACHER or GUARDIAN'
+      required:
+      - person
+      - role
+      properties:
+        person:
+          $ref: '#/components/schemas/RefDTO'
+        role:
+          type: string
+          example: TEACHER
+    ChangePreview:
+      type: object
+      description: 'What a change would do (nothing is kept); availableActions: applyDirect'
+      required:
+      - operations
+      - violations
+      - overrideReasonRequired
+      - recipients
+      - availableActions
+      properties:
+        operations:
+          type: array
+          items:
+            $ref: '#/components/schemas/OperationView'
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ViolationView'
+        overrideReasonRequired:
+          type: boolean
+        recipients:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChangeRecipient'
+        availableActions:
+          type: array
+          items:
+            type: string
+    ChangeView:
+      type: object
+      description: 'A change in the history, or a proposal''s tile with the answers the reader may see and what the reader may do (availableActions); violations in the reply to applying or undoing, and on a proposal read by the secretariat'
+      required:
+      - id
+      - schoolYear
+      - mode
+      - status
+      - operations
+      - notified
+      - createdBy
+      - createdAt
+      - revertible
+      - violations
+      - revision
+      - responses
+      - availableActions
+      properties:
+        id:
+          type: integer
+          format: int64
+        schoolYear:
+          $ref: '#/components/schemas/RefDTO'
+        mode:
+          $ref: '#/components/schemas/ChangeMode'
+        status:
+          $ref: '#/components/schemas/ChangeStatus'
+        note:
+          type: string
+          nullable: true
+        overrideReason:
+          type: string
+          nullable: true
+        operations:
+          type: array
+          items:
+            $ref: '#/components/schemas/OperationView'
+        notified:
+          type: integer
+          format: int32
+        createdBy:
+          $ref: '#/components/schemas/RefDTO'
+        createdAt:
+          type: string
+          format: date-time
+        revertsId:
+          type: integer
+          format: int64
+          nullable: true
+        revertedById:
+          type: integer
+          format: int64
+          nullable: true
+        revertible:
+          type: boolean
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ViolationView'
+        respondBy:
+          type: string
+          format: date
+          nullable: true
+        revision:
+          type: integer
+          format: int32
+        stage:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/ChangeStage'
+        finalizeReason:
+          type: string
+          nullable: true
+        closedBy:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
+        responses:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResponseView'
+        studentCounts:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/ResponseCounts'
+        availableActions:
+          type: array
+          items:
+            type: string
+        proposedSteps:
+          type: array
+          nullable: true
+          description: 'An OPEN proposal''s steps as they were asked, for whoever may amend it; otherwise null'
+          items:
+            $ref: '#/components/schemas/ChangeOperation'

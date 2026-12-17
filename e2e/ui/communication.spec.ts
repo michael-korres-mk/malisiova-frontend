@@ -1,6 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test'
-import { chooseOption, expectToast, selectFirstChild } from './helpers'
-import { isoDate } from '../support/env'
+import { chooseOption, chooseRecentLesson, expectToast, selectFirstChild } from './helpers'
 
 /**
  * Staff → parent flows of the metadata-driven screens: what staff record (taught material, an announcement,
@@ -24,15 +23,6 @@ async function typeRichText(page: Page, text: string) {
   await page.keyboard.type(text)
 }
 
-/** Picks every option of a multiple select. */
-async function chooseAll(page: Page, label: string) {
-  await page.getByRole('combobox', { name: label }).click()
-  const options = page.getByRole('option')
-  await expect(options.first()).toBeVisible()
-  for (let i = 0; i < (await options.count()); i++) await options.nth(i).click()
-  await page.keyboard.press('Escape')
-}
-
 test('a teacher records taught material with a PDF; the parent finds and opens it', async ({ browser }) => {
   const marker = `Ύλη e2e ${Date.now()}`
   const teacher = await as(browser, 'teacher')
@@ -40,18 +30,16 @@ test('a teacher records taught material with a PDF; the parent finds and opens i
   await teacher.getByRole('link', { name: 'Νέα εγγραφή' }).click()
   await expect(teacher).toHaveURL(/\/admin\/taught-materials-edit\?mode=new/)
 
-  await chooseOption(teacher, 'Τάξη')
   await chooseOption(teacher, 'Τμήμα', 'Α1')
-  await chooseOption(teacher, 'Μάθημα', 'Μαθηματικά')
-  await teacher.getByLabel('Ημερομηνία διδασκαλίας').fill(isoDate())
-  await chooseAll(teacher, 'Μαθητές')
-  await teacher.getByLabel('Βιβλία').fill('Άλγεβρα Α΄ Λυκείου')
+  await chooseRecentLesson(teacher)
+  await expect(teacher).toHaveURL(/\/admin\/taught-materials-edit\/\d+/)
   await typeRichText(teacher, `${marker}: εξισώσεις πρώτου βαθμού.`)
   await teacher.getByTestId('material-pdf-input').setInputFiles({ name: 'askiseis.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 e2e') })
   await expect(teacher.getByRole('button', { name: 'askiseis.pdf', exact: true })).toBeVisible()
 
   await teacher.getByRole('button', { name: 'Αποθήκευση' }).click()
   await expect(teacher).toHaveURL(/\/admin\/taught-materials-list$/)
+  await chooseOption(teacher, 'Τμήμα', 'Α1')
   await expect(teacher.getByText(marker)).toBeVisible()
 
   const parent = await as(browser, 'guardian')
@@ -61,7 +49,7 @@ test('a teacher records taught material with a PDF; the parent finds and opens i
   await expect(row).toBeVisible()
   await row.getByRole('link', { name: 'Διδαχθείσα ύλη' }).click()
   await expect(parent.getByRole('button', { name: 'askiseis.pdf', exact: true })).toBeVisible()
-  await expect(parent.getByLabel('Βιβλία')).toHaveValue('Άλγεβρα Α΄ Λυκείου')
+  await expect(parent.getByText(marker)).toBeVisible()
   await expect(parent.getByRole('button', { name: 'Αποθήκευση' })).toHaveCount(0) // read-only for parents
 })
 
