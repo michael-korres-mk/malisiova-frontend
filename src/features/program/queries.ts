@@ -16,13 +16,13 @@ export type Perspective = 'CENTER' | 'GROUP' | 'TEACHER' | 'ROOM' | 'MINE' | 'ST
 export const PROGRAM_KEY = 'program'
 
 /** A week of the program as the neutral calendar (staff: the center, draft or published; others: their own). */
-export function useCalendar(from: string, to: string, perspective: Perspective, id?: number) {
+export function useCalendar(from: string, to: string, perspective: Perspective, id?: number, enabled = true) {
   return useQuery({
     queryKey: [PROGRAM_KEY, 'calendar', from, to, perspective, id],
     queryFn: async () => (await api.get<CalendarView>('v1/program/calendar', {
       params: { from, to, perspective, ...(id ? { id } : {}) },
     })).data,
-    enabled: perspective === 'CENTER' || perspective === 'MINE' || !!id,
+    enabled: enabled && (perspective === 'CENTER' || perspective === 'MINE' || !!id),
   })
 }
 

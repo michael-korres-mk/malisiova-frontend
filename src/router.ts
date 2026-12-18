@@ -29,5 +29,7 @@ declare module '@tanstack/react-router' {
     breadcrumb?: string
     /** A dashboard: the breadcrumbs show only "Home". */
     home?: boolean
+    /** The rights that open the page, any one of them (src/lib/rights.ts); none: everyone in its area. */
+    rights?: readonly string[]
   }
 }

@@ -36,11 +36,12 @@ describe('isNavActive', () => {
 const has = (...rights: string[]) => (authority: string) => rights.includes(authority)
 
 /** The rights of the built-in roles (backend reference data and later change sets) that the menu looks at. */
-const TEACHER = ['announcements_view', 'assessments_view', 'taught_view', 'attendance_view', 'evaluations_view', 'program_own_view',
+const TEACHER = ['events_view', 'announcements_view', 'assessments_view', 'taught_view', 'attendance_view', 'evaluations_view', 'program_own_view',
   'availability_self_edit', 'program_change_proposals_edit', 'program_change_responses_edit']
-const SECRETARIAT = ['users_view', 'announcements_view', 'assessments_view', 'taught_view', 'attendance_view', 'evaluations_view',
-  'program_view', 'program_changes_view', 'program_change_proposals_edit', 'availability_center_view', 'knowledge_gaps_view']
-const GUARDIAN = ['announcements_view', 'assessments_view', 'taught_view', 'attendance_view', 'evaluations_view', 'program_own_view',
+const SECRETARIAT = ['events_view', 'users_view', 'announcements_view', 'assessments_view', 'taught_view', 'attendance_view', 'evaluations_view',
+  'program_view', 'program_changes_view', 'program_change_proposals_edit', 'availability_center_view', 'knowledge_gaps_view',
+  'office_notes_view', 'office_notes_edit', 'calendar_view', 'calendar_edit', 'mail_view']
+const GUARDIAN = ['events_view', 'announcements_view', 'assessments_view', 'taught_view', 'attendance_view', 'evaluations_view', 'program_own_view',
   'availability_self_edit', 'program_change_responses_edit']
 
 describe('allowedNav', () => {
@@ -76,6 +77,9 @@ describe('menus follow rights @SEC-NAV-001', () => {
     expect(STAFF_NAV.find(item => item.to === '/staff/grades')?.authorities).toEqual(['assessments_view'])
     expect(STAFF_NAV.find(item => item.to === '/admin/announcements-list')?.authorities).toEqual(['announcements_view'])
     expect(STAFF_NAV.find(item => item.to === '/admin/program')?.authorities).toEqual(['program_view', 'program_own_view'])
+    expect(STAFF_NAV.find(item => item.to === '/admin/events-list')?.authorities).toEqual(['events_view'])
+    expect(STAFF_NAV.find(item => item.to === '/users-list')?.authorities).toEqual(['users_view'])
+    expect(GUARDIAN_NAV.find(item => item.to === '/guardian/events-list')?.authorities).toEqual(['events_view'])
   })
 
   it('offer a staff member with no rights only Home', () => {
@@ -84,8 +88,9 @@ describe('menus follow rights @SEC-NAV-001', () => {
 
   it('offer a teacher only the areas the teacher holds a right for', () => {
     const teacher = titles(navFor({ isStaff: true, isGuardian: false, hasAuthority: has(...TEACHER) }))
-    expect(teacher).toEqual(['Home', 'Program', 'Attendance', 'Grades', 'Student evaluations', 'Announcements', 'Taught Materials',
-      'Material lists', 'Program proposals', 'Availability'])
+    expect(teacher).toEqual(['Home', 'Program', 'Attendance', 'Grades', 'Student evaluations', 'Announcements', 'Events',
+      'Taught Materials', 'Material lists', 'Program proposals', 'Availability'])
+    expect(teacher).not.toContain('Users')
     expect(teacher).not.toContain('Organization')
     expect(teacher).not.toContain('Program changes')
     expect(teacher).not.toContain('Knowledge gaps')
@@ -93,7 +98,7 @@ describe('menus follow rights @SEC-NAV-001', () => {
 
   it('offer the secretariat more than a teacher', () => {
     const secretariat = titles(navFor({ isStaff: true, isGuardian: false, hasAuthority: has(...SECRETARIAT) }))
-    expect(secretariat).toEqual(expect.arrayContaining(['Program changes', 'Missing makeups', 'Knowledge gaps', 'Organization']))
+    expect(secretariat).toEqual(expect.arrayContaining(['Program changes', 'Missing makeups', 'Knowledge gaps', 'Organization', 'Users', 'Events']))
     expect(secretariat.length).toBeGreaterThan(titles(navFor({ isStaff: true, isGuardian: false, hasAuthority: has(...TEACHER) })).length)
   })
 
@@ -102,6 +107,14 @@ describe('menus follow rights @SEC-NAV-001', () => {
     const withoutGrades = titles(navFor({ isStaff: false, isGuardian: true, hasAuthority: has(...GUARDIAN.filter(r => r !== 'assessments_view')) }))
     expect(withoutGrades).not.toContain('Grades')
     expect(withoutGrades.at(-1)).toBe('Change student')
+  })
+
+  it('give the office entries to the secretariat by their own rights, not to teachers @ORG-ROL-003', () => {
+    const office = (rights: string[]) => groupNav(navFor({ isStaff: true, isGuardian: false, hasAuthority: has(...rights) }))
+      .find(section => section.group?.id === 'office')?.items.map(item => [item.title, item.to])
+    expect(office(SECRETARIAT)).toEqual([['Notes', '/office/notes'], ['Mail', '/office/mail'], ['Calendar', '/office/calendar']])
+    expect(office(['mail_view'])).toEqual([['Mail', '/office/mail']])
+    expect(office(TEACHER)).toBeUndefined()
   })
 
   it('offer nothing to a user of neither type', () => {

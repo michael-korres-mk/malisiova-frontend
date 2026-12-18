@@ -14,11 +14,12 @@ test('a guardian chooses a child and sees the four areas', async ({ page }) => {
 test('the guardian sidebar keeps their areas and Change student, without staff entries', { tag: '@SEC-NAV-001' }, async ({ page }) => {
   await selectFirstChild(page)
   const menu = page.locator('.mv-sidebar').getByRole('navigation', { name: 'Κύριο μενού' })
-  for (const title of ['Βαθμολογίες', 'Παρουσίες', 'Αξιολογήσεις μαθητών', 'Ανακοινώσεις']) {
+  for (const title of ['Βαθμολογίες', 'Παρουσίες', 'Αξιολογήσεις μαθητών', 'Ανακοινώσεις', 'Εκδηλώσεις']) {
     await expect(menu.getByRole('group', { name: 'Σχολείο' }).getByRole('link', { name: title })).toBeVisible()
   }
   await expect(menu.getByRole('link', { name: 'Αλλαγή μαθητή' })).toHaveAttribute('href', '/student-select')
   await expect(menu.getByRole('link', { name: 'Οργάνωση' })).toHaveCount(0)
+  await expect(menu.getByRole('link', { name: 'Χρήστες' })).toHaveCount(0)
   await expect(menu.getByRole('group', { name: 'Γραφείο' })).toHaveCount(0)
 })
 

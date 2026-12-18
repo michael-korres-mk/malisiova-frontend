@@ -1465,6 +1465,147 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/office/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The active center's office notes (office_notes_view): open ones first (SOS before TASK, then by due time, notes without one last, then newest), then, with includeDone, the done ones (latest done first) until they are deleted 30 days after being marked done */
+        get: operations["listOfficeNotes"];
+        put?: never;
+        /** Add a note at the active center (office_notes_edit) */
+        post: operations["createOfficeNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/office/notes/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many notes of the active center are open, by priority, for the menu badge (office_notes_view) */
+        get: operations["countOfficeNotes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/office/notes/{noteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a note's priority, title, detail and due time; all four are replaced (office_notes_edit). With version, a note changed since (another version) is refused, 409 error.stale_version. A note of another center is not found */
+        put: operations["updateOfficeNote"];
+        post?: never;
+        /** Delete a note, open or done (office_notes_edit) */
+        delete: operations["deleteOfficeNote"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/office/notes/{noteId}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark a note done (the 30 days start) or open again (office_notes_edit); marking it as it already is changes nothing */
+        put: operations["markOfficeNoteDone"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/office/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The active center's office agenda between two days (at most 92 apart, both included) as a neutral calendar (calendar_view): office appointments (type APPOINTMENT, id appointment:12) and, for those who also hold meetings_director_view, the booked parent meetings not canceled (type MEETING, id meeting:34, read-only). Lessons are not included: overlay /v1/program/calendar. Dates outside the years 2000 to 2100 give 400 error.date_out_of_range */
+        get: operations["getOfficeCalendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/office/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an appointment at the active center (calendar_edit) */
+        post: operations["createOfficeAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/office/appointments/{appointmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One appointment of the active center (calendar_view); one of another center is not found */
+        get: operations["getOfficeAppointment"];
+        /** Change an appointment; every field is replaced (calendar_edit). With version, an appointment changed since is refused, 409 error.stale_version */
+        put: operations["updateOfficeAppointment"];
+        post?: never;
+        /** Delete an appointment (calendar_edit) */
+        delete: operations["deleteOfficeAppointment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/office/mail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The active center's webmail address (mail_view); webmailUrl is null until an administrator sets it */
+        get: operations["getOfficeMail"];
+        /** Set or clear (null or empty) the active center's webmail address (mail_edit, admin only): a full https address (error.webmail_url_invalid otherwise), at most 500 characters */
+        put: operations["saveOfficeMail"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2700,6 +2841,164 @@ export interface components {
             availableActions: string[];
             /** @description An OPEN proposal's steps as they were asked, for whoever may amend it; otherwise null */
             proposedSteps?: components["schemas"]["ChangeOperation"][] | null;
+        };
+        /**
+         * @description SOS: urgent; TASK: a pending task
+         * @enum {string}
+         */
+        OfficeNotePriority: "SOS" | "TASK";
+        /** @description An office note of the center (COM-NOTE-001): who added it and when; a done note shows when it will be deleted */
+        OfficeNoteView: {
+            /** Format: int64 */
+            id: number;
+            priority: components["schemas"]["OfficeNotePriority"];
+            title: string;
+            detail?: string | null;
+            /** Format: date-time */
+            dueAt?: string | null;
+            done: boolean;
+            /** Format: date-time */
+            doneAt?: string | null;
+            doneBy?: components["schemas"]["RefDTO"] | null;
+            /**
+             * Format: date-time
+             * @description A done note: when the nightly cleanup deletes it (doneAt plus 30 days)
+             */
+            deletedAfter?: string | null;
+            createdBy?: components["schemas"]["RefDTO"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: int64
+             * @description Send it back with a change; a stale one is refused (409, error.stale_version)
+             */
+            version: number;
+        };
+        /** @description priority and title are needed (title at most 200 characters, detail at most 2000); detail and dueAt are optional (dueAt in the years 2000 to 2100, else error.date_out_of_range) */
+        SaveOfficeNoteRequest: {
+            priority?: components["schemas"]["OfficeNotePriority"] | null;
+            title?: string | null;
+            detail?: string | null;
+            /** Format: date-time */
+            dueAt?: string | null;
+            /**
+             * Format: int64
+             * @description On a change: the version last read; a newer stored one is refused (409, error.stale_version). Not checked when left out
+             */
+            version?: number | null;
+        };
+        OfficeNoteDoneRequest: {
+            done: boolean;
+        };
+        /** @description Open notes of the active center by priority (the menu badge shows openSos) */
+        OfficeNoteCounts: {
+            /** Format: int32 */
+            openSos: number;
+            /** Format: int32 */
+            openTasks: number;
+        };
+        /**
+         * @description APPOINTMENT: a meeting or appointment; COUNCIL: a teachers' council; DELIVERY; ENROLLMENT_INTERVIEW. School events (trips, seminars) are a separate feature, not office appointments (owner, 2026-12-18)
+         * @enum {string}
+         */
+        OfficeAppointmentKind: "APPOINTMENT" | "COUNCIL" | "DELIVERY" | "ENROLLMENT_INTERVIEW";
+        /** @description An office appointment (COM-CAL-001), stored in Malisiova only */
+        OfficeAppointmentView: {
+            /** Format: int64 */
+            id: number;
+            kind: components["schemas"]["OfficeAppointmentKind"];
+            title: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            place?: string | null;
+            notes?: string | null;
+            createdBy?: components["schemas"]["RefDTO"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: int64
+             * @description Send it back with a change; a stale one is refused (409, error.stale_version)
+             */
+            version: number;
+        };
+        /** @description kind, title (at most 200 characters), start and end are needed; end after start on the same day, in the years 2000 to 2100 (error.date_out_of_range); place (at most 200) and notes (at most 2000) are optional */
+        SaveOfficeAppointmentRequest: {
+            kind?: components["schemas"]["OfficeAppointmentKind"] | null;
+            title?: string | null;
+            /** Format: date-time */
+            start?: string | null;
+            /** Format: date-time */
+            end?: string | null;
+            place?: string | null;
+            notes?: string | null;
+            /**
+             * Format: int64
+             * @description On a change: the version last read; a newer stored one is refused (409, error.stale_version). Not checked when left out
+             */
+            version?: number | null;
+        };
+        /** @description The office agenda in the neutral calendar shape: local dates and times with the center's timeZone, typed ids */
+        OfficeCalendarView: {
+            /** @example Europe/Athens */
+            timeZone: string;
+            range: components["schemas"]["CalendarRange"];
+            items: components["schemas"]["OfficeCalendarItem"][];
+        };
+        /** @description An office appointment (type APPOINTMENT, id appointment:12, kind one of OfficeAppointmentKind, availableActions open, edit and delete with calendar_edit) or a booked parent meeting (type MEETING, id meeting:34, kind PARENT_MEETING, read-only: open). state SCHEDULED; colorKey office:<kind> or meeting */
+        OfficeCalendarItem: {
+            /** @example appointment:12 */
+            id: string;
+            /** @example APPOINTMENT */
+            type: string;
+            /** @example COUNCIL */
+            kind: string;
+            /** Format: date */
+            date: string;
+            /** @example 10:00 */
+            startTime: string;
+            /** @example 11:00 */
+            endTime: string;
+            title: string;
+            place?: string | null;
+            notes?: string | null;
+            /** @example SCHEDULED */
+            state: string;
+            /** @example office:COUNCIL */
+            colorKey: string;
+            refs: components["schemas"]["OfficeCalendarRefs"];
+            availableActions: string[];
+            /**
+             * Format: int64
+             * @description An appointment's version, to send back with a change; null for a meeting
+             */
+            version?: number | null;
+        };
+        /** @description Plain ids of an item: appointmentId for an appointment; meetingId, teacher, guardian and student for a meeting */
+        OfficeCalendarRefs: {
+            /** Format: int64 */
+            appointmentId?: number | null;
+            /** Format: int64 */
+            meetingId?: number | null;
+            teacher?: components["schemas"]["RefDTO"] | null;
+            guardian?: components["schemas"]["RefDTO"] | null;
+            student?: components["schemas"]["RefDTO"] | null;
+        };
+        /** @description The active center's shared office mailbox: its webmail address, shown in a frame (or a new tab when the webmail refuses frames) */
+        OfficeMailView: {
+            /** Format: int64 */
+            centerId: number;
+            /** @example https://webmail.example.gr/ */
+            webmailUrl?: string | null;
+            /** @description The user holds mail_edit */
+            editable: boolean;
+            updatedBy?: components["schemas"]["RefDTO"] | null;
+            /** Format: date-time */
+            updatedAt?: string | null;
+        };
+        SaveOfficeMailRequest: {
+            webmailUrl?: string | null;
         };
     };
     responses: never;
@@ -5444,6 +5743,303 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KnowledgeGapView"][];
+                };
+            };
+        };
+    };
+    listOfficeNotes: {
+        parameters: {
+            query?: {
+                includeDone?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeNoteView"][];
+                };
+            };
+        };
+    };
+    createOfficeNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveOfficeNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeNoteView"];
+                };
+            };
+        };
+    };
+    countOfficeNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeNoteCounts"];
+                };
+            };
+        };
+    };
+    updateOfficeNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                noteId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveOfficeNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeNoteView"];
+                };
+            };
+        };
+    };
+    deleteOfficeNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                noteId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    markOfficeNoteDone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                noteId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfficeNoteDoneRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeNoteView"];
+                };
+            };
+        };
+    };
+    getOfficeCalendar: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeCalendarView"];
+                };
+            };
+        };
+    };
+    createOfficeAppointment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveOfficeAppointmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeAppointmentView"];
+                };
+            };
+        };
+    };
+    getOfficeAppointment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeAppointmentView"];
+                };
+            };
+        };
+    };
+    updateOfficeAppointment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveOfficeAppointmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeAppointmentView"];
+                };
+            };
+        };
+    };
+    deleteOfficeAppointment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getOfficeMail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeMailView"];
+                };
+            };
+        };
+    };
+    saveOfficeMail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveOfficeMailRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeMailView"];
                 };
             };
         };

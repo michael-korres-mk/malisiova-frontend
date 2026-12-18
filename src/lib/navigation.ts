@@ -21,7 +21,14 @@ import HistoryOutlined from '@mui/icons-material/HistoryOutlined'
 import HowToVoteOutlined from '@mui/icons-material/HowToVoteOutlined'
 import TuneOutlined from '@mui/icons-material/TuneOutlined'
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined'
+import CelebrationOutlined from '@mui/icons-material/CelebrationOutlined'
+import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined'
+import MailOutlined from '@mui/icons-material/MailOutlined'
+import EventOutlined from '@mui/icons-material/EventOutlined'
+import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined'
 import type { StaticRoutePath } from './links'
+import { ORGANIZATION_RIGHTS, RIGHTS } from './rights'
+import { holdsAny } from './access'
 import { tKey } from '@/lib/i18n'
 
 /** Sidebar sections; a section is drawn only when the user may open one of its entries. */
@@ -29,7 +36,6 @@ export type NavGroup = 'school' | 'office'
 
 export const NAV_GROUPS: { id: NavGroup, title: string }[] = [
   { id: 'school', title: tKey('School') },
-  // Office entries (notes, mail, calendar) come with the office home; none exist yet.
   { id: 'office', title: tKey('Office') },
 ]
 
@@ -46,82 +52,89 @@ export interface NavItem {
    * The right(s) the entry needs: shown only to users holding one of them (SEC-NAV-001). They are the rights the API
    * checks for the screen's data (`@PreAuthorize`), so the API still decides; no rights means everyone of the type.
    */
-  authorities?: string[]
+  authorities?: readonly string[]
   /** Sidebar section; none for the entries above the sections (Home, Change student). */
   group?: NavGroup
+  /** A counter drawn beside the entry: open SOS notes (red). */
+  counter?: 'sos'
 }
 
 /** Administration of the center: school years, lessons, grade levels, groups, students, staff and the program's setup. */
 export const ORGANIZATION_NAV: NavItem[] = [
-  { title: tKey('School years'), to: '/admin/school-years-list', icon: EventNoteOutlined, authorities: ['general_mainparameter_view'] },
-  { title: tKey('Lessons'), to: '/admin/lessons-list', icon: ClassOutlined, authorities: ['structure_view'] },
-  { title: tKey('Grade levels'), to: '/admin/grade-levels-list', icon: StairsOutlined, authorities: ['structure_view'] },
-  { title: tKey('Groups'), to: '/admin/groups-list', icon: GroupsOutlined, authorities: ['structure_view'] },
-  { title: tKey('Students'), to: '/admin/students-list', icon: PeopleOutlined, authorities: ['students_view'] },
-  { title: tKey('Staff'), to: '/admin/staff-list', icon: BadgeOutlined, authorities: ['users_view'] },
-  { title: tKey('Program setup'), to: '/admin/program-setup', icon: TuneOutlined, authorities: ['program_view'] },
+  { title: tKey('School years'), to: '/admin/school-years-list', icon: EventNoteOutlined, authorities: RIGHTS.schoolYears },
+  { title: tKey('Lessons'), to: '/admin/lessons-list', icon: ClassOutlined, authorities: RIGHTS.structure },
+  { title: tKey('Grade levels'), to: '/admin/grade-levels-list', icon: StairsOutlined, authorities: RIGHTS.structure },
+  { title: tKey('Groups'), to: '/admin/groups-list', icon: GroupsOutlined, authorities: RIGHTS.structure },
+  { title: tKey('Students'), to: '/admin/students-list', icon: PeopleOutlined, authorities: RIGHTS.students },
+  { title: tKey('Staff'), to: '/admin/staff-list', icon: BadgeOutlined, authorities: RIGHTS.users },
+  { title: tKey('Program setup'), to: '/admin/program-setup', icon: TuneOutlined, authorities: RIGHTS.programSetup },
 ]
-
-const PROGRAM_RIGHTS = ['program_view', 'program_own_view']
 
 export const STAFF_NAV: NavItem[] = [
   { title: tKey('Home'), to: '/admin', icon: HomeOutlined, exact: true },
-  { title: tKey('Program'), to: '/admin/program', icon: CalendarMonthOutlined, authorities: PROGRAM_RIGHTS, exact: true, group: 'school' },
-  { title: tKey('Attendance'), to: '/staff/attendance', icon: FactCheckOutlined, authorities: ['attendance_view'], group: 'school' },
-  { title: tKey('Grades'), to: '/staff/grades', icon: SchoolOutlined, authorities: ['assessments_view'], group: 'school' },
-  { title: tKey('Student evaluations'), to: '/staff/evaluations', icon: RateReviewOutlined, authorities: ['evaluations_view'], group: 'school' },
+  { title: tKey('Program'), to: '/admin/program', icon: CalendarMonthOutlined, authorities: RIGHTS.program, exact: true, group: 'school' },
+  { title: tKey('Attendance'), to: '/staff/attendance', icon: FactCheckOutlined, authorities: RIGHTS.attendance, group: 'school' },
+  { title: tKey('Grades'), to: '/staff/grades', icon: SchoolOutlined, authorities: RIGHTS.grades, group: 'school' },
+  { title: tKey('Student evaluations'), to: '/staff/evaluations', icon: RateReviewOutlined, authorities: RIGHTS.evaluations, group: 'school' },
   {
     title: tKey('Announcements'), to: '/admin/announcements-list', icon: CampaignOutlined, match: '/admin/announcements',
-    authorities: ['announcements_view'], group: 'school',
+    authorities: RIGHTS.announcements, group: 'school',
   },
+  { title: tKey('Events'), to: '/admin/events-list', icon: CelebrationOutlined, match: '/admin/events', authorities: RIGHTS.events, group: 'school' },
   {
     title: tKey('Taught Materials'), to: '/admin/taught-materials-list', icon: MenuBookOutlined, match: '/admin/taught-materials',
-    authorities: ['taught_view'], group: 'school',
+    authorities: RIGHTS.taughtMaterials, group: 'school',
   },
-  { title: tKey('Material lists'), to: '/admin/material-lists', icon: ListAltOutlined, authorities: ['taught_view'], group: 'school' },
-  { title: tKey('Knowledge gaps'), to: '/admin/knowledge-gaps', icon: ReportProblemOutlined, authorities: ['knowledge_gaps_view'], group: 'school' },
-  { title: tKey('Program changes'), to: '/admin/program-changes', icon: HistoryOutlined, authorities: ['program_changes_view'], group: 'school' },
-  { title: tKey('Missing makeups'), to: '/admin/program-makeups', icon: EventRepeatOutlined, authorities: ['program_changes_view'], group: 'school' },
+  { title: tKey('Material lists'), to: '/admin/material-lists', icon: ListAltOutlined, authorities: RIGHTS.materialLists, group: 'school' },
+  { title: tKey('Knowledge gaps'), to: '/admin/knowledge-gaps', icon: ReportProblemOutlined, authorities: RIGHTS.knowledgeGaps, group: 'school' },
+  { title: tKey('Program changes'), to: '/admin/program-changes', icon: HistoryOutlined, authorities: RIGHTS.programChanges, group: 'school' },
+  { title: tKey('Missing makeups'), to: '/admin/program-makeups', icon: EventRepeatOutlined, authorities: RIGHTS.programChanges, group: 'school' },
   {
     title: tKey('Program proposals'), to: '/admin/program-proposals', icon: HowToVoteOutlined,
-    authorities: ['program_changes_view', 'program_change_proposals_edit', 'program_change_responses_edit'], group: 'school',
+    authorities: RIGHTS.programProposals, group: 'school',
   },
   {
     title: tKey('Availability'), to: '/admin/availability', icon: EventBusyOutlined,
-    authorities: ['availability_center_view', 'availability_self_edit'], group: 'school',
+    authorities: RIGHTS.availability, group: 'school',
   },
   {
     title: tKey('Organization'), to: '/admin/organization', icon: AccountTreeOutlined,
     match: ['/admin/organization', '/admin/school-years', '/admin/lessons', '/admin/grade-levels', '/admin/groups', '/admin/students', '/admin/staff-', '/admin/program-setup'],
-    authorities: [...new Set(ORGANIZATION_NAV.flatMap(item => item.authorities ?? []))], group: 'school',
+    authorities: ORGANIZATION_RIGHTS, group: 'school',
   },
+  { title: tKey('Users'), to: '/users-list', icon: ManageAccountsOutlined, match: ['/users'], authorities: RIGHTS.users, group: 'school' },
+  // Office (ORG-ROL-003): the Secretariat's notes, mail and calendar
+  { title: tKey('Notes'), to: '/office/notes', icon: AssignmentOutlined, authorities: RIGHTS.notes, group: 'office', counter: 'sos' },
+  { title: tKey('Mail'), to: '/office/mail', icon: MailOutlined, authorities: RIGHTS.mail, group: 'office' },
+  { title: tKey('Calendar'), to: '/office/calendar', icon: EventOutlined, authorities: RIGHTS.calendar, group: 'office' },
 ]
 
 export const GUARDIAN_NAV: NavItem[] = [
   { title: tKey('Home'), to: '/guardian', icon: HomeOutlined, exact: true },
-  { title: tKey('Lesson program'), to: '/guardian/program', icon: CalendarMonthOutlined, authorities: PROGRAM_RIGHTS, exact: true, group: 'school' },
-  { title: tKey('Attendance'), to: '/guardian/attendance', icon: FactCheckOutlined, authorities: ['attendance_view'], group: 'school' },
-  { title: tKey('Grades'), to: '/guardian/grades', icon: SchoolOutlined, authorities: ['assessments_view'], group: 'school' },
-  { title: tKey('Student evaluations'), to: '/guardian/evaluations', icon: RateReviewOutlined, authorities: ['evaluations_view'], group: 'school' },
+  { title: tKey('Lesson program'), to: '/guardian/program', icon: CalendarMonthOutlined, authorities: RIGHTS.program, exact: true, group: 'school' },
+  { title: tKey('Attendance'), to: '/guardian/attendance', icon: FactCheckOutlined, authorities: RIGHTS.attendance, group: 'school' },
+  { title: tKey('Grades'), to: '/guardian/grades', icon: SchoolOutlined, authorities: RIGHTS.grades, group: 'school' },
+  { title: tKey('Student evaluations'), to: '/guardian/evaluations', icon: RateReviewOutlined, authorities: RIGHTS.evaluations, group: 'school' },
   {
     title: tKey('Announcements'), to: '/guardian/announcements-list', icon: CampaignOutlined, match: '/guardian/announcements',
-    authorities: ['announcements_view'], group: 'school',
+    authorities: RIGHTS.announcements, group: 'school',
   },
+  { title: tKey('Events'), to: '/guardian/events-list', icon: CelebrationOutlined, match: '/guardian/events', authorities: RIGHTS.events, group: 'school' },
   {
     title: tKey('Taught Materials'), to: '/guardian/taught-materials-list', icon: MenuBookOutlined, match: '/guardian/taught-materials',
-    authorities: ['taught_view'], group: 'school',
+    authorities: RIGHTS.taughtMaterials, group: 'school',
   },
   {
     title: tKey('Program proposals'), to: '/guardian/program-proposals', icon: HowToVoteOutlined,
-    authorities: ['program_change_responses_edit'], group: 'school',
+    authorities: RIGHTS.guardianProgramProposals, group: 'school',
   },
-  { title: tKey('Availability'), to: '/guardian/availability', icon: EventBusyOutlined, authorities: ['availability_self_edit'], group: 'school' },
+  { title: tKey('Availability'), to: '/guardian/availability', icon: EventBusyOutlined, authorities: RIGHTS.guardianAvailability, group: 'school' },
   { title: tKey('Change student'), to: '/student-select', icon: SwapHorizOutlined },
 ]
 
 /** The items the user may see. */
 export const allowedNav = (items: NavItem[], hasAuthority: (authority: string) => boolean) =>
-  items.filter(item => !item.authorities || item.authorities.some(hasAuthority))
+  items.filter(item => holdsAny(item.authorities, hasAuthority))
 
 /** The user's menu: the list for their type (staff or guardian), cut to the entries their rights allow. */
 export function navFor(user: { isStaff: boolean, isGuardian: boolean, hasAuthority: (authority: string) => boolean }) {

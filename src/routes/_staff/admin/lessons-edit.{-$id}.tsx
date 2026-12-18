@@ -2,10 +2,11 @@ import { createFileRoute } from '@tanstack/react-router'
 import { validateRecordSearch } from '@/components/records/searchParams'
 import { LessonEdit } from '@/features/organization/Lessons'
 import { tKey } from '@/lib/i18n'
+import { RIGHTS } from '@/lib/rights'
 
 export const Route = createFileRoute('/_staff/admin/lessons-edit/{-$id}')({
   validateSearch: validateRecordSearch,
-  staticData: { breadcrumb: tKey('Lessons') },
+  staticData: { rights: RIGHTS.structure, breadcrumb: tKey('Lessons') },
   component: Page,
 })
 

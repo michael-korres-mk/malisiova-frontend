@@ -5,7 +5,7 @@ import { passwordFor, Role } from '../support/env'
  * Signs in through the real Keycloak login page once per role and stores the session
  * (Keycloak SSO cookie). The UI specs reuse it, so keycloak-js signs them in silently.
  */
-for (const role of ['admin', 'teacher', 'guardian'] as Role[]) {
+for (const role of ['admin', 'secretariat', 'teacher', 'guardian'] as Role[]) {
   setup(`sign in as ${role}`, async ({ page }) => {
     await page.goto('/')
     await expect(page).toHaveURL(/\/realms\/malisiova\/protocol\/openid-connect\/auth/)
