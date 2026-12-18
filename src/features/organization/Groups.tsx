@@ -96,11 +96,11 @@ export function GroupEdit({ id, search }: { id?: string; search: GroupSearch }) 
   const editor = useV1Form({
     endpoint: ENDPOINT,
     id,
-    initial: { title: '', description: '', kind: 'CLASS', capacity: null, enabled: true, schoolYear: null, gradeLevel: null, responsibleTeacher: null },
+    initial: { title: '', description: '', kind: 'CLASS', capacity: null, enabled: true, schoolYear: null, gradeLevel: null, responsibleTeacher: null, shortCode: '' },
     toForm: data => {
       const { group, teachers: assignments } = data as unknown as GroupDetailView
       return {
-        ...group, assignments,
+        ...group, assignments, shortCode: group.shortCode ?? '',
         schoolYear: ref(group.schoolYear), gradeLevel: ref(group.gradeLevel), responsibleTeacher: ref(group.responsibleTeacher),
       }
     },
@@ -114,6 +114,7 @@ export function GroupEdit({ id, search }: { id?: string; search: GroupSearch }) 
       schoolYearId: idOf(record.schoolYear),
       gradeLevelId: idOf(record.gradeLevel),
       responsibleTeacherId: idOf(record.responsibleTeacher),
+      shortCode: record.shortCode?.trim() || null,
     }),
   })
   const record = editor.record
@@ -123,6 +124,7 @@ export function GroupEdit({ id, search }: { id?: string; search: GroupSearch }) 
     { id: 'title', type: 'text', label: t('Title'), required: true, maxLength: 100, colSize: 6 },
     { id: 'kind', type: 'select', label: t('Kind'), options: kinds, required: true, colSize: 3 },
     { id: 'capacity', type: 'number', label: t('Capacity'), min: 1, hint: t('Empty: no limit'), colSize: 3 },
+    { id: 'shortCode', type: 'text', label: t('Short code'), maxLength: 12, hint: t('Short code hint'), colSize: 3 },
     // A group belongs to its school year and grade level for good.
     { id: 'schoolYear', type: 'select', object: true, label: t('School Year'), options: schoolYearOptions(years.data),
       disabled: exists, hint: exists ? undefined : t('Empty: the current year'), colSize: 6 },

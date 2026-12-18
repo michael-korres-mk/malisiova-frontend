@@ -670,6 +670,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/program/sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The timetable sheet (ωρολόγιο) on a date, default today: rows by teacher (default), room or group, the days of a set (its default days and those its lessons take) and its hours in force that date; weekly lessons by these hours in the cells (with the group's short code), other weekly lessons apart (offHours). hourSetId defaults to the first enabled set with default days. Staff (program_view) */
+        get: operations["getTimetableSheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/program/hour-sets/{id}/timings/check": {
         parameters: {
             query?: never;
@@ -1923,6 +1940,8 @@ export interface components {
             gradeLevelId?: number | null;
             /** Format: int64 */
             responsibleTeacherId?: number | null;
+            /** @description Optional short code shown in the timetable sheet ("α1", "Χ1"); blank: none */
+            shortCode?: string | null;
         };
         GroupView: {
             /** Format: int64 */
@@ -1940,6 +1959,7 @@ export interface components {
             lessons: components["schemas"]["RefDTO"][];
             /** Format: int32 */
             students: number;
+            shortCode?: string | null;
         };
         LessonIdsRequest: {
             lessonIds: number[];
@@ -2259,6 +2279,46 @@ export interface components {
             overrideReason?: string | null;
             notifyPeople?: boolean | null;
             sendNow?: boolean | null;
+        };
+        /**
+         * @description The rows of the timetable sheet
+         * @enum {string}
+         */
+        SheetPerspective: "TEACHER" | "ROOM" | "GROUP";
+        /** @description A weekly lesson in the timetable sheet: day, numbered hours (null at free times or another set), times on the date, group with its short code, lesson, teacher, room (null: none) */
+        SheetLine: {
+            /** Format: int64 */
+            slotId: number;
+            dayOfWeek: components["schemas"]["DayOfWeek"];
+            /** Format: int32 */
+            firstHour?: number | null;
+            /** Format: int32 */
+            lastHour?: number | null;
+            /** @example 17:00 */
+            startTime: string;
+            /** @example 18:40 */
+            endTime: string;
+            group: components["schemas"]["RefDTO"];
+            groupCode?: string | null;
+            lesson: components["schemas"]["RefDTO"];
+            teacher: components["schemas"]["RefDTO"];
+            room?: components["schemas"]["RefDTO"] | null;
+        };
+        /** @description A teacher, room or group (ref null: lessons without a room) and its lessons by the hours */
+        SheetRow: {
+            ref?: components["schemas"]["RefDTO"] | null;
+            lines: components["schemas"]["SheetLine"][];
+        };
+        /** @description The timetable sheet on a date: rows × days × hours, and the weekly lessons off these hours */
+        TimetableSheetView: {
+            hourSet: components["schemas"]["RefDTO"];
+            /** Format: date */
+            date: string;
+            perspective: components["schemas"]["SheetPerspective"];
+            days: components["schemas"]["DayOfWeek"][];
+            hours: components["schemas"]["LessonHourView"][];
+            rows: components["schemas"]["SheetRow"][];
+            offHours: components["schemas"]["SheetLine"][];
         };
         /** @description What a change of the hours does in one school year: published, its steps (the first 50 of stepCount: the header, each line that follows, each dated lesson moved) and their conflicts; a draft year only lists its lines and conflicts (nothing is recorded) */
         HourTimingYearView: {
@@ -4340,6 +4400,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HourSetView"];
+                };
+            };
+        };
+    };
+    getTimetableSheet: {
+        parameters: {
+            query?: {
+                hourSetId?: number;
+                date?: string;
+                perspective?: components["schemas"]["SheetPerspective"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimetableSheetView"];
                 };
             };
         };

@@ -1312,6 +1312,37 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HourSetView'
+  /v1/program/sheet:
+    get:
+      tags:
+      - Hours
+      summary: 'The timetable sheet (ωρολόγιο) on a date, default today: rows by teacher (default), room or group, the days of a set (its default days and those its lessons take) and its hours in force that date; weekly lessons by these hours in the cells (with the group''s short code), other weekly lessons apart (offHours). hourSetId defaults to the first enabled set with default days. Staff (program_view)'
+      operationId: getTimetableSheet
+      parameters:
+      - name: hourSetId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: date
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: perspective
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/SheetPerspective'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimetableSheetView'
   /v1/program/hour-sets/{id}/timings/check:
     post:
       tags:
@@ -3825,6 +3856,11 @@ components:
           type: integer
           format: int64
           nullable: true
+        shortCode:
+          type: string
+          nullable: true
+          maxLength: 12
+          description: 'Optional short code shown in the timetable sheet ("α1", "Χ1"); blank: none'
     GroupView:
       type: object
       required:
@@ -3874,6 +3910,9 @@ components:
         students:
           type: integer
           format: int32
+        shortCode:
+          type: string
+          nullable: true
     LessonIdsRequest:
       type: object
       required:
@@ -4577,6 +4616,106 @@ components:
         sendNow:
           type: boolean
           nullable: true
+    SheetPerspective:
+      type: string
+      enum:
+      - TEACHER
+      - ROOM
+      - GROUP
+      description: 'The rows of the timetable sheet'
+    SheetLine:
+      type: object
+      description: 'A weekly lesson in the timetable sheet: day, numbered hours (null at free times or another set), times on the date, group with its short code, lesson, teacher, room (null: none)'
+      required:
+      - slotId
+      - dayOfWeek
+      - startTime
+      - endTime
+      - group
+      - lesson
+      - teacher
+      properties:
+        slotId:
+          type: integer
+          format: int64
+        dayOfWeek:
+          $ref: '#/components/schemas/DayOfWeek'
+        firstHour:
+          type: integer
+          format: int32
+          nullable: true
+        lastHour:
+          type: integer
+          format: int32
+          nullable: true
+        startTime:
+          type: string
+          example: '17:00'
+        endTime:
+          type: string
+          example: '18:40'
+        group:
+          $ref: '#/components/schemas/RefDTO'
+        groupCode:
+          type: string
+          nullable: true
+        lesson:
+          $ref: '#/components/schemas/RefDTO'
+        teacher:
+          $ref: '#/components/schemas/RefDTO'
+        room:
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+          nullable: true
+    SheetRow:
+      type: object
+      description: 'A teacher, room or group (ref null: lessons without a room) and its lessons by the hours'
+      required:
+      - lines
+      properties:
+        ref:
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SheetLine'
+    TimetableSheetView:
+      type: object
+      description: 'The timetable sheet on a date: rows × days × hours, and the weekly lessons off these hours'
+      required:
+      - hourSet
+      - date
+      - perspective
+      - days
+      - hours
+      - rows
+      - offHours
+      properties:
+        hourSet:
+          $ref: '#/components/schemas/RefDTO'
+        date:
+          type: string
+          format: date
+        perspective:
+          $ref: '#/components/schemas/SheetPerspective'
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayOfWeek'
+        hours:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonHourView'
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/SheetRow'
+        offHours:
+          type: array
+          items:
+            $ref: '#/components/schemas/SheetLine'
     HourTimingYearView:
       type: object
       description: 'What a change of the hours does in one school year: published, its steps (the first 50 of stepCount: the header, each line that follows, each dated lesson moved) and their conflicts; a draft year only lists its lines and conflicts (nothing is recorded)'

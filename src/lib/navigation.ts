@@ -18,6 +18,7 @@ import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined'
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined'
 import EventRepeatOutlined from '@mui/icons-material/EventRepeatOutlined'
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined'
+import GridOnOutlined from '@mui/icons-material/GridOnOutlined'
 import HowToVoteOutlined from '@mui/icons-material/HowToVoteOutlined'
 import TuneOutlined from '@mui/icons-material/TuneOutlined'
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined'
@@ -80,6 +81,7 @@ export const STAFF_NAV: NavItem[] = [
   },
   { title: tKey('Material lists'), to: '/admin/material-lists', icon: ListAltOutlined, authorities: ['taught_view'], group: 'school' },
   { title: tKey('Knowledge gaps'), to: '/admin/knowledge-gaps', icon: ReportProblemOutlined, authorities: ['knowledge_gaps_view'], group: 'school' },
+  { title: tKey('Timetable sheet'), to: '/admin/program-sheet', icon: GridOnOutlined, authorities: ['program_view'], group: 'school' },
   { title: tKey('Program changes'), to: '/admin/program-changes', icon: HistoryOutlined, authorities: ['program_changes_view'], group: 'school' },
   { title: tKey('Missing makeups'), to: '/admin/program-makeups', icon: EventRepeatOutlined, authorities: ['program_changes_view'], group: 'school' },
   {
