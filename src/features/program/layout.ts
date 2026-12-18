@@ -74,3 +74,32 @@ export function placeDay<T extends { startTime: string; endTime: string }>(items
   close()
   return placed
 }
+
+/** A numbered hour as the API sends it ("17:00"–"17:45"). */
+export interface NumberedHour { number: number; startTime: string; endTime: string }
+
+/** A set of numbered hours with its dated versions of hour times (SCH-TT-002). */
+export interface HourSetLike {
+  id: number
+  enabled: boolean
+  defaultDays: string[]
+  timings: { validFrom: string; validTo?: string | null; hours: NumberedHour[] }[]
+}
+
+/** The version of a set's hour times in force on a day (ISO dates compare as text), if any. */
+export const timingOn = <T extends HourSetLike['timings'][number]>(timings: T[], date: string): T | undefined =>
+  timings.find(timing => timing.validFrom <= date && (!timing.validTo || date <= timing.validTo))
+
+/**
+ * The numbered hours of a day: those of the enabled set that lists its weekday as a default day, in the version in
+ * force that day. None on a free-time day (no such set, or no version yet).
+ */
+export function hoursOn(sets: HourSetLike[], date: string): NumberedHour[] {
+  const weekday = dayOfWeek(date)
+  const set = sets.find(candidate => candidate.enabled && candidate.defaultDays.includes(weekday))
+  return set ? [...(timingOn(set.timings, date)?.hours ?? [])].sort((a, b) => a.number - b.number) : []
+}
+
+/** Minutes between an hour and the one before it (none for the first). */
+export const breakBefore = (hours: NumberedHour[], index: number) =>
+  index > 0 ? toMinutes(hours[index].startTime) - toMinutes(hours[index - 1].endTime) : null

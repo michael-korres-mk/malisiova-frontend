@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { AxiosError, AxiosHeaders } from 'axios'
 import api from '@/lib/api'
 import { session } from '@/lib/session'
@@ -13,6 +13,12 @@ vi.mock('@/lib/api', async importOriginal => ({
 }))
 vi.mock('@/lib/toast', () => ({ successToast: vi.fn(), errorToast: vi.fn(), toastApiError: vi.fn() }))
 
+const hour = (number: number, startTime: string, endTime: string, warnings: string[] = []) => ({ number, startTime, endTime, warnings })
+const afternoon = {
+  id: 2, name: 'Απογευματινό', defaultDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'], sortOrder: 0, enabled: true, version: 3,
+  timings: [{ id: 5, validFrom: '2026-10-05', validTo: null, note: 'από 5/10', hours: [hour(1, '15:15', '16:00'), hour(2, '16:05', '16:50'),
+    hour(3, '17:00', '17:45'), hour(4, '17:45', '18:35', ['NO_BREAK', 'UNUSUAL_LENGTH'])] }],
+}
 const settings = { lessonMinutes: 45, breakMinutes: 15, dayStart: '15:00', dayEnd: '21:00', gridMinutes: 5, timeZone: 'Europe/Athens' }
 const answers: Record<string, unknown> = {
   'v1/school-years': [{ id: 1, title: '2026-2027', startDate: '2026-09-01', endDate: '2027-08-31', current: true, enabled: true },
@@ -20,6 +26,7 @@ const answers: Record<string, unknown> = {
   'v1/school-years/current': { id: 1, title: '2026-2027', startDate: '2026-09-01', endDate: '2027-08-31', current: true, enabled: true },
   'v1/program/settings': settings,
   'v1/program/rooms': [{ id: 1, title: 'Αίθουσα 1', capacity: 10, enabled: true }],
+  'v1/program/hour-sets': [afternoon],
   'v1/program/closures': [{ id: 3, title: 'Απολύμανση', fromDate: '2027-02-01', toDate: '2027-02-01' }],
   'v1/program/national-holidays': [
     { id: 7, title: 'Χριστούγεννα', fromDate: '2026-12-24', toDate: '2027-01-07', kind: 'SCHOOL_BREAK', generated: true, enabled: true },
@@ -33,9 +40,14 @@ const refusal = (code: string, message: string) => new AxiosError('Conflict', '4
   status: 409, statusText: 'Conflict', headers: {}, config: { headers: new AxiosHeaders() }, data: { code, message },
 })
 
+const answer = (overrides: Record<string, unknown> = {}) => vi.mocked(api.get).mockImplementation(path => {
+  const all = { ...answers, ...overrides }
+  return path in all ? Promise.resolve({ data: all[path] }) : Promise.reject(new Error(`Unexpected GET ${path}`))
+})
+
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.mocked(api.get).mockImplementation(path => path in answers ? Promise.resolve({ data: answers[path] }) : Promise.reject(new Error(`Unexpected GET ${path}`)))
+  answer()
 })
 
 describe('program setup', () => {
@@ -130,5 +142,161 @@ describe('program setup', () => {
     await user.click(await screen.findByRole('option', { name: '2027-2028' }))
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('v1/program/closures', { params: { schoolYear: 2 } }))
     expect(api.get).toHaveBeenCalledWith('v1/program/national-holidays', { params: { schoolYear: 2 } })
+  })
+
+  it('shows the numbered hours with the break before each and what looks like a slip, read-only to the secretariat', async () => {
+    signIn(['program_view'])
+    await renderPage(<ProgramSetup />, { path: '/admin/program-setup' })
+    const section = await screen.findByRole('region', { name: 'Ώρες μαθημάτων' })
+    const set = await within(section).findByRole('group', { name: 'Απογευματινό' })
+    expect(within(set).getByText(/Ημέρες: Δευτέρα, Τρίτη, Τετάρτη, Πέμπτη, Παρασκευή · Ισχύει από 05\/10\/2026 · από 5\/10/)).toBeInTheDocument()
+    const third = within(set).getByRole('row', { name: /^3η/ })
+    expect(within(third).getByText('17:00')).toBeInTheDocument()
+    expect(within(third).getByText('10′')).toBeInTheDocument()
+    const fourth = within(set).getByRole('row', { name: /^4η/ })
+    expect(within(fourth).getByText('0′')).toBeInTheDocument()
+    expect(within(fourth).getByText('Χωρίς διάλειμμα πριν')).toBeInTheDocument()
+    expect(within(fourth).getByText('Ασυνήθιστη διάρκεια')).toBeInTheDocument()
+    expect(within(section).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('creates the first hours from the free times', async () => {
+    signIn(['program_view', 'program_edit'])
+    answer({ 'v1/program/hour-sets': [] })
+    vi.mocked(api.post).mockImplementation(path => Promise.resolve({ data: path === 'v1/program/hour-sets/generate-preview'
+      ? { validFrom: '2026-12-18', note: null, hours: [hour(1, '15:00', '15:45'), hour(2, '15:55', '16:40')] } : {} }))
+    const { user } = await renderPage(<ProgramSetup />, { path: '/admin/program-setup' })
+    const section = await screen.findByRole('region', { name: 'Ώρες μαθημάτων' })
+    expect(await within(section).findByText('Δεν έχουν οριστεί ώρες μαθημάτων.')).toBeInTheDocument()
+    await user.click(within(section).getByRole('button', { name: 'Δημιουργία από τις ελεύθερες ώρες' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Νέο σύνολο ωρών' })
+    expect(api.post).toHaveBeenCalledWith('v1/program/hour-sets/generate-preview')
+    expect(within(dialog).getByLabelText('2η ώρα: έναρξη')).toHaveValue('15:55')
+    expect(within(dialog).getByRole('row', { name: /^2η/ })).toHaveTextContent('10′')
+    // A new hour follows the last one, with the same length and break.
+    await user.click(within(dialog).getByRole('button', { name: 'Προσθήκη ώρας' }))
+    expect(within(dialog).getByLabelText('3η ώρα: έναρξη')).toHaveValue('16:50')
+    expect(within(dialog).getByLabelText('3η ώρα: λήξη')).toHaveValue('17:35')
+    // Not after an hour without its times.
+    fireEvent.change(within(dialog).getByLabelText('3η ώρα: λήξη'), { target: { value: '' } })
+    await user.click(within(dialog).getByRole('button', { name: 'Προσθήκη ώρας' }))
+    expect(within(dialog).queryByLabelText('4η ώρα: έναρξη')).not.toBeInTheDocument()
+    fireEvent.change(within(dialog).getByLabelText('3η ώρα: λήξη'), { target: { value: '17:35' } })
+    await user.type(within(dialog).getByRole('textbox', { name: /Όνομα/ }), 'Απογευματινό')
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Δευτέρα' }))
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Τρίτη' }))
+    // From the start of the current school year.
+    expect(within(dialog).getByLabelText(/Ισχύει από/)).toHaveValue('2026-09-01')
+    await user.click(within(dialog).getByRole('button', { name: 'Αποθήκευση' }))
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('v1/program/hour-sets', {
+      name: 'Απογευματινό', defaultDays: ['MONDAY', 'TUESDAY'], enabled: true, firstTiming: { validFrom: '2026-09-01', note: null, hours: [
+        { number: 1, startTime: '15:00', endTime: '15:45' }, { number: 2, startTime: '15:55', endTime: '16:40' },
+        { number: 3, startTime: '16:50', endTime: '17:35' }] },
+    }))
+    expect(successToast).toHaveBeenCalledWith('Οι ώρες αποθηκεύτηκαν')
+  })
+
+  it('changes a set with the version read, and when it changed meanwhile opens it again from its current state', async () => {
+    signIn(['program_view', 'program_edit'])
+    vi.mocked(api.put).mockRejectedValueOnce(refusal('error.stale_version', 'Η εγγραφή άλλαξε στο μεταξύ. Ανανεώστε και δοκιμάστε ξανά.'))
+      .mockResolvedValue({ data: {} })
+    const { user } = await renderPage(<ProgramSetup />, { path: '/admin/program-setup' })
+    const section = await screen.findByRole('region', { name: 'Ώρες μαθημάτων' })
+    // A set exists, so the hours are not offered from the free times at the card.
+    await within(section).findByRole('group', { name: 'Απογευματινό' })
+    expect(within(section).queryByRole('button', { name: 'Δημιουργία από τις ελεύθερες ώρες' })).not.toBeInTheDocument()
+    // Meanwhile someone else saved the set.
+    answer({ 'v1/program/hour-sets': [{ ...afternoon, version: 4 }] })
+    await user.click(await within(section).findByRole('button', { name: 'Επεξεργασία: Απογευματινό' }))
+    let dialog = await screen.findByRole('dialog', { name: 'Ώρες: Απογευματινό' })
+    const name = within(dialog).getByRole('textbox', { name: /Όνομα/ })
+    await user.clear(name)
+    await user.type(name, 'Απόγευμα')
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Παρασκευή' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Αποθήκευση' }))
+    // The dialog closes and says why; the list is read again.
+    expect(await within(section).findByText(/άλλαξε στο μεταξύ/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(api.put).toHaveBeenCalledWith('v1/program/hour-sets/2', {
+      name: 'Απόγευμα', defaultDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY'], sortOrder: 0, enabled: true, version: 3,
+    })
+    await waitFor(() => expect(vi.mocked(api.get).mock.calls.filter(([path]) => path === 'v1/program/hour-sets')).toHaveLength(2))
+    // Opened again, it saves with the current version.
+    await user.click(within(section).getByRole('button', { name: 'Επεξεργασία: Απογευματινό' }))
+    dialog = await screen.findByRole('dialog', { name: 'Ώρες: Απογευματινό' })
+    await user.click(within(dialog).getByRole('button', { name: 'Αποθήκευση' }))
+    await waitFor(() => expect(api.put).toHaveBeenLastCalledWith('v1/program/hour-sets/2', {
+      name: 'Απογευματινό', defaultDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'], sortOrder: 0, enabled: true, version: 4,
+    }))
+  })
+
+  it('shows a set not in force with its next version, and puts a set out of force', async () => {
+    signIn(['program_view', 'program_edit'])
+    const morning = { id: 4, name: 'Πρωινό', defaultDays: ['SATURDAY'], sortOrder: 1, enabled: false, version: 1, timings: [
+      { id: 8, validFrom: '2020-01-01', validTo: '2020-06-30', note: null, hours: [hour(1, '09:00', '09:45')] },
+      { id: 9, validFrom: '2099-01-01', validTo: '2099-06-30', note: null, hours: [hour(1, '10:00', '10:45')] }] }
+    answer({ 'v1/program/hour-sets': [morning, afternoon] })
+    vi.mocked(api.put).mockResolvedValue({ data: {} })
+    const { user } = await renderPage(<ProgramSetup />, { path: '/admin/program-setup' })
+    const section = await screen.findByRole('region', { name: 'Ώρες μαθημάτων' })
+    const set = await within(section).findByRole('group', { name: 'Πρωινό' })
+    expect(within(set).getByRole('heading', { name: 'Πρωινό (δεν ισχύει)' })).toBeInTheDocument()
+    expect(within(set).getByText(/Ημέρες: Σάββατο · Ισχύει από 01\/01\/2099 έως 30\/06\/2099/)).toBeInTheDocument()
+    expect(within(set).getByText('10:00')).toBeInTheDocument()
+    // Sets in their order: the afternoon one first.
+    expect(within(section).getAllByRole('group').map(group => group.getAttribute('aria-label'))).toEqual(['Απογευματινό', 'Πρωινό'])
+
+    await user.click(within(section).getByRole('button', { name: 'Επεξεργασία: Απογευματινό' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Ώρες: Απογευματινό' })
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Ισχύει' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Αποθήκευση' }))
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('v1/program/hour-sets/2', expect.objectContaining({ enabled: false, version: 3 })))
+  })
+
+  it('fills a new set from the free times in its dialog, and shows why they could not be worked out', async () => {
+    signIn(['program_view', 'program_edit'])
+    vi.mocked(api.post)
+      .mockResolvedValueOnce({ data: { validFrom: '2026-12-18', note: null, hours: [hour(1, '09:00', '09:45'), hour(2, '09:50', '10:35')] } })
+      .mockRejectedValueOnce(refusal('error.end_before_start', 'Η λήξη πρέπει να είναι μετά την έναρξη'))
+    const { user } = await renderPage(<ProgramSetup />, { path: '/admin/program-setup' })
+    const section = await screen.findByRole('region', { name: 'Ώρες μαθημάτων' })
+    await user.click(await within(section).findByRole('button', { name: 'Νέο σύνολο ωρών' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Νέο σύνολο ωρών' })
+    expect(within(dialog).queryByLabelText('1η ώρα: έναρξη')).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Δημιουργία από τις ελεύθερες ώρες' }))
+    expect(await within(dialog).findByLabelText('2η ώρα: έναρξη')).toHaveValue('09:50')
+    expect(api.post).toHaveBeenCalledWith('v1/program/hour-sets/generate-preview')
+    await user.click(within(dialog).getByRole('button', { name: 'Δημιουργία από τις ελεύθερες ώρες' }))
+    expect(await within(dialog).findByText('Η λήξη πρέπει να είναι μετά την έναρξη')).toBeInTheDocument()
+    // The rows already there stay.
+    expect(within(dialog).getByLabelText('1η ώρα: έναρξη')).toHaveValue('09:00')
+  })
+
+  it('shows at the card why the first hours could not be worked out from the free times', async () => {
+    signIn(['program_view', 'program_edit'])
+    answer({ 'v1/program/hour-sets': [] })
+    vi.mocked(api.post).mockRejectedValue(refusal('error.end_before_start', 'Η λήξη πρέπει να είναι μετά την έναρξη'))
+    const { user } = await renderPage(<ProgramSetup />, { path: '/admin/program-setup' })
+    const section = await screen.findByRole('region', { name: 'Ώρες μαθημάτων' })
+    await user.click(await within(section).findByRole('button', { name: 'Δημιουργία από τις ελεύθερες ώρες' }))
+    expect(await within(section).findByText('Η λήξη πρέπει να είναι μετά την έναρξη')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('corrects the hours of a version in place', async () => {
+    signIn(['program_view', 'program_edit'])
+    vi.mocked(api.put).mockResolvedValue({ data: afternoon })
+    const { user } = await renderPage(<ProgramSetup />, { path: '/admin/program-setup' })
+    const section = await screen.findByRole('region', { name: 'Ώρες μαθημάτων' })
+    await user.click(await within(section).findByRole('button', { name: 'Διόρθωση ωρών: Απογευματινό' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Διόρθωση ωρών: Απογευματινό' })
+    await user.click(within(dialog).getByRole('button', { name: 'Αφαίρεση: 4η' }))
+    fireEvent.change(within(dialog).getByLabelText('3η ώρα: λήξη'), { target: { value: '17:50' } })
+    await user.click(within(dialog).getByRole('button', { name: 'Αποθήκευση' }))
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('v1/program/hour-sets/2/timings/5', {
+      validFrom: '2026-10-05', note: 'από 5/10', hours: [{ number: 1, startTime: '15:15', endTime: '16:00' },
+        { number: 2, startTime: '16:05', endTime: '16:50' }, { number: 3, startTime: '17:00', endTime: '17:50' }],
+    }))
+    expect(successToast).toHaveBeenCalledWith('Οι ώρες αποθηκεύτηκαν')
   })
 })

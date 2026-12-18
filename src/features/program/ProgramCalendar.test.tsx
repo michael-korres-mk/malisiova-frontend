@@ -88,4 +88,49 @@ describe('program calendar', () => {
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('v1/program/publish', { schoolYearId: 1, overrideReason: 'Θα λυθεί την επόμενη εβδομάδα' }))
     expect(successToast).toHaveBeenCalledWith('Το πρόγραμμα δημοσιεύτηκε')
   })
+
+  it('shows the numbered hours on the days that have them, and the hours a lesson takes', async () => {
+    const hours = [{ number: 1, startTime: '15:15', endTime: '16:00' }, { number: 2, startTime: '16:05', endTime: '16:50' },
+      { number: 3, startTime: '17:00', endTime: '17:45' }]
+    const afternoon = { id: 2, name: 'Απογευματινό', defaultDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'], sortOrder: 0,
+      enabled: true, version: 0, timings: [{ id: 5, validFrom: '2026-10-05', validTo: null, note: null, hours }] }
+    const items = [{ ...item(1, '16:05', '17:45', 'Μαθηματικά — Α1'), hourSetId: 2, firstHour: 2, lastHour: 3 },
+      { ...item(2, '15:15', '16:00', 'Φυσική — Α2'), hourSetId: 2, firstHour: 1, lastHour: 1 }]
+    vi.mocked(api.get).mockImplementation(path => Promise.resolve({ data: path === 'v1/program/calendar'
+      ? { ...calendar, grid: { ...calendar.grid, hourSets: [afternoon] }, items, background: [] }
+      : path === 'v1/program/publication' ? publication : [] }))
+    const { container } = await renderPage(<ProgramCalendar />, { path: '/admin/program?week=2026-12-17' })
+    expect(await screen.findByRole('button', { name: /^16:05–17:45 · 2η–3η ώρα · Μαθηματικά — Α1/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^15:15–16:00 · 1η ώρα · Φυσική — Α2/ })).toBeInTheDocument()
+    const gutter = container.querySelector('.mv-calendar__hours') as HTMLElement
+    // Every day has the same hours, so the gutter names them, with their times for screen readers too.
+    expect(within(gutter).getByTitle('3η ώρα 17:00–17:45')).toHaveTextContent('3η 17:00–17:45')
+    // Monday to Friday have the hours; Saturday keeps free time.
+    const days = [...container.querySelectorAll('.mv-calendar__day')]
+    expect(days.map(day => day.querySelectorAll('.mv-calendar__hour').length)).toEqual([3, 3, 3, 3, 3, 0])
+    expect(days[0].querySelector('.mv-calendar__hour-name')).toBeNull()
+  })
+
+  it('names the hours on each day when days have different ones, and ignores a set not in force', async () => {
+    const timing = (id: number, validFrom: string, validTo: string | null, startTime: string, endTime: string) =>
+      ({ id, validFrom, validTo, note: null, hours: [{ number: 1, startTime, endTime }] })
+    // Monday to Wednesday at 15:15, from Thursday at 14:00 (before the day starts), Saturday's set not in force.
+    const afternoon = { id: 2, name: 'Απογευματινό', defaultDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'], sortOrder: 0,
+      enabled: true, version: 0, timings: [timing(5, '2026-10-05', '2026-12-16', '15:15', '16:00'), timing(6, '2026-12-17', null, '14:00', '14:45')] }
+    const morning = { id: 3, name: 'Πρωινό', defaultDays: ['SATURDAY'], sortOrder: 1, enabled: false, version: 0,
+      timings: [timing(7, '2026-10-05', null, '16:00', '16:45')] }
+    vi.mocked(api.get).mockImplementation(path => Promise.resolve({ data: path === 'v1/program/calendar'
+      ? { ...calendar, grid: { ...calendar.grid, hourSets: [afternoon, morning] }, background: [] }
+      : path === 'v1/program/publication' ? publication : [] }))
+    const { container } = await renderPage(<ProgramCalendar />, { path: '/admin/program?week=2026-12-17' })
+    await screen.findByRole('button', { name: /^16:00–16:45 · Μαθηματικά — Α1/ })
+    const gutter = container.querySelector('.mv-calendar__hours') as HTMLElement
+    expect(gutter.querySelector('.mv-calendar__band')).toBeNull()
+    // The grid starts at the earliest hour.
+    expect(gutter.querySelector('span')).toHaveTextContent('14:00')
+    const days = [...container.querySelectorAll('.mv-calendar__day')] as HTMLElement[]
+    expect(days.map(day => day.querySelectorAll('.mv-calendar__hour').length)).toEqual([1, 1, 1, 1, 1, 0])
+    expect(within(days[0]).getByTitle('1η ώρα 15:15–16:00')).toHaveTextContent('1η 15:15–16:00')
+    expect(within(days[3]).getByTitle('1η ώρα 14:00–14:45')).toHaveTextContent('1η 14:00–14:45')
+  })
 })

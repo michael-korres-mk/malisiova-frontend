@@ -38,6 +38,8 @@ tags:
   description: SCH-TT-001 (time settings per center, Q12)
 - name: Rooms
   description: SCH-ROOM-001
+- name: Hours
+  description: 'SCH-TT-002, ADR-0009: a center''s numbered hours (1η 15:15–16:00 …) in sets, each with dated versions of its hour times'
 - name: Closures
   description: SCH-CLS-001
 - name: Timetable
@@ -1238,6 +1240,110 @@ paths:
       responses:
         '204':
           description: No content
+  /v1/program/hour-sets:
+    get:
+      tags:
+      - Hours
+      summary: 'Sets of numbered hours of the active center, with their versions of hour times, oldest first. Staff (program_view)'
+      operationId: listHourSets
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HourSetView'
+    post:
+      tags:
+      - Hours
+      summary: 'Add a set of numbered hours with its first hour times (firstTiming required). At most one enabled set per weekday (error.hour_set_day_taken). Hours run 1..N without gaps, ascending, on 5-minute boundaries; an hour with no break before it or of unusual length is accepted with warnings. Staff (program_edit)'
+      operationId: createHourSet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HourSetRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HourSetView'
+  /v1/program/hour-sets/generate-preview:
+    post:
+      tags:
+      - Hours
+      summary: 'Hours built from the active center''s time settings (lesson length plus break from the day''s start, while the day lasts), not saved: a starting point for a new set. Staff (program_edit)'
+      operationId: previewHourTiming
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HourTimingRequest'
+  /v1/program/hour-sets/{id}:
+    put:
+      tags:
+      - Hours
+      summary: 'Change a set''s name, default weekdays, order or whether it is enabled (firstTiming is ignored; a stale version is refused, 409). Staff (program_edit)'
+      operationId: updateHourSet
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HourSetRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HourSetView'
+  /v1/program/hour-sets/{id}/timings/{timingId}:
+    put:
+      tags:
+      - Hours
+      summary: 'Correct a version of a set''s hour times. No lesson is placed by hours yet, so this moves nothing; changing the hours of lessons placed by hours comes later. Staff (program_edit)'
+      operationId: updateHourTiming
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: timingId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HourTimingRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HourSetView'
   /v1/program/closures:
     get:
       tags:
@@ -2212,6 +2318,26 @@ paths:
         schema:
           type: integer
           format: int32
+      - name: mode
+        in: query
+        required: false
+        description: 'HOURS: runs of numbered hours; FREE: free times a time step apart. Default: HOURS on a weekday that has a default set of hours, unless the group is one-to-one; FREE otherwise'
+        schema:
+          $ref: '#/components/schemas/SuggestionMode'
+      - name: hours
+        in: query
+        required: false
+        description: 'In HOURS mode, how many consecutive hours (default: the lesson''s own, else the group''s usual for the lesson, else from minutes)'
+        schema:
+          type: integer
+          format: int32
+      - name: hourSetId
+        in: query
+        required: false
+        description: 'In HOURS mode, the set to use on every day (default: each day''s default set)'
+        schema:
+          type: integer
+          format: int64
       responses:
         '200':
           description: OK
@@ -4270,6 +4396,131 @@ components:
           nullable: true
         enabled:
           type: boolean
+    LessonHourView:
+      type: object
+      description: 'A numbered hour. warnings (responses only): what looks like a slip, NO_BREAK (it starts when the previous one ends) or UNUSUAL_LENGTH'
+      required:
+      - number
+      - startTime
+      - endTime
+      properties:
+        number:
+          type: integer
+          format: int32
+        startTime:
+          type: string
+          example: '17:00'
+        endTime:
+          type: string
+          example: '17:45'
+        warnings:
+          type: array
+          nullable: true
+          items:
+            type: string
+    HourTimingRequest:
+      type: object
+      description: 'The hour times of a set from a date; note optional (for example "από 5/10")'
+      required:
+      - validFrom
+      - hours
+      properties:
+        validFrom:
+          type: string
+          format: date
+        note:
+          type: string
+          nullable: true
+        hours:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonHourView'
+    HourTimingView:
+      type: object
+      description: 'A version of a set''s hour times, from validFrom until validTo (null: open)'
+      required:
+      - id
+      - validFrom
+      - hours
+      properties:
+        id:
+          type: integer
+          format: int64
+        validFrom:
+          type: string
+          format: date
+        validTo:
+          type: string
+          format: date
+          nullable: true
+        note:
+          type: string
+          nullable: true
+        hours:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonHourView'
+    HourSetRequest:
+      type: object
+      description: 'A set of numbered hours of the active center. defaultDays: the weekdays it applies to unless a lesson names another set (default none). sortOrder default 0, enabled default true. firstTiming: needed when adding, ignored when changing. version: on a change, the version last read'
+      required:
+      - name
+      properties:
+        name:
+          type: string
+        defaultDays:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/DayOfWeek'
+        sortOrder:
+          type: integer
+          format: int32
+          nullable: true
+        enabled:
+          type: boolean
+          nullable: true
+        firstTiming:
+          allOf:
+          - $ref: '#/components/schemas/HourTimingRequest'
+          nullable: true
+        version:
+          type: integer
+          format: int64
+          nullable: true
+    HourSetView:
+      type: object
+      description: 'A set of numbered hours of a center with its versions of hour times, oldest first'
+      required:
+      - id
+      - name
+      - defaultDays
+      - sortOrder
+      - enabled
+      - version
+      - timings
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        defaultDays:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayOfWeek'
+        sortOrder:
+          type: integer
+          format: int32
+        enabled:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+        timings:
+          type: array
+          items:
+            $ref: '#/components/schemas/HourTimingView'
     ClosureRequest:
       type: object
       description: 'Days the center is closed, both ends included'
@@ -4603,6 +4854,12 @@ components:
       - UPDATE_SESSION
       - CHANGE
       description: 'What was saved despite hard conflicts'
+    SuggestionMode:
+      type: string
+      enum:
+      - HOURS
+      - FREE
+      description: 'How free times are offered: runs of numbered hours, or times a step apart'
     CalendarPerspective:
       type: string
       enum:
@@ -4735,11 +4992,12 @@ components:
           format: date
     CalendarGrid:
       type: object
-      description: 'The center''s time grid and day hours'
+      description: 'The center''s time grid and day hours; hourSets: its enabled sets of numbered hours with the versions that overlap the range (empty when the items span several centers)'
       required:
       - minutes
       - dayStart
       - dayEnd
+      - hourSets
       properties:
         minutes:
           type: integer
@@ -4750,6 +5008,10 @@ components:
         dayEnd:
           type: string
           example: '17:00'
+        hourSets:
+          type: array
+          items:
+            $ref: '#/components/schemas/HourSetView'
     CalendarResource:
       type: object
       description: 'A group, teacher or room the items use (type GROUP, TEACHER or ROOM), with a typed id such as room:3'
@@ -4829,6 +5091,18 @@ components:
           format: int64
         published:
           type: boolean
+        hourSetId:
+          type: integer
+          format: int64
+          nullable: true
+        firstHour:
+          type: integer
+          format: int32
+          nullable: true
+        lastHour:
+          type: integer
+          format: int32
+          nullable: true
     CalendarBadge:
       type: object
       description: 'A conflict on an item: the checker''s code and severity'
@@ -4871,7 +5145,7 @@ components:
           nullable: true
     SuggestionView:
       type: object
-      description: 'A free time for a lesson: no hard conflict for its teacher, students and room. room: a free room big enough (null when the center has no rooms); softCodes: the soft rules it breaks'
+      description: 'A free time for a lesson: no hard conflict for its teacher, students and room. room: a free room big enough (null when the center has no rooms); softCodes: the soft rules it breaks; hourSetId, firstHour, lastHour: the numbered hours it takes (SCH-TT-002), null at free times'
       required:
       - date
       - startTime
@@ -4895,6 +5169,18 @@ components:
           type: array
           items:
             type: string
+        hourSetId:
+          type: integer
+          format: int64
+          nullable: true
+        firstHour:
+          type: integer
+          format: int32
+          nullable: true
+        lastHour:
+          type: integer
+          format: int32
+          nullable: true
     CalendarBackground:
       type: object
       description: 'Time that is not a lesson. kind CLOSED: a whole day nobody is taught, a national holiday (no resourceIds) or a center closure (center:5). kind PERSON_UNAVAILABLE (HARD) or PERSON_PREFERS_NOT (SOFT): a teacher''s or student''s constraint (teacher:41, student:9). kind MEETING or MEETING_BOOKED (HARD): a teacher''s free or booked meeting slot. kind LESSON (only from /occupancy): another lesson of the dragged lesson''s teacher, students or room. kind OTHER_COMMITMENT (HARD): the teacher or student has a lesson at another center then, without its details (only when sharing between centers is on). No times: the whole day'

@@ -65,3 +65,8 @@ export const HOLIDAY_KIND_NAMES: Record<'PUBLIC_HOLIDAY' | 'SCHOOL_BREAK' | 'SCH
 export const CHANNEL_NAMES: Record<string, string> = {
   APP: tKey('in the app'), PHONE: tKey('by phone'), IN_PERSON: tKey('in person'), OTHER: tKey('another way'),
 }
+
+/** What looks like a slip in a set of numbered hours (SCH-TT-002); accepted, shown as warnings. */
+export const HOUR_WARNING_NAMES: Record<string, string> = {
+  NO_BREAK: tKey('No break before this hour'), UNUSUAL_LENGTH: tKey('Unusual length'),
+}

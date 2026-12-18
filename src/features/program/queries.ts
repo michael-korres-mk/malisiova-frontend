@@ -10,6 +10,10 @@ export type SlotView = components['schemas']['SlotView']
 export type SlotRequest = components['schemas']['SlotRequest']
 export type ViolationView = components['schemas']['ViolationView']
 export type RoomView = components['schemas']['RoomView']
+export type HourSetView = components['schemas']['HourSetView']
+export type HourTimingView = components['schemas']['HourTimingView']
+export type HourTimingRequest = components['schemas']['HourTimingRequest']
+export type LessonHourView = components['schemas']['LessonHourView']
 export type Perspective = 'CENTER' | 'GROUP' | 'TEACHER' | 'ROOM' | 'MINE' | 'STUDENT'
 
 /** Everything the calendar shows is cached under this key, so saving a lesson or publishing refreshes it all. */
@@ -41,6 +45,14 @@ export function useRooms(enabled: boolean) {
     queryFn: async () => (await api.get<RoomView[]>('v1/program/rooms')).data,
     enabled,
     staleTime: 10 * 60_000,
+  })
+}
+
+/** The center's sets of numbered hours with their versions of hour times (SCH-TT-002). */
+export function useHourSets() {
+  return useQuery({
+    queryKey: [PROGRAM_KEY, 'hour-sets'],
+    queryFn: async () => (await api.get<HourSetView[]>('v1/program/hour-sets')).data,
   })
 }
 

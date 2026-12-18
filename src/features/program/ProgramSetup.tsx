@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import type { AxiosError } from 'axios'
 import { useTranslation } from 'react-i18next'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
@@ -17,13 +18,15 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import api, { apiErrorMessage } from '@/lib/api'
-import { formatDate } from '@/lib/format'
+import { formatDate, isoDate } from '@/lib/format'
 import { useSession } from '@/lib/session'
 import { successToast } from '@/lib/toast'
 import type { components } from '@/api/v1'
 import { useCurrentSchoolYear, useSchoolYears } from '@/features/organization/queries'
-import { PROGRAM_KEY, useRooms, type RoomView } from './queries'
-import { HOLIDAY_KIND_NAMES } from './texts'
+import { PROGRAM_KEY, useHourSets, useRooms, type HourSetView, type HourTimingRequest, type HourTimingView, type LessonHourView, type RoomView } from './queries'
+import { DAY_NAMES, DAYS, HOLIDAY_KIND_NAMES, HOUR_WARNING_NAMES } from './texts'
+import { breakBefore, timingOn, toMinutes, toTime } from './layout'
+import { ordinal } from './hours'
 
 type SettingsView = components['schemas']['ProgramSettingsView']
 type ClosureView = components['schemas']['ClosureView']
@@ -90,6 +93,7 @@ export default function ProgramSetup() {
         </div>
       </header>
       <Settings canEdit={canEdit} />
+      <Hours canEdit={canEdit} firstDay={current.data?.startDate} />
       <Rooms canEdit={canEdit} />
       {!!years.data?.length && (
         <TextField select label={t('School year')} value={year ?? ''} onChange={event => setYear(Number(event.target.value))}
@@ -181,6 +185,285 @@ function Settings({ canEdit }: { canEdit: boolean }) {
         </div>
       )}
     </section>
+  )
+}
+
+// ---- Numbered hours ----
+
+const HOUR_SETS = 'v1/program/hour-sets'
+
+/** An hour being edited; numbered by its place in the list. */
+type HourRow = { startTime: string; endTime: string; warnings?: string[] | null }
+
+/** Hours as the API takes them: numbered 1..N in order, without the warnings. */
+const numbered = (rows: HourRow[]) => rows.map((row, index) => ({ number: index + 1, startTime: row.startTime, endTime: row.endTime }))
+
+/** The version a set shows: the one in force today, else the next one, else the last. */
+const shownTiming = (set: HourSetView, today: string) =>
+  timingOn(set.timings, today) ?? set.timings.find(timing => timing.validFrom > today) ?? set.timings.at(-1)
+
+/** Weekdays in order, by name; a dash when none. */
+const dayList = (days: string[], t: (key: string) => string) =>
+  DAYS.filter(day => days.includes(day)).map(day => t(DAY_NAMES[day])).join(', ') || '—'
+
+/**
+ * The center's numbered hours (SCH-TT-002): sets such as afternoon and morning hours, each with its weekdays and its
+ * hours 1η..Nη in the version in force. Lessons are not placed by hours yet, so correcting hours moves no lesson.
+ */
+function Hours({ canEdit, firstDay }: { canEdit: boolean; firstDay?: string }) {
+  const { t } = useTranslation()
+  const sets = useHourSets()
+  const [editing, setEditing] = useState<{ set: HourSetView | null; generated?: HourRow[] } | null>(null)
+  const [correcting, setCorrecting] = useState<{ set: HourSetView; timing: HourTimingView } | null>(null)
+  const [error, setError] = useState('')
+  /** A new set whose hours start from the free-time settings. */
+  const generate = async () => {
+    setError('')
+    try {
+      setEditing({ set: null, generated: await generatedHours() })
+    } catch (failure) {
+      setError(apiErrorMessage(failure) || t('Something went wrong, please try again'))
+    }
+  }
+  const today = isoDate()
+  const list = [...(sets.data ?? [])].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
+  return (
+    <section aria-label={t('Lesson hours')}>
+      <div className="mv-setup__head">
+        <h2 className="mv-heading-s">{t('Lesson hours')}</h2>
+        {canEdit && sets.isSuccess && !list.length && (
+          <Button onClick={() => void generate()}>{t('Create from the free times')}</Button>
+        )}
+        {canEdit && <Button onClick={() => setEditing({ set: null })}>{t('New set of hours')}</Button>}
+      </div>
+      <p className="mv-body-s">{t('Lesson hours help')}</p>
+      {error && <Alert severity="error">{error}</Alert>}
+      {sets.isLoading ? <p className="mv-body-s">{t('Loading…')}</p> : !list.length ? <p className="mv-body-s">{t('No lesson hours')}</p> : list.map(set => {
+        const timing = shownTiming(set, today)
+        return (
+          <div key={set.id} className={set.enabled ? 'mv-setup__hours' : 'mv-setup__hours mv-setup__off'} role="group" aria-label={set.name}>
+            <div className="mv-setup__head">
+              <h3 className="mv-setup__set">{set.name}{!set.enabled && ` (${t('not in force')})`}</h3>
+              {canEdit && <Button size="small" onClick={() => setEditing({ set })} aria-label={t('Edit {name}', { name: set.name })}>{t('Edit')}</Button>}
+              {canEdit && timing && (
+                <Button size="small" onClick={() => setCorrecting({ set, timing })} aria-label={t('Correct the hours of {name}', { name: set.name })}>
+                  {t('Correct the hours')}
+                </Button>
+              )}
+            </div>
+            <p className="mv-body-s">
+              {t('Default days')}: {dayList(set.defaultDays, t)}
+              {timing && <>{' · '}{t('In force from {date}', { date: formatDate(timing.validFrom) })}{timing.validTo && ` ${t('until {date}', { date: formatDate(timing.validTo) })}`}</>}
+              {timing?.note && ` · ${timing.note}`}
+            </p>
+            {timing && <HourTable hours={timing.hours} />}
+          </div>
+        )
+      })}
+      {editing && (
+        <HourSetDialog set={editing.set} generated={editing.generated} firstDay={firstDay ?? today} onClose={() => setEditing(null)}
+          onStale={message => { setEditing(null); setError(message) }} />
+      )}
+      {correcting && <HourTimingDialog set={correcting.set} timing={correcting.timing} onClose={() => setCorrecting(null)} />}
+    </section>
+  )
+}
+
+/** Hours 1η..Nη with their times, the break before each and the API's warnings. */
+function HourTable({ hours }: { hours: LessonHourView[] }) {
+  const { t } = useTranslation()
+  const sorted = [...hours].sort((a, b) => a.number - b.number)
+  return (
+    <Table size="small" className="mv-table">
+      <TableHead><TableRow><TableCell>{t('Hour')}</TableCell><TableCell>{t('Start')}</TableCell><TableCell>{t('End')}</TableCell><TableCell>{t('Break before')}</TableCell><TableCell /></TableRow></TableHead>
+      <TableBody>
+        {sorted.map((hour, index) => {
+          const pause = breakBefore(sorted, index)
+          return (
+            <TableRow key={hour.number}>
+              <TableCell>{ordinal(hour.number)}</TableCell>
+              <TableCell>{hour.startTime}</TableCell>
+              <TableCell>{hour.endTime}</TableCell>
+              <TableCell>{pause == null ? '—' : t('{minutes} min', { minutes: pause })}</TableCell>
+              <TableCell>
+                {(hour.warnings ?? []).map(code => (
+                  <span key={code} className="mv-status mv-status--warning">{t(HOUR_WARNING_NAMES[code] ?? code)}</span>
+                ))}
+              </TableCell>
+            </TableRow>
+          )
+        })}
+      </TableBody>
+    </Table>
+  )
+}
+
+/** Edits hours 1η..Nη: start and end of each, the break before it worked out; a new hour follows the last one. */
+function HourRows({ rows, onChange }: { rows: HourRow[]; onChange: (rows: HourRow[]) => void }) {
+  const { t } = useTranslation()
+  const set = (index: number, key: 'startTime' | 'endTime', value: string) =>
+    onChange(rows.map((row, place) => (place === index ? { startTime: row.startTime, endTime: row.endTime, [key]: value } : row)))
+  const add = () => {
+    const last = rows.at(-1)
+    const previous = rows.at(-2)
+    // The last hour must have both times, with its start before its end, for the next one to follow it.
+    if (last && !(last.startTime && last.endTime && last.startTime < last.endTime)) return
+    // Same length and break as the hour before, else 45 minutes after a 10-minute break.
+    const length = last ? toMinutes(last.endTime) - toMinutes(last.startTime) : 45
+    const pause = last && previous?.endTime ? Math.max(0, toMinutes(last.startTime) - toMinutes(previous.endTime)) : 10
+    const start = last ? toMinutes(last.endTime) + pause : 15 * 60
+    if (start + length >= 24 * 60) return
+    onChange([...rows, { startTime: toTime(start), endTime: toTime(start + length) }])
+  }
+  return (
+    <>
+      <Table size="small" className="mv-table">
+        <TableHead><TableRow><TableCell>{t('Hour')}</TableCell><TableCell>{t('Start')}</TableCell><TableCell>{t('End')}</TableCell><TableCell>{t('Break before')}</TableCell><TableCell /></TableRow></TableHead>
+        <TableBody>
+          {rows.map((row, index) => {
+            const pause = index > 0 && rows[index - 1].endTime && row.startTime ? toMinutes(row.startTime) - toMinutes(rows[index - 1].endTime) : null
+            const name = ordinal(index + 1)
+            return (
+              <TableRow key={index}>
+                <TableCell>{name}</TableCell>
+                <TableCell>
+                  <TextField type="time" size="small" value={row.startTime} onChange={event => set(index, 'startTime', event.target.value)}
+                    slotProps={{ htmlInput: { step: 300, 'aria-label': t('Start of the {hour} hour', { hour: name }) } }} />
+                </TableCell>
+                <TableCell>
+                  <TextField type="time" size="small" value={row.endTime} onChange={event => set(index, 'endTime', event.target.value)}
+                    slotProps={{ htmlInput: { step: 300, 'aria-label': t('End of the {hour} hour', { hour: name }) } }} />
+                </TableCell>
+                <TableCell>{pause == null ? '—' : t('{minutes} min', { minutes: pause })}</TableCell>
+                <TableCell align="right">
+                  {index === rows.length - 1 && (
+                    <Button size="small" onClick={() => onChange(rows.slice(0, -1))} aria-label={t('Remove {name}', { name })}>{t('Remove')}</Button>
+                  )}
+                </TableCell>
+              </TableRow>
+            )
+          })}
+        </TableBody>
+      </Table>
+      <Button size="small" onClick={add}>{t('Add an hour')}</Button>
+    </>
+  )
+}
+
+/** Hours worked out from the center's free-time settings (lesson length plus break from the day's start), not saved. */
+const generatedHours = async () => (await api.post<HourTimingRequest>(`${HOUR_SETS}/generate-preview`)).data.hours
+
+/** Whether every hour has a start before its end. */
+const complete = (rows: HourRow[]) => rows.length > 0 && rows.every(row => row.startTime && row.endTime && row.startTime < row.endTime)
+
+/** Adds a set with its first hours, or changes a set's name, weekdays and whether it is in force. */
+function HourSetDialog({ set, generated, firstDay, onClose, onStale }: {
+  set: HourSetView | null; generated?: HourRow[]; firstDay: string; onClose: () => void; onStale: (message: string) => void
+}) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const save = useSave()
+  const [name, setName] = useState(set?.name ?? '')
+  const [days, setDays] = useState<string[]>(set?.defaultDays ?? [])
+  const [enabled, setEnabled] = useState(set?.enabled ?? true)
+  const [validFrom, setValidFrom] = useState(firstDay)
+  const [note, setNote] = useState('')
+  const [rows, setRows] = useState<HourRow[]>(generated ?? [])
+  const fill = async () => {
+    save.setError('')
+    try {
+      setRows(await generatedHours())
+    } catch (failure) {
+      save.setError(apiErrorMessage(failure) || t('Something went wrong, please try again'))
+    }
+  }
+  const toggle = (day: string, on: boolean) => setDays(on ? [...days, day] : days.filter(other => other !== day))
+  const defaultDays = DAYS.filter(day => days.includes(day))
+  const ready = !!name.trim() && (!!set || (!!validFrom && complete(rows)))
+  const submit = async () => {
+    const body = set
+      ? { name: name.trim(), defaultDays, sortOrder: set.sortOrder, enabled, version: set.version }
+      : { name: name.trim(), defaultDays, enabled, firstTiming: { validFrom, note: note.trim() || null, hours: numbered(rows) } }
+    let stale = ''
+    const request = () => (set ? api.put(`${HOUR_SETS}/${set.id}`, body) : api.post(HOUR_SETS, body)).catch((failure: unknown) => {
+      if (set && (failure as AxiosError).response?.status === 409) stale = apiErrorMessage(failure) || t('Something went wrong, please try again')
+      throw failure
+    })
+    if (await save.run(request, t('The hours were saved'))) onClose()
+    // Changed meanwhile (409): close, show why and read the sets again, so the set is opened from its current state.
+    else if (stale) {
+      onStale(stale)
+      void queryClient.invalidateQueries({ queryKey: [PROGRAM_KEY, 'hour-sets'] })
+    }
+  }
+  return (
+    <Dialog open onClose={onClose} fullWidth maxWidth={set ? 'xs' : 'sm'} aria-labelledby="hour-set-dialog-title">
+      <DialogTitle id="hour-set-dialog-title">{set ? t('Hours {name}', { name: set.name }) : t('New set of hours')}</DialogTitle>
+      <DialogContent>
+        <div className="mv-slot-form">
+          <TextField label={t('Name')} value={name} onChange={event => setName(event.target.value)} required autoFocus
+            helperText={t('Hour set name help')} slotProps={{ htmlInput: { maxLength: 60 } }} />
+          <div role="group" aria-label={t('Default days')}>
+            <p className="mv-body-s">{t('Default days help')}</p>
+            {DAYS.map(day => (
+              <FormControlLabel key={day} label={t(DAY_NAMES[day])}
+                control={<Checkbox checked={days.includes(day)} onChange={event => toggle(day, event.target.checked)} />} />
+            ))}
+          </div>
+          <FormControlLabel control={<Checkbox checked={enabled} onChange={event => setEnabled(event.target.checked)} />} label={t('In force')} />
+          {!set && (
+            <>
+              <TextField type="date" label={t('In force from')} value={validFrom} onChange={event => setValidFrom(event.target.value)} required
+                slotProps={{ inputLabel: { shrink: true } }} />
+              <TextField label={t('Note (optional)')} value={note} onChange={event => setNote(event.target.value)} slotProps={{ htmlInput: { maxLength: 200 } }} />
+              <div className="mv-setup__head">
+                <span className="mv-body-s">{t('Hours of the set')}</span>
+                <Button size="small" onClick={() => void fill()}>{t('Create from the free times')}</Button>
+              </div>
+              <HourRows rows={rows} onChange={setRows} />
+            </>
+          )}
+          {save.error && <Alert severity="error">{save.error}</Alert>}
+        </div>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>{t('Close')}</Button>
+        <Button variant="contained" onClick={() => void submit()} disabled={!ready || save.busy}>{t('Save')}</Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+/** Corrects a version of a set's hours in place; no lesson is placed by hours yet, so none moves. */
+function HourTimingDialog({ set, timing, onClose }: { set: HourSetView; timing: HourTimingView; onClose: () => void }) {
+  const { t } = useTranslation()
+  const save = useSave()
+  const [validFrom, setValidFrom] = useState(timing.validFrom)
+  const [note, setNote] = useState(timing.note ?? '')
+  const [rows, setRows] = useState<HourRow[]>(timing.hours)
+  const ready = !!validFrom && complete(rows)
+  const submit = async () => {
+    const body = { validFrom, note: note.trim() || null, hours: numbered(rows) }
+    if (await save.run(() => api.put(`${HOUR_SETS}/${set.id}/timings/${timing.id}`, body), t('The hours were saved'))) onClose()
+  }
+  return (
+    <Dialog open onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="hour-timing-dialog-title">
+      <DialogTitle id="hour-timing-dialog-title">{t('Correct the hours of {name}', { name: set.name })}</DialogTitle>
+      <DialogContent>
+        <div className="mv-slot-form">
+          <p className="mv-body-s">{t('Correct the hours help')}</p>
+          <TextField type="date" label={t('In force from')} value={validFrom} onChange={event => setValidFrom(event.target.value)} required
+            slotProps={{ inputLabel: { shrink: true } }} />
+          <TextField label={t('Note (optional)')} value={note} onChange={event => setNote(event.target.value)} slotProps={{ htmlInput: { maxLength: 200 } }} />
+          <HourRows rows={rows} onChange={setRows} />
+          {save.error && <Alert severity="error">{save.error}</Alert>}
+        </div>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>{t('Close')}</Button>
+        <Button variant="contained" onClick={() => void submit()} disabled={!ready || save.busy}>{t('Save')}</Button>
+      </DialogActions>
+    </Dialog>
   )
 }
 

@@ -368,6 +368,17 @@ html.mv-a11y-large { font-size: 118%; }
   background-size: 100% 66px;
 }
 .mv-calendar__day--editable { cursor: copy; }
+/* Numbered hours (SCH-TT-002): named in the gutter, shaded in the days that have them. */
+.mv-calendar__band {
+  position: absolute; left: 2px; width: 24px; display: flex; align-items: center; justify-content: center;
+  border-radius: 4px; background: var(--mv-subtle); color: var(--mv-text-muted); font-size: 0.7rem; font-weight: 600;
+}
+.mv-calendar__hour {
+  position: absolute; left: 0; right: 0; background: var(--mv-subtle); opacity: 0.6; pointer-events: none;
+  font-size: 0.65rem; color: var(--mv-text-muted); padding: 1px 3px;
+}
+/* Only the hour's name takes the pointer, for its times on hover; the rest of the band lets clicks through. */
+.mv-calendar__hour-name { pointer-events: auto; cursor: default; }
 .mv-calendar__closed {
   position: absolute; inset: 0; background: repeating-linear-gradient(45deg, var(--mv-subtle), var(--mv-subtle) 8px, var(--mv-background) 8px, var(--mv-background) 16px);
   color: var(--mv-text-muted); font-size: 0.8rem; padding: 8px; pointer-events: none;
@@ -437,6 +448,10 @@ html.mv-a11y-large { font-size: 118%; }
 .mv-setup__off td { color: var(--mv-text-muted); }
 .mv-setup__impact { margin: 4px 0 0; padding-left: 20px; }
 .mv-setup__period { display: block; color: var(--mv-text-muted); }
+.mv-setup__hours { margin: 12px 0 20px; }
+.mv-setup__hours .mv-status { margin-right: 4px; }
+.mv-setup__set { font-size: 0.9375rem; font-weight: 600; line-height: 1.4; margin: 0; color: var(--mv-text); }
+.mv-setup__off .mv-setup__set { color: var(--mv-text-muted); }
 .mv-setup__year { min-width: 220px; margin-top: 20px !important; }
 .mv-grow { flex: 1; }
 .mv-proposal__respond { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }

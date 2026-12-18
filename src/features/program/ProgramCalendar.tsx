@@ -20,7 +20,8 @@ import { useGroups } from '@/features/organization/queries'
 import { groupOptions } from '@/features/organization/groupOptions'
 import { usePeopleOptions } from '@/features/organization/forms'
 import { programSearchSchema } from './search'
-import { dayOfWeek, gridHours, mondayOf, placeDay, toMinutes, toTime, weekDays } from './layout'
+import { dayOfWeek, gridHours, hoursOn, mondayOf, placeDay, toMinutes, toTime, weekDays, type NumberedHour } from './layout'
+import { hourLabel, ordinal } from './hours'
 import { useCalendar, usePublication, useRooms, type CalendarItem, type Perspective } from './queries'
 import SlotDialog, { type SlotTarget } from './SlotDialog'
 import PublishDialog from './PublishDialog'
@@ -86,8 +87,16 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
   const backgrounds = data?.background ?? []
   const titles = new Map((data?.resources ?? []).map(resource => [resource.id, resource.title]))
   const days = weekDays(monday, date => items.some(item => item.date === date))
+  // Numbered hours (SCH-TT-002) on the days an enabled set lists, in the version in force that day; other days keep free time.
+  const dayHours = new Map(days.map(date => [date, hoursOn(data?.grid.hourSets ?? [], date)]))
+  const hourDays = days.filter(date => dayHours.get(date)?.length)
+  const sameHours = (hours: NumberedHour[] = []) => hours.map(hour => `${hour.startTime}-${hour.endTime}`).join()
+  // The gutter names the hours when every day with hours has the same ones; otherwise each day names its own.
+  const gutterHours = hourDays.length && hourDays.every(date => sameHours(dayHours.get(date)) === sameHours(dayHours.get(hourDays[0])))
+    ? dayHours.get(hourDays[0]) ?? [] : []
   const hours = gridHours(data?.grid.dayStart ?? '15:00', data?.grid.dayEnd ?? '21:00',
-    items.filter(item => item.startTime && item.endTime))
+    [...items.filter(item => item.startTime && item.endTime), ...hourDays.flatMap(date => dayHours.get(date) ?? [])])
+  const hourTitle = (hour: NumberedHour) => `${hourLabel({ firstHour: hour.number })} ${hour.startTime}–${hour.endTime}`
   const height = (hours.to - hours.from) * SCALE
   const top = (time: string) => (toMinutes(time) - hours.from) * SCALE
 
@@ -131,7 +140,7 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
 
   const label = (item: CalendarItem) => {
     const people = item.resourceIds.filter(resource => !resource.startsWith('group:')).map(resource => titles.get(resource)).filter(Boolean)
-    return [`${item.startTime}–${item.endTime}`, item.title, ...people].join(' · ')
+    return [`${item.startTime}–${item.endTime}`, hourLabel(item), item.title, ...people].filter(Boolean).join(' · ')
   }
 
   return (
@@ -203,7 +212,7 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
       ) : calendar.error ? (
         <p className="mv-body-s">{t('The program could not be loaded')}</p>
       ) : (
-        <div className="mv-calendar" style={{ gridTemplateColumns: `56px repeat(${days.length}, minmax(120px, 1fr))` }}>
+        <div className="mv-calendar" style={{ gridTemplateColumns: `${gutterHours.length ? 80 : 56}px repeat(${days.length}, minmax(120px, 1fr))` }}>
           <div className="mv-calendar__corner" />
           {days.map(date => (
             <div key={date} className={`mv-calendar__day-head${date === isoDate() ? ' mv-calendar__day-head--today' : ''}`}>
@@ -213,6 +222,12 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
           <div className="mv-calendar__hours" style={{ height }}>
             {Array.from({ length: (hours.to - hours.from) / 60 }, (_, index) => (
               <span key={index} style={{ top: index * 60 * SCALE }}>{toTime(hours.from + index * 60)}</span>
+            ))}
+            {gutterHours.map(hour => (
+              <div key={hour.number} className="mv-calendar__band" title={hourTitle(hour)}
+                style={{ top: top(hour.startTime), height: (toMinutes(hour.endTime) - toMinutes(hour.startTime)) * SCALE }}>
+                {ordinal(hour.number)}<span className="mv-visually-hidden"> {hour.startTime}–{hour.endTime}</span>
+              </div>
             ))}
           </div>
           {days.map(date => {
@@ -224,6 +239,16 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
                 onDragOver={event => { if (dragged.current) event.preventDefault() }}
                 onDrop={event => dropAt(date, event)}
                 title={editable ? t('Click an empty time to add a lesson') : addable ? t('Click an empty time to add an extra lesson') : undefined}>
+                {(dayHours.get(date) ?? []).map(hour => (
+                  <div key={`h${hour.number}`} className="mv-calendar__hour"
+                    style={{ top: top(hour.startTime), height: (toMinutes(hour.endTime) - toMinutes(hour.startTime)) * SCALE }}>
+                    {!gutterHours.length && (
+                      <span className="mv-calendar__hour-name" title={hourTitle(hour)}>
+                        {ordinal(hour.number)}<span className="mv-visually-hidden"> {hour.startTime}–{hour.endTime}</span>
+                      </span>
+                    )}
+                  </div>
+                ))}
                 {closed.length > 0 && <div className="mv-calendar__closed">{closed.map(entry => entry.title).join(', ')}</div>}
                 {blocks.map((entry, index) => (
                   <div key={`b${index}`} className={`mv-calendar__block mv-calendar__block--${entry.severity === 'HARD' ? 'hard' : 'soft'}`}
@@ -249,7 +274,7 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
                         top: top(item.startTime), height: Math.max(20, (toMinutes(item.endTime) - toMinutes(item.startTime)) * SCALE - 2),
                         left: `calc(${(lane / lanes) * 100}% + 2px)`, width: `calc(${100 / lanes}% - 4px)`,
                       }}>
-                      <span className="mv-calendar__time">{item.startTime}–{item.endTime}</span>
+                      <span className="mv-calendar__time">{item.startTime}–{item.endTime}{item.firstHour != null && ` · ${hourLabel(item)}`}</span>
                       <span className="mv-calendar__title">{item.title}</span>
                       {hard.length > 0 && (
                         <span className="mv-calendar__badge mv-calendar__badge--hard" title={hard.map(badge => t(CONFLICT_NAMES[badge.code] ?? badge.code)).join(', ')}>
@@ -283,7 +308,7 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
         <Dialog open onClose={() => setOpened(null)} fullWidth maxWidth="xs" aria-labelledby="lesson-dialog-title">
           <DialogTitle id="lesson-dialog-title">{opened.title}</DialogTitle>
           <DialogContent>
-            <p className="mv-body-m">{t(DAY_NAMES[dayOfWeek(opened.date)])} {formatDate(opened.date)}, {opened.startTime}–{opened.endTime}</p>
+            <p className="mv-body-m">{t(DAY_NAMES[dayOfWeek(opened.date)])} {formatDate(opened.date)}, {opened.startTime}–{opened.endTime}{opened.firstHour != null && ` (${hourLabel(opened)})`}</p>
             <p className="mv-body-s">
               {opened.resourceIds.filter(resource => !resource.startsWith('group:')).map(resource => titles.get(resource)).join(' · ')}
             </p>

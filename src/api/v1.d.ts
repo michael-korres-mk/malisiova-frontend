@@ -618,6 +618,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/program/hour-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sets of numbered hours of the active center, with their versions of hour times, oldest first. Staff (program_view) */
+        get: operations["listHourSets"];
+        put?: never;
+        /** Add a set of numbered hours with its first hour times (firstTiming required). At most one enabled set per weekday (error.hour_set_day_taken). Hours run 1..N without gaps, ascending, on 5-minute boundaries; an hour with no break before it or of unusual length is accepted with warnings. Staff (program_edit) */
+        post: operations["createHourSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/hour-sets/generate-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hours built from the active center's time settings (lesson length plus break from the day's start, while the day lasts), not saved: a starting point for a new set. Staff (program_edit) */
+        post: operations["previewHourTiming"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/hour-sets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a set's name, default weekdays, order or whether it is enabled (firstTiming is ignored; a stale version is refused, 409). Staff (program_edit) */
+        put: operations["updateHourSet"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/hour-sets/{id}/timings/{timingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Correct a version of a set's hour times. No lesson is placed by hours yet, so this moves nothing; changing the hours of lessons placed by hours comes later. Staff (program_edit) */
+        put: operations["updateHourTiming"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/program/closures": {
         parameters: {
             query?: never;
@@ -2097,6 +2166,58 @@ export interface components {
             capacity?: number | null;
             enabled: boolean;
         };
+        /** @description A numbered hour. warnings (responses only): what looks like a slip, NO_BREAK (it starts when the previous one ends) or UNUSUAL_LENGTH */
+        LessonHourView: {
+            /** Format: int32 */
+            number: number;
+            /** @example 17:00 */
+            startTime: string;
+            /** @example 17:45 */
+            endTime: string;
+            warnings?: string[] | null;
+        };
+        /** @description The hour times of a set from a date; note optional (for example "από 5/10") */
+        HourTimingRequest: {
+            /** Format: date */
+            validFrom: string;
+            note?: string | null;
+            hours: components["schemas"]["LessonHourView"][];
+        };
+        /** @description A version of a set's hour times, from validFrom until validTo (null: open) */
+        HourTimingView: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo?: string | null;
+            note?: string | null;
+            hours: components["schemas"]["LessonHourView"][];
+        };
+        /** @description A set of numbered hours of the active center. defaultDays: the weekdays it applies to unless a lesson names another set (default none). sortOrder default 0, enabled default true. firstTiming: needed when adding, ignored when changing. version: on a change, the version last read */
+        HourSetRequest: {
+            name: string;
+            defaultDays?: components["schemas"]["DayOfWeek"][] | null;
+            /** Format: int32 */
+            sortOrder?: number | null;
+            enabled?: boolean | null;
+            firstTiming?: components["schemas"]["HourTimingRequest"] | null;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        /** @description A set of numbered hours of a center with its versions of hour times, oldest first */
+        HourSetView: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            defaultDays: components["schemas"]["DayOfWeek"][];
+            /** Format: int32 */
+            sortOrder: number;
+            enabled: boolean;
+            /** Format: int64 */
+            version: number;
+            timings: components["schemas"]["HourTimingView"][];
+        };
         /** @description Days the center is closed, both ends included */
         ClosureRequest: {
             title: string;
@@ -2242,6 +2363,11 @@ export interface components {
          */
         OverrideAction: "PUBLISH" | "CREATE_SLOT" | "UPDATE_SLOT" | "CREATE_SESSION" | "UPDATE_SESSION" | "CHANGE";
         /**
+         * @description How free times are offered: runs of numbered hours, or times a step apart
+         * @enum {string}
+         */
+        SuggestionMode: "HOURS" | "FREE";
+        /**
          * @description Whose program the calendar shows
          * @enum {string}
          */
@@ -2299,7 +2425,7 @@ export interface components {
             /** Format: date */
             to: string;
         };
-        /** @description The center's time grid and day hours */
+        /** @description The center's time grid and day hours; hourSets: its enabled sets of numbered hours with the versions that overlap the range (empty when the items span several centers) */
         CalendarGrid: {
             /** Format: int32 */
             minutes: number;
@@ -2307,6 +2433,7 @@ export interface components {
             dayStart: string;
             /** @example 17:00 */
             dayEnd: string;
+            hourSets: components["schemas"]["HourSetView"][];
         };
         /** @description A group, teacher or room the items use (type GROUP, TEACHER or ROOM), with a typed id such as room:3 */
         CalendarResource: {
@@ -2340,6 +2467,12 @@ export interface components {
             /** Format: int64 */
             version: number;
             published: boolean;
+            /** Format: int64 */
+            hourSetId?: number | null;
+            /** Format: int32 */
+            firstHour?: number | null;
+            /** Format: int32 */
+            lastHour?: number | null;
         };
         /** @description A conflict on an item: the checker's code and severity */
         CalendarBadge: {
@@ -2361,7 +2494,7 @@ export interface components {
             /** Format: int64 */
             roomId?: number | null;
         };
-        /** @description A free time for a lesson: no hard conflict for its teacher, students and room. room: a free room big enough (null when the center has no rooms); softCodes: the soft rules it breaks */
+        /** @description A free time for a lesson: no hard conflict for its teacher, students and room. room: a free room big enough (null when the center has no rooms); softCodes: the soft rules it breaks; hourSetId, firstHour, lastHour: the numbered hours it takes (SCH-TT-002), null at free times */
         SuggestionView: {
             /** Format: date */
             date: string;
@@ -2371,6 +2504,12 @@ export interface components {
             endTime: string;
             room?: components["schemas"]["RefDTO"] | null;
             softCodes: string[];
+            /** Format: int64 */
+            hourSetId?: number | null;
+            /** Format: int32 */
+            firstHour?: number | null;
+            /** Format: int32 */
+            lastHour?: number | null;
         };
         /** @description Time that is not a lesson. kind CLOSED: a whole day nobody is taught, a national holiday (no resourceIds) or a center closure (center:5). kind PERSON_UNAVAILABLE (HARD) or PERSON_PREFERS_NOT (SOFT): a teacher's or student's constraint (teacher:41, student:9). kind MEETING or MEETING_BOOKED (HARD): a teacher's free or booked meeting slot. kind LESSON (only from /occupancy): another lesson of the dragged lesson's teacher, students or room. kind OTHER_COMMITMENT (HARD): the teacher or student has a lesson at another center then, without its details (only when sharing between centers is on). No times: the whole day */
         CalendarBackground: {
@@ -3956,6 +4095,123 @@ export interface operations {
             };
         };
     };
+    listHourSets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HourSetView"][];
+                };
+            };
+        };
+    };
+    createHourSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HourSetRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HourSetView"];
+                };
+            };
+        };
+    };
+    previewHourTiming: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HourTimingRequest"];
+                };
+            };
+        };
+    };
+    updateHourSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HourSetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HourSetView"];
+                };
+            };
+        };
+    };
+    updateHourTiming: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                timingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HourTimingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HourSetView"];
+                };
+            };
+        };
+    };
     listClosures: {
         parameters: {
             query?: {
@@ -4861,6 +5117,12 @@ export interface operations {
                 minutes?: number;
                 limit?: number;
                 perDay?: number;
+                /** @description HOURS: runs of numbered hours; FREE: free times a time step apart. Default: HOURS on a weekday that has a default set of hours, unless the group is one-to-one; FREE otherwise */
+                mode?: components["schemas"]["SuggestionMode"];
+                /** @description In HOURS mode, how many consecutive hours (default: the lesson's own, else the group's usual for the lesson, else from minutes) */
+                hours?: number;
+                /** @description In HOURS mode, the set to use on every day (default: each day's default set) */
+                hourSetId?: number;
             };
             header?: never;
             path?: never;
