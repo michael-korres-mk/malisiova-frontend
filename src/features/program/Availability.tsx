@@ -25,7 +25,10 @@ import { useSession } from '@/lib/session'
 import { successToast } from '@/lib/toast'
 import type { components } from '@/api/v1'
 import { ALL, usePeopleOptions } from '@/features/organization/forms'
-import { PROGRAM_KEY } from './queries'
+import { PROGRAM_KEY, useHourSets } from './queries'
+import { ordinal } from './hours'
+import { dayOfWeek } from './layout'
+import { hoursOf } from './timeChoice'
 import { CONSTRAINT_KIND_NAMES, CONSTRAINT_SOURCE_NAMES, DAY_NAMES, DAYS } from './texts'
 
 type ConstraintView = components['schemas']['ConstraintView']
@@ -342,6 +345,10 @@ function ConstraintDialog({ constraint, center, childId, onClose }: {
   const [note, setNote] = useState(constraint?.note ?? '')
   const [noteShared, setNoteShared] = useState(constraint?.noteShared ?? true)
   const [confirm, setConfirm] = useState(false)
+  // A shortcut to the times of the center's numbered hours on that weekday (SCH-TT-002, slice H5); times stay the rule.
+  const hourSets = useHourSets()
+  const asOf = fromDate || new Date().toLocaleDateString('sv-SE')
+  const dayHours = hoursOf(Array.isArray(hourSets.data) ? hourSets.data : [], weekly ? day : dayOfWeek(asOf), asOf).hours
   // The secretariat enters one for a teacher or a student of the center.
   const teachers = usePeopleOptions('v1/teachers', center && !constraint && hasAuthority('structure_edit'))
   const students = useQuery({
@@ -415,6 +422,19 @@ function ConstraintDialog({ constraint, center, childId, onClose }: {
             <div className="mv-slot-form__pair">
               <TextField type="time" label={t('From time')} value={startTime} onChange={event => setStartTime(event.target.value)} required slotProps={{ inputLabel: { shrink: true } }} />
               <TextField type="time" label={t('Until time')} value={endTime} onChange={event => setEndTime(event.target.value)} required slotProps={{ inputLabel: { shrink: true } }} />
+            </div>
+          )}
+          {timed && dayHours.length > 0 && (
+            <div className="mv-slot-form__pair">
+              <TextField select label={t('From hour')} value={dayHours.find(hour => hour.startTime === startTime)?.number ?? ''}
+                onChange={event => setStartTime(dayHours.find(hour => hour.number === Number(event.target.value))?.startTime ?? startTime)}
+                helperText={t('Fills the times')}>
+                {dayHours.map(hour => <MenuItem key={hour.number} value={hour.number}>{`${ordinal(hour.number)} (${hour.startTime})`}</MenuItem>)}
+              </TextField>
+              <TextField select label={t('Until hour')} value={dayHours.find(hour => hour.endTime === endTime)?.number ?? ''}
+                onChange={event => setEndTime(dayHours.find(hour => hour.number === Number(event.target.value))?.endTime ?? endTime)}>
+                {dayHours.map(hour => <MenuItem key={hour.number} value={hour.number}>{`${ordinal(hour.number)} (${hour.endTime})`}</MenuItem>)}
+              </TextField>
             </div>
           )}
           <div className="mv-slot-form__pair">

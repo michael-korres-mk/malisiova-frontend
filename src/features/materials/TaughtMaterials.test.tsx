@@ -23,7 +23,7 @@ const list = {
   items: [item(1, 'Βιβλίο', { used: true, children: [item(2, 'Κεφάλαιο 1', { parentId: 1 }), item(4, 'Κεφάλαιο 2', { parentId: 1, hidden: true })] })],
 }
 const lesson = {
-  sessionId: 40, date: '2026-12-15', startTime: '16:00', endTime: '16:45', group: ref(5, 'Α1'), gradeLevel: ref(2, 'Α Γυμνασίου'),
+  sessionId: 40, date: '2026-12-15', startTime: '16:00', endTime: '16:45', firstHour: 2, lastHour: 2, group: ref(5, 'Α1'), gradeLevel: ref(2, 'Α Γυμνασίου'),
   lesson: ref(3, 'Μαθηματικά'), teacher: ref(1, 'Καθηγητής'), items: [], notes: null, files: [], recordedBy: null,
 }
 
@@ -42,7 +42,7 @@ describe('taught material', () => {
     vi.mocked(api.put).mockImplementation(() => Promise.resolve({ data: { ...lesson, items: [{ id: 2, path: 'Βιβλίο › Κεφάλαιο 1' }] } }))
     const { user } = await renderPage(<MaterialEdit area="admin" id="40" search={{}} />)
 
-    await screen.findByText('Μαθηματικά · Α1 · 15/12/2026 16:00–16:45')
+    await screen.findByText('Μαθηματικά · Α1 · 15/12/2026 2η (16:00–16:45)')
     expect(api.get).toHaveBeenCalledWith('v1/materials/lists', { params: { lessonId: 3, gradeLevelId: 2 } })
     await user.click(screen.getByRole('combobox', { name: /Ύλη που διδάχθηκε/ }))
     // Hidden items are not offered; the place of each item is shown.

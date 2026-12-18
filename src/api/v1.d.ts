@@ -713,7 +713,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Change the hours of a set from validFrom on (SCH-TT-002, slice H3): new hour times, in force from that date in every school year. validFrom must be after today (error.hour_timing_not_future) and not the date of other hour times of the set (error.hour_timing_date_taken); every lesson by these hours from then on must find its hours (HOUR_UNKNOWN). In each published school year one program change: lines by these hours follow from that date (their lessons keep their ids), dated lessons by them move, conflicts are checked (hard ones need overrideReason) and those affected are told; draft years simply read the new times. Open proposals whose times move are marked and asked again. Undo any of the changes (POST /v1/program/changes/{id}/revert) until validFrom to revoke the hour times; the changes of the other years are undone with it. Staff (program_edit) */
+        /** Change the hours of a set from validFrom on (SCH-TT-002, slice H3): new hour times, in force from that date in every school year. validFrom must be after today (error.hour_timing_not_future) and not the date of other hour times of the set (error.hour_timing_date_taken); every lesson by these hours from then on must find its hours (error.hour_dropped names the lesson: move or end it first; the same refuses an undo while lessons use hours the old times lack). In each published school year one program change: lines by these hours follow from that date (their lessons keep their ids), dated lessons by them move, conflicts are checked (hard ones need overrideReason) and those affected are told; draft years simply read the new times. Open proposals whose times move are marked and asked again. Undo any of the changes (POST /v1/program/changes/{id}/revert) until validFrom to revoke the hour times; the changes of the other years are undone with it. Staff (program_edit) */
         post: operations["addHourTiming"];
         delete?: never;
         options?: never;
@@ -1690,6 +1690,13 @@ export interface components {
             startTime: string;
             /** @example 16:00 */
             endTime: string;
+            /**
+             * Format: int32
+             * @description Its first numbered hour (SCH-TT-002); null at free times
+             */
+            firstHour?: number | null;
+            /** Format: int32 */
+            lastHour?: number | null;
             group: components["schemas"]["RefDTO"];
             gradeLevel: components["schemas"]["RefDTO"];
             lesson: components["schemas"]["RefDTO"];
@@ -2513,7 +2520,7 @@ export interface components {
             /** Format: int32 */
             lastHour?: number | null;
         };
-        /** @description A rule break (SCH-CHK-001), reported and never blocking in a draft (plan D7); once the program is published, saving with HARD ones needs an override reason (approval item 48). code is stable: TEACHER_CLASH, ROOM_CLASH, STUDENT_CLASH, ROOM_CAPACITY, CLOSED, PERSON_UNAVAILABLE, TEACHER_MEETING (a free meeting slot), TEACHER_MEETING_BOOKED (a booked meeting; plan D11), OTHER_COMMITMENT (the teacher or a student has a lesson at another center then, no details; only when sharing between centers is on) (hard), OUTSIDE_DAY_HOURS, PERSON_PREFERS_NOT (soft); more may be added; message is its text in the request language; the ids name the other slots, sessions, students and meetings involved */
+        /** @description A rule break (SCH-CHK-001), reported and never blocking in a draft (plan D7); once the program is published, saving with HARD ones needs an override reason (approval item 48). code is stable: TEACHER_CLASH, ROOM_CLASH, STUDENT_CLASH, ROOM_CAPACITY, CLOSED, PERSON_UNAVAILABLE, TEACHER_MEETING (a free meeting slot), TEACHER_MEETING_BOOKED (a booked meeting; plan D11), OTHER_COMMITMENT (the teacher or a student has a lesson at another center then, no details; only when sharing between centers is on) (hard), OUTSIDE_DAY_HOURS, OFF_HOURS, PERSON_PREFERS_NOT (soft); more may be added; message is its text in the request language; the ids name the other slots, sessions, students and meetings involved */
         ViolationView: {
             code: string;
             severity: components["schemas"]["Severity"];

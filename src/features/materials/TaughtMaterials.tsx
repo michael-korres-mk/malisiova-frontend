@@ -19,6 +19,10 @@ import { dayLessonOptions, useDayLessons } from '@/features/attendance/dayLesson
 import type { Area } from '@/features/announcements/Announcements'
 import { itemOptions, useMaterialList, type MaterialItemRef } from './lists'
 import { tKey } from '@/lib/i18n'
+import { hourTimes } from '@/features/program/hours'
+import type { components } from '@/api/v1'
+
+type TaughtLessonView = components['schemas']['TaughtLessonView']
 
 const listPath = (area: Area) => `/${area}/taught-materials-list` as const
 const editPath = (area: Area) => `/${area}/taught-materials-edit/{-$id}` as const
@@ -75,7 +79,7 @@ function TaughtLessons({ area }: { area: Area }) {
       rowKey={row => row.sessionId}
       columns={[
         { key: 'date', title: t('Taught Date'), format: 'date' },
-        { key: 'startTime', title: t('Time') },
+        { key: 'startTime', title: t('Time'), format: (_value, row) => hourTimes(row as unknown as TaughtLessonView) },
         { key: 'lesson.title', title: t('Lesson') },
         { key: 'group.title', title: t('Department') },
         { key: 'items', title: t('Material items'), sortable: false, format: value => itemsText(value as MaterialItemRef[]) },
@@ -174,7 +178,7 @@ export function MaterialEdit({ area, id, search }: { area: Area; id?: string; se
       emptyText: dayLessons.isLoading ? t('Loading…') : t('No lessons that day'), colSize: 4 },
   ]
   const lessonText = record.sessionId
-    ? `${record.lesson?.title} · ${record.group?.title} · ${formatDate(record.date)} ${record.startTime}–${record.endTime}`
+    ? `${record.lesson?.title} · ${record.group?.title} · ${formatDate(record.date)} ${hourTimes(record as unknown as TaughtLessonView)}`
     : undefined
   const fields: FieldConfig[] = [
     { id: 'itemIds', type: 'select', multiple: true, label: t('Material items'), options,
