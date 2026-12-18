@@ -17,6 +17,7 @@ import { successToast } from '@/lib/toast'
 import { formatDateTime, formatDate } from '@/lib/format'
 import { useSession } from '@/lib/session'
 import { PROGRAM_KEY, type ViolationView } from './queries'
+import type { components } from '@/api/v1'
 import { useChanges, usePendingNotices, violationsOf, type ChangeStatus, type ChangeView, type PendingNoticeView } from './changes'
 import { changesSearchSchema } from './search'
 import Violations from './Violations'
@@ -76,13 +77,10 @@ export default function ChangeHistory() {
                     {change.revertsId && <span className="mv-body-s">{t('Undoes change {id}', { id: change.revertsId })}</span>}
                     <span className="mv-body-s mv-changes__number">#{change.id}</span>
                   </div>
-                  <ul className="mv-change__steps">
-                    {change.operations.map(step => (
-                      <li key={step.position}>
-                        <strong>{t(OPERATION_NAMES[step.type] ?? step.type)}</strong> · {step.label}: {step.before} → {step.after}
-                      </li>
-                    ))}
-                  </ul>
+                  <Steps change={change} />
+                  {change.relatedIds.length > 0 && (
+                    <p className="mv-body-s">{t('Goes with changes {ids} of other school years', { ids: change.relatedIds.map(id => `#${id}`).join(', ') })}</p>
+                  )}
                   {change.note && <p className="mv-body-s">{t('Note')}: {change.note}</p>}
                   {change.overrideReason && <p className="mv-body-s">{t('Applied despite conflicts')}: {change.overrideReason}</p>}
                   <div className="mv-changes__foot">
@@ -97,6 +95,43 @@ export default function ChangeHistory() {
           )}
       {undoing && <UndoDialog change={undoing} onClose={() => setUndoing(null)} />}
     </section>
+  )
+}
+
+type OperationView = components['schemas']['OperationView']
+
+/** A change's steps: those it came with (the first 50), the rest read on demand (a change of the hours may have hundreds). */
+function Steps({ change }: { change: ChangeView }) {
+  const { t } = useTranslation()
+  const [all, setAll] = useState<OperationView[] | null>(null)
+  const [error, setError] = useState('')
+  const more = change.stepCount - change.operations.length
+  const load = async () => {
+    setError('')
+    try {
+      const steps: OperationView[] = []
+      for (let page = 0; steps.length < change.stepCount; page++) {
+        const { data } = await api.get<OperationView[]>(`v1/program/changes/${change.id}/steps`, { params: { page, size: 200 } })
+        if (!data.length) break
+        steps.push(...data)
+      }
+      setAll(steps)
+    } catch (failure) {
+      setError(apiErrorMessage(failure) || t('Something went wrong, please try again'))
+    }
+  }
+  return (
+    <>
+      <ul className="mv-change__steps">
+        {(all ?? change.operations).map(step => (
+          <li key={step.position}>
+            <strong>{t(OPERATION_NAMES[step.type] ?? step.type)}</strong> · {step.label}: {step.before} → {step.after}
+          </li>
+        ))}
+      </ul>
+      {!all && more > 0 && <Button size="small" onClick={() => void load()}>{t('Show {count} more steps', { count: more })}</Button>}
+      {error && <Alert severity="error">{error}</Alert>}
+    </>
   )
 }
 
@@ -175,6 +210,9 @@ function UndoDialog({ change, onClose }: { change: ChangeView; onClose: () => vo
       <DialogTitle id="undo-dialog-title">{t('Undo change {id}', { id: change.id })}</DialogTitle>
       <DialogContent>
         <p className="mv-body-m">{t('Undo help')}</p>
+        {change.hourTimingId != null && (
+          <p className="mv-body-s">{t('Undo hours help')}{change.relatedIds.length > 0 && ` ${t('It undoes changes {ids} too', { ids: change.relatedIds.map(id => `#${id}`).join(', ') })}`}</p>
+        )}
         <ul className="mv-change__steps">
           {change.operations.map(step => <li key={step.position}>{step.label}: {step.after} → {step.before}</li>)}
         </ul>

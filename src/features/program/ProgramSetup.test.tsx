@@ -160,6 +160,36 @@ describe('program setup', () => {
     expect(within(section).queryByRole('button')).not.toBeInTheDocument()
   })
 
+  it('sets new hours from a later date, shows what moves and asks a reason for hard conflicts', async () => {
+    signIn(['program_view', 'program_edit', 'program_changes_edit'])
+    const impact = {
+      validFrom: '2027-02-02', hasHard: true, proposalsAffected: [],
+      years: [{ schoolYear: { id: 1, title: '2026-2027', enabled: true }, published: true, stepCount: 2, hasHard: true,
+        operations: [
+          { position: 1, type: 'RETIME_HOURS', label: 'Ώρες μαθημάτων: Απογευματινό', before: '1η 15:15–16:00', after: 'από 02/02/2027: 1η 15:20–16:05' },
+          { position: 2, type: 'FOLLOW_HOURS', label: 'Μαθηματικά — Α1', before: 'κάθε Τρίτη 1η ώρα (15:15–16:00)', after: 'από 02/02/2027: κάθε Τρίτη 1η ώρα (15:20–16:05)' }],
+        violations: [{ code: 'TEACHER_CLASH', severity: 'HARD', message: 'Ο καθηγητής έχει άλλο μάθημα' }] }],
+    }
+    vi.mocked(api.post).mockImplementation(path => Promise.resolve({ data: path.endsWith('/check') ? impact : { changes: [{ id: 9 }] } }))
+    const { user } = await renderPage(<ProgramSetup />, { path: '/admin/program-setup' })
+    const section = await screen.findByRole('region', { name: 'Ώρες μαθημάτων' })
+    await user.click(await within(section).findByRole('button', { name: 'Νέες ώρες: Απογευματινό' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Νέες ώρες: Απογευματινό' })
+    fireEvent.change(within(dialog).getByLabelText(/Ισχύει από/), { target: { value: '2027-02-02' } })
+    fireEvent.change(within(dialog).getByLabelText('1η ώρα: έναρξη'), { target: { value: '15:20' } })
+    expect(await within(dialog).findByText(/κάθε Τρίτη 1η ώρα \(15:20–16:05\)/, undefined, { timeout: 4000 })).toBeInTheDocument()
+    expect(within(dialog).getByText(/Ακολουθεί τις ώρες/)).toBeInTheDocument()
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('v1/program/hour-sets/2/timings/check', expect.objectContaining({ validFrom: '2027-02-02' })), { timeout: 4000 })
+    const save = within(dialog).getByRole('button', { name: 'Αποθήκευση' })
+    expect(save).toBeDisabled()
+    await user.type(within(dialog).getByRole('textbox', { name: /Γιατί εφαρμόζεται/ }), 'Νέο ωράριο')
+    await user.click(save)
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('v1/program/hour-sets/2/timings', expect.objectContaining({
+      validFrom: '2027-02-02', overrideReason: 'Νέο ωράριο', notifyPeople: true,
+      hours: expect.arrayContaining([{ number: 1, startTime: '15:20', endTime: '16:00' }]),
+    })))
+  })
+
   it('creates the first hours from the free times', async () => {
     signIn(['program_view', 'program_edit'])
     answer({ 'v1/program/hour-sets': [] })

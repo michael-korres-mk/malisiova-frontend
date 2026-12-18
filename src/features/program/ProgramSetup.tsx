@@ -23,10 +23,12 @@ import { useSession } from '@/lib/session'
 import { successToast } from '@/lib/toast'
 import type { components } from '@/api/v1'
 import { useCurrentSchoolYear, useSchoolYears } from '@/features/organization/queries'
-import { PROGRAM_KEY, useHourSets, useRooms, type HourSetView, type HourTimingRequest, type HourTimingView, type LessonHourView, type RoomView } from './queries'
+import { PROGRAM_KEY, useHourSets, useRooms, type HourSetView, type HourTimingImpactView, type HourTimingRequest, type HourTimingResult, type HourTimingView, type LessonHourView, type RoomView } from './queries'
 import { DAY_NAMES, DAYS, HOLIDAY_KIND_NAMES, HOUR_WARNING_NAMES } from './texts'
 import { breakBefore, timingOn, toMinutes, toTime } from './layout'
 import { ordinal } from './hours'
+import Violations from './Violations'
+import { OPERATION_NAMES } from './texts'
 
 type SettingsView = components['schemas']['ProgramSettingsView']
 type ClosureView = components['schemas']['ClosureView']
@@ -212,13 +214,15 @@ const dayList = (days: string[], t: (key: string) => string) =>
 
 /**
  * The center's numbered hours (SCH-TT-002): sets such as afternoon and morning hours, each with its weekdays and its
- * hours 1η..Nη in the version in force. Lessons are not placed by hours yet, so correcting hours moves no lesson.
+ * hours 1η..Nη in the version in force. New hours from a later date move the lessons by them (slice H3); a correction in
+ * place is for hours no published lesson takes yet.
  */
 function Hours({ canEdit, firstDay }: { canEdit: boolean; firstDay?: string }) {
   const { t } = useTranslation()
   const sets = useHourSets()
   const [editing, setEditing] = useState<{ set: HourSetView | null; generated?: HourRow[] } | null>(null)
   const [correcting, setCorrecting] = useState<{ set: HourSetView; timing: HourTimingView } | null>(null)
+  const [changing, setChanging] = useState<{ set: HourSetView; timing: HourTimingView } | null>(null)
   const [error, setError] = useState('')
   /** A new set whose hours start from the free-time settings. */
   const generate = async () => {
@@ -254,6 +258,11 @@ function Hours({ canEdit, firstDay }: { canEdit: boolean; firstDay?: string }) {
                   {t('Correct the hours')}
                 </Button>
               )}
+              {canEdit && timing && (
+                <Button size="small" onClick={() => setChanging({ set, timing })} aria-label={t('New hours of {name}', { name: set.name })}>
+                  {t('New hours from…')}
+                </Button>
+              )}
             </div>
             <p className="mv-body-s">
               {t('Default days')}: {dayList(set.defaultDays, t)}
@@ -269,6 +278,7 @@ function Hours({ canEdit, firstDay }: { canEdit: boolean; firstDay?: string }) {
           onStale={message => { setEditing(null); setError(message) }} />
       )}
       {correcting && <HourTimingDialog set={correcting.set} timing={correcting.timing} onClose={() => setCorrecting(null)} />}
+      {changing && <NewHoursDialog set={changing.set} timing={changing.timing} onClose={() => setChanging(null)} />}
     </section>
   )
 }
@@ -438,7 +448,7 @@ function HourSetDialog({ set, generated, firstDay, onClose, onStale }: {
   )
 }
 
-/** Corrects a version of a set's hours in place; no lesson is placed by hours yet, so none moves. */
+/** Corrects a version of a set's hours in place, while no published lesson takes them (none moves). */
 function HourTimingDialog({ set, timing, onClose }: { set: HourSetView; timing: HourTimingView; onClose: () => void }) {
   const { t } = useTranslation()
   const save = useSave()
@@ -466,6 +476,134 @@ function HourTimingDialog({ set, timing, onClose }: { set: HourSetView; timing: 
       <DialogActions>
         <Button onClick={onClose}>{t('Close')}</Button>
         <Button variant="contained" onClick={() => void submit()} disabled={!ready || save.busy}>{t('Save')}</Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+/** The day after a date (YYYY-MM-DD). */
+const nextDay = (date: string) => {
+  const day = new Date(`${date}T12:00:00`)
+  day.setDate(day.getDate() + 1)
+  return isoDate(day)
+}
+
+/**
+ * New hours of a set from a later date (SCH-TT-002, slice H3): lessons by these hours follow from that date, in a
+ * program change per published school year (undone from the history until that date), draft years just read them, and
+ * open proposals whose times move are asked again. What it would do is checked as the hours are typed.
+ */
+function NewHoursDialog({ set, timing, onClose }: { set: HourSetView; timing: HourTimingView; onClose: () => void }) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const tomorrow = nextDay(isoDate())
+  const [validFrom, setValidFrom] = useState(tomorrow)
+  const [note, setNote] = useState('')
+  const [reason, setReason] = useState('')
+  const [overrideReason, setOverrideReason] = useState('')
+  const [notify, setNotify] = useState(true)
+  const [rows, setRows] = useState<HourRow[]>(timing.hours)
+  const [impact, setImpact] = useState<HourTimingImpactView | null>(null)
+  const [refused, setRefused] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const ready = validFrom >= tomorrow && complete(rows)
+  const checkKey = ready ? JSON.stringify({ validFrom, hours: numbered(rows) }) : ''
+
+  useEffect(() => {
+    if (!checkKey) return
+    let current = true
+    const timer = setTimeout(() => {
+      api.post<HourTimingImpactView>(`${HOUR_SETS}/${set.id}/timings/check`, JSON.parse(checkKey))
+        .then(response => { if (current) { setImpact(response.data); setRefused('') } })
+        .catch(failure => {
+          if (!current) return
+          setImpact(null)
+          setRefused(apiErrorMessage(failure) || t('Something went wrong, please try again'))
+        })
+    }, 400)
+    return () => { current = false; clearTimeout(timer) }
+  }, [checkKey, set.id, t])
+
+  const shown = checkKey ? impact : null
+  const hard = !!shown?.hasHard
+  const save = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const { data } = await api.post<HourTimingResult>(`${HOUR_SETS}/${set.id}/timings`, {
+        validFrom, note: note.trim() || null, hours: numbered(rows), reason: reason.trim() || null,
+        overrideReason: overrideReason.trim() || null, notifyPeople: notify,
+      })
+      await queryClient.invalidateQueries({ queryKey: [PROGRAM_KEY] })
+      successToast(t('The new hours were saved; changes: {count}', { count: data.changes.length }))
+      onClose()
+    } catch (failure) {
+      setError(apiErrorMessage(failure) || t('Something went wrong, please try again'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Dialog open onClose={onClose} fullWidth maxWidth="md" aria-labelledby="new-hours-dialog-title">
+      <DialogTitle id="new-hours-dialog-title">{t('New hours of {name}', { name: set.name })}</DialogTitle>
+      <DialogContent>
+        <div className="mv-slot-form">
+          <p className="mv-body-s">{t('New hours help')}</p>
+          <TextField type="date" label={t('In force from')} value={validFrom} onChange={event => setValidFrom(event.target.value)} required
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: tomorrow } }}
+            helperText={validFrom < tomorrow ? t('From tomorrow on') : undefined} error={validFrom < tomorrow} />
+          <TextField label={t('Note (optional)')} value={note} onChange={event => setNote(event.target.value)} slotProps={{ htmlInput: { maxLength: 200 } }} />
+          <HourRows rows={rows} onChange={setRows} />
+          <TextField label={t('Reason (optional)')} value={reason} onChange={event => setReason(event.target.value)}
+            helperText={t('Shown in the history and to those told')} slotProps={{ htmlInput: { maxLength: 1000 } }} />
+          {refused && <Alert severity="warning">{refused}</Alert>}
+          {shown && (
+            <section aria-label={t('What changes')}>
+              {!shown.years.length && !shown.proposalsAffected.length && <p className="mv-body-s">{t('No lesson moves')}</p>}
+              {shown.years.map(year => (
+                <div key={year.schoolYear.id}>
+                  <h3 className="mv-heading-s">
+                    {year.schoolYear.title} · {year.published ? t('Published: a change, those affected are told') : t('Draft: it just reads the new hours')}
+                  </h3>
+                  <ul className="mv-change__steps">
+                    {year.operations.map(step => (
+                      <li key={step.position}><strong>{t(OPERATION_NAMES[step.type] ?? step.type)}</strong> · {step.label}: {step.before} → {step.after}</li>
+                    ))}
+                  </ul>
+                  {year.stepCount > year.operations.length && (
+                    <p className="mv-body-s">{t('And {count} more steps', { count: year.stepCount - year.operations.length })}</p>
+                  )}
+                  <Violations violations={year.violations} />
+                </div>
+              ))}
+              {shown.proposalsAffected.length > 0 && (
+                <div>
+                  <h3 className="mv-heading-s">{t('Open proposals asked again')}</h3>
+                  <ul className="mv-change__steps">
+                    {shown.proposalsAffected.map(proposal => (
+                      <li key={proposal.changeId}>
+                        #{proposal.changeId} {proposal.title}: {proposal.steps.map(step => `${step.label} ${step.timesChanged ?? ''}`).join('; ')}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          )}
+          {hard && (
+            <TextField required multiline minRows={2} label={t('Why apply it despite the conflicts')} value={overrideReason}
+              onChange={event => setOverrideReason(event.target.value)} slotProps={{ htmlInput: { maxLength: 1000 } }} />
+          )}
+          <FormControlLabel control={<Checkbox checked={notify} onChange={event => setNotify(event.target.checked)} />} label={t('Tell those affected')} />
+          {error && <Alert severity="error">{error}</Alert>}
+        </div>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>{t('Close')}</Button>
+        <Button variant="contained" onClick={() => void save()}
+          disabled={!ready || !shown || busy || (hard && !overrideReason.trim())}>{t('Save')}</Button>
       </DialogActions>
     </Dialog>
   )

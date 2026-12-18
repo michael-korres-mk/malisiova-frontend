@@ -39,7 +39,7 @@ const change = {
   operations: [{ position: 1, type: 'MOVE_SESSION', sessionId: 12, label: 'Μαθηματικά — Α1', before: 'Δευ 21/12 16:00–16:45', after: 'Τετ 23/12 17:00–17:45' }],
   notified: 3, createdBy: ref(2, 'Admin'), createdAt: '2026-12-17T11:30:00', revertsId: null, revertedById: null, revertible: true,
   violations: [], respondBy: null, revision: 1, stage: null, finalizeReason: null, closedBy: null, closedAt: null, responses: [],
-  studentCounts: null, availableActions: ['revert'],
+  studentCounts: null, availableActions: ['revert'], stepCount: 1, hourTimingId: null, relatedIds: [],
 }
 const notice = { id: 5, recipient: ref(30, 'Γονέας'), label: 'Μαθηματικά — Α1', before: 'Δευ 16:00', after: 'Τετ 17:00',
   lessonDate: '2026-12-21', dueAt: '2026-12-17T11:40:00', digest: false }

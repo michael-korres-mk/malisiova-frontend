@@ -670,6 +670,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/program/hour-sets/{id}/timings/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What new hour times from validFrom would do, nothing saved (SCH-TT-002, slice H3): per school year the lines that follow, the dated lessons moved and the conflicts, and the open proposals asked again. Same checks as saving. Staff (program_edit) */
+        post: operations["checkHourTiming"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/hour-sets/{id}/timings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change the hours of a set from validFrom on (SCH-TT-002, slice H3): new hour times, in force from that date in every school year. validFrom must be after today (error.hour_timing_not_future) and not the date of other hour times of the set (error.hour_timing_date_taken); every lesson by these hours from then on must find its hours (HOUR_UNKNOWN). In each published school year one program change: lines by these hours follow from that date (their lessons keep their ids), dated lessons by them move, conflicts are checked (hard ones need overrideReason) and those affected are told; draft years simply read the new times. Open proposals whose times move are marked and asked again. Undo any of the changes (POST /v1/program/changes/{id}/revert) until validFrom to revoke the hour times; the changes of the other years are undone with it. Staff (program_edit) */
+        post: operations["addHourTiming"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/program/hour-sets/{id}/timings/{timingId}": {
         parameters: {
             query?: never;
@@ -678,7 +712,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Correct a version of a set's hour times in place, only while no timetable line, lesson or open proposal step takes the set's hours (it then moves nothing); otherwise refused (HOUR_SET_IN_USE): hours in use change through a change of the hours (later slice). A set has one version for now. Staff (program_edit) */
+        /** Correct a version of a set's hour times in place (validFrom and hours), only while no line of a published program and no dated lesson takes the set's hours within its period (it then moves nothing; draft lines simply read the new times); otherwise refused (HOUR_SET_IN_USE): hours in use change through POST .../timings. Open proposals whose times move are marked and asked again. Staff (program_edit) */
         put: operations["updateHourTiming"];
         post?: never;
         delete?: never;
@@ -942,6 +976,23 @@ export interface paths {
         };
         /** A change with its steps, or a proposal's tile: the secretariat, the proposer and those who answer it may read it; for the secretariat an OPEN proposal is checked again */
         get: operations["getChange"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/program/changes/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A page of a change's steps, in order (a change of the hours may have hundreds): page from 0, size 1..200 (default 50). Read like the change */
+        get: operations["listChangeSteps"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2198,12 +2249,48 @@ export interface components {
             endTime: string;
             warnings?: string[] | null;
         };
-        /** @description The hour times of a set from a date; note optional (for example "από 5/10") */
+        /** @description The hour times of a set from a date; note optional (for example "από 5/10"). For a change of the hours (POST .../timings): reason (the changes' note; default the note), overrideReason (needed for hard conflicts in a published year), notifyPeople (default true) and sendNow (default false), as for a program change */
         HourTimingRequest: {
             /** Format: date */
             validFrom: string;
             note?: string | null;
             hours: components["schemas"]["LessonHourView"][];
+            reason?: string | null;
+            overrideReason?: string | null;
+            notifyPeople?: boolean | null;
+            sendNow?: boolean | null;
+        };
+        /** @description What a change of the hours does in one school year: published, its steps (the first 50 of stepCount: the header, each line that follows, each dated lesson moved) and their conflicts; a draft year only lists its lines and conflicts (nothing is recorded) */
+        HourTimingYearView: {
+            schoolYear: components["schemas"]["RefDTO"];
+            published: boolean;
+            /** Format: int32 */
+            stepCount: number;
+            operations: components["schemas"]["OperationView"][];
+            violations: components["schemas"]["ViolationView"][];
+            hasHard: boolean;
+        };
+        /** @description An open proposal whose steps' times a change of the hours moves (each such step with timesChanged): its answers are asked again */
+        ProposalTimesView: {
+            /** Format: int64 */
+            changeId: number;
+            title: string;
+            steps: components["schemas"]["OperationView"][];
+        };
+        /** @description What new hour times would do (nothing is saved): per school year, and the open proposals asked again */
+        HourTimingImpactView: {
+            /** Format: date */
+            validFrom: string;
+            years: components["schemas"]["HourTimingYearView"][];
+            proposalsAffected: components["schemas"]["ProposalTimesView"][];
+            hasHard: boolean;
+        };
+        /** @description New hour times saved: the version, one change per published school year (undo any of them to undo all), the draft years and the open proposals asked again */
+        HourTimingResult: {
+            timing: components["schemas"]["HourTimingView"];
+            changes: components["schemas"]["ChangeView"][];
+            draftYears: components["schemas"]["HourTimingYearView"][];
+            proposalsAffected: components["schemas"]["ProposalTimesView"][];
         };
         /** @description A version of a set's hour times, from validFrom until validTo (null: open) */
         HourTimingView: {
@@ -2753,10 +2840,10 @@ export interface components {
             pending: number;
         };
         /**
-         * @description A step of a change. REMOVE_MEETING_SLOT and CANCEL_MEETING clear a teacher's meeting out of a lesson's way (SCH-MTG-001, plan D11). SET_SLOT_HOURS gives a free-time line the numbered hours its times already are (SCH-TT-002). RESTORE_SESSION, REMOVE_SESSION, RESTORE_SLOT_END, REMOVE_SLOT, RESTORE_MEETING_SLOT, RESTORE_MEETING and CLEAR_SLOT_HOURS are written only by undo
+         * @description A step of a change. REMOVE_MEETING_SLOT and CANCEL_MEETING clear a teacher's meeting out of a lesson's way (SCH-MTG-001, plan D11). SET_SLOT_HOURS gives a free-time line the numbered hours its times already are (SCH-TT-002). RESTORE_SESSION, REMOVE_SESSION, RESTORE_SLOT_END, REMOVE_SLOT, RESTORE_MEETING_SLOT, RESTORE_MEETING, CLEAR_SLOT_HOURS and REMOVE_HOUR_TIMING are written only by undo. RETIME_HOURS (a change of the hours of a set) and FOLLOW_HOURS (a line that follows it) are written only by POST /v1/program/hour-sets/{id}/timings; none of these may be asked for (OPERATION_NOT_ALLOWED). Clients show unknown types with a plain label
          * @enum {string}
          */
-        ChangeOperationType: "MOVE_SESSION" | "CHANGE_ROOM" | "CHANGE_TEACHER" | "CANCEL_SESSION" | "ADD_SESSION" | "CHANGE_PARTICIPANTS" | "CHANGE_SLOT_FROM" | "END_SLOT_FROM" | "ADD_SLOT" | "REMOVE_MEETING_SLOT" | "CANCEL_MEETING" | "SET_SLOT_HOURS" | "RESTORE_SESSION" | "REMOVE_SESSION" | "RESTORE_SLOT_END" | "REMOVE_SLOT" | "RESTORE_MEETING_SLOT" | "RESTORE_MEETING" | "CLEAR_SLOT_HOURS";
+        ChangeOperationType: "MOVE_SESSION" | "CHANGE_ROOM" | "CHANGE_TEACHER" | "CANCEL_SESSION" | "ADD_SESSION" | "CHANGE_PARTICIPANTS" | "CHANGE_SLOT_FROM" | "END_SLOT_FROM" | "ADD_SLOT" | "REMOVE_MEETING_SLOT" | "CANCEL_MEETING" | "SET_SLOT_HOURS" | "RESTORE_SESSION" | "REMOVE_SESSION" | "RESTORE_SLOT_END" | "REMOVE_SLOT" | "RESTORE_MEETING_SLOT" | "RESTORE_MEETING" | "CLEAR_SLOT_HOURS" | "RETIME_HOURS" | "FOLLOW_HOURS" | "REMOVE_HOUR_TIMING";
         /** @description One step, with the fields its type uses. MOVE_SESSION: sessionId, date, startTime, endTime (default same length). CHANGE_ROOM: sessionId, roomId (none: no room). CHANGE_TEACHER: sessionId, teacherId. CANCEL_SESSION: sessionId, reason. ADD_SESSION: groupId, lessonId, teacherId, roomId, date, startTime, endTime; with makeupForId, a makeup for that canceled lesson of the same group and lesson (groupId and lessonId default to its own). CHANGE_SLOT_FROM: slotId, fromDate and any of dayOfWeek, startTime, endTime, teacherId, roomId (the line ends the day before, a new one starts). END_SLOT_FROM: slotId, fromDate. CHANGE_PARTICIPANTS: sessionId, addStudentIds (from other groups of the center), removeStudentIds (of the group), for that lesson only. ADD_SLOT: groupId, lessonId, teacherId, roomId, dayOfWeek, startTime, endTime, fromDate (a new line from that day to the end of the year). REMOVE_MEETING_SLOT: meetingId (a teacher's free meeting slot). CANCEL_MEETING: meetingId, reason (default the change's note): a booked meeting, its guardian told at once. SET_SLOT_HOURS: slotId, hourSetId (default the weekday's set), firstHour, lastHour (default as many hours as the line's length): a free-time line follows numbered hours from now on, refused unless they give its own times on every day it has left (HOURS_DIFFER_FROM_TIMES); nothing moves, nobody is told. Numbered hours (SCH-TT-002): MOVE_SESSION, ADD_SESSION, CHANGE_SLOT_FROM and ADD_SLOT take hourSetId, firstHour, lastHour instead of times (both refused, INVALID_REQUEST), resolved for the date; hourSetId defaults to the target's own set, else the weekday's; lastHour to as many hours as the target had (the same length; a makeup: the canceled lesson's; a new lesson or line: one hour). A lesson or line by hours given neither keeps its hours (on another day, their times there); given times, it leaves the hours (CHANGE_SLOT_FROM then says so). A lesson beyond the window of stored sessions has no sessionId yet: name it by slotId and occurrenceDate (its day in the timetable) instead */
         ChangeOperation: {
             type: components["schemas"]["ChangeOperationType"];
@@ -2847,6 +2934,8 @@ export interface components {
             label: string;
             before: string;
             after: string;
+            /** @description On an open proposal: the step's times moved by a change of the hours since people were asked ("17:00–17:45 → 17:05–17:50"); null otherwise */
+            timesChanged?: string | null;
         };
         /** @description Someone a change would notify: role TEACHER or GUARDIAN */
         ChangeRecipient: {
@@ -2897,6 +2986,18 @@ export interface components {
             availableActions: string[];
             /** @description An OPEN proposal's steps as they were asked, for whoever may amend it; otherwise null */
             proposedSteps?: components["schemas"]["ChangeOperation"][] | null;
+            /**
+             * Format: int32
+             * @description How many steps the change has; operations holds the first 50 (the rest: GET /v1/program/changes/{id}/steps)
+             */
+            stepCount: number;
+            /**
+             * Format: int64
+             * @description A change of the hours of a set, or its undo (SCH-TT-002): the hour times it follows
+             */
+            hourTimingId?: number | null;
+            /** @description A change of the hours: the changes of the same hour times in other school years (on an undo, their undos), undone together */
+            relatedIds: number[];
         };
     };
     responses: never;
@@ -4243,6 +4344,58 @@ export interface operations {
             };
         };
     };
+    checkHourTiming: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HourTimingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HourTimingImpactView"];
+                };
+            };
+        };
+    };
+    addHourTiming: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HourTimingRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HourTimingResult"];
+                };
+            };
+        };
+    };
     updateHourTiming: {
         parameters: {
             query?: never;
@@ -4804,6 +4957,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChangeView"];
+                };
+            };
+        };
+    };
+    listChangeSteps: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationView"][];
                 };
             };
         };

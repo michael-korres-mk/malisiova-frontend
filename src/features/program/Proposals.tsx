@@ -150,7 +150,12 @@ function ProposalCard({ change }: { change: ChangeView }) {
         {change.revision > 1 && <> · {t('Revised ({count})', { count: change.revision })}</>}
       </p>
       <ul className="mv-change__steps">
-        {change.operations.map(step => <li key={step.position}><strong>{step.label}</strong>: {step.before} → {step.after}</li>)}
+        {change.operations.map(step => (
+          <li key={step.position}>
+            <strong>{step.label}</strong>: {step.before} → {step.after}
+            {step.timesChanged && <> <span className="mv-status mv-status--warning">{t('New hours: {change}', { change: step.timesChanged })}</span></>}
+          </li>
+        ))}
       </ul>
       {change.violations.length > 0 && <Violations violations={change.violations} />}
 

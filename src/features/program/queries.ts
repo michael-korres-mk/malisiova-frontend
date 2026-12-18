@@ -14,6 +14,8 @@ export type HourSetView = components['schemas']['HourSetView']
 export type HourTimingView = components['schemas']['HourTimingView']
 export type HourTimingRequest = components['schemas']['HourTimingRequest']
 export type LessonHourView = components['schemas']['LessonHourView']
+export type HourTimingImpactView = components['schemas']['HourTimingImpactView']
+export type HourTimingResult = components['schemas']['HourTimingResult']
 export type Perspective = 'CENTER' | 'GROUP' | 'TEACHER' | 'ROOM' | 'MINE' | 'STUDENT'
 
 /** Everything the calendar shows is cached under this key, so saving a lesson or publishing refreshes it all. */
