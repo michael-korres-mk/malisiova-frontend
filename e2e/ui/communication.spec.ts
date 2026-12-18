@@ -130,9 +130,11 @@ test('the principal creates an event; the parent acknowledges it; staff see the 
   await expect(staff.locator('.desktopTable tbody tr').first()).toBeVisible()
 })
 
-test('user administration lists users and opens one read-only', async ({ browser }) => {
+test('user administration opens from the menu, lists users and opens one read-only', { tag: '@SEC-NAV-001' }, async ({ browser }) => {
   const admin = await as(browser, 'admin')
-  await admin.goto('/users-list')
+  await admin.goto('/admin')
+  await admin.locator('.mv-sidebar').getByRole('link', { name: 'Χρήστες' }).click()
+  await expect(admin).toHaveURL(/\/users-list$/)
   const rows = admin.locator('.desktopTable tbody tr')
   await expect(rows.first()).toBeVisible()
   await rows.filter({ hasText: 'teacher@malisiova.test' }).getByRole('link', { name: 'Προβολή' }).click()

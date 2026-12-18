@@ -68,6 +68,12 @@ tags:
   description: 'CUR-TM-001, CUR-TM-002 on the dated lesson (decision 72; owner 2026-12-16: replaces the record per group, lesson and date)'
 - name: Knowledge gaps
   description: 'CUR-GAP-001 (decision 74; owner 2026-12-16: a missed item only, for now): items a student missed, for the secretariat'
+- name: Office notes
+  description: 'COM-NOTE-001 (owner 2026-12-17: shared by everyone with the notes right at the center; a done note is deleted 30 days after it was marked done)'
+- name: Office calendar
+  description: 'COM-CAL-001 (owner 2026-12-17: appointments stored in Malisiova only): the office agenda with the center''s parent meetings; lessons come from /v1/program/calendar'
+- name: Office mail
+  description: 'COM-MAIL-001 (owner 2026-12-17: the school''s own webmail in a frame, one shared mailbox per center, its address set by an administrator); Malisiova never reads or sends mail'
 paths:
   /v1/school-years:
     get:
@@ -2833,6 +2839,262 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/KnowledgeGapView'
+  /v1/office/notes:
+    get:
+      tags:
+      - Office notes
+      summary: 'The active center''s office notes (office_notes_view): open ones first (SOS before TASK, then by due time, notes without one last, then newest), then, with includeDone, the done ones (latest done first) until they are deleted 30 days after being marked done'
+      operationId: listOfficeNotes
+      parameters:
+      - name: includeDone
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OfficeNoteView'
+    post:
+      tags:
+      - Office notes
+      summary: 'Add a note at the active center (office_notes_edit)'
+      operationId: createOfficeNote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveOfficeNoteRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfficeNoteView'
+  /v1/office/notes/counts:
+    get:
+      tags:
+      - Office notes
+      summary: 'How many notes of the active center are open, by priority, for the menu badge (office_notes_view)'
+      operationId: countOfficeNotes
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfficeNoteCounts'
+  /v1/office/notes/{noteId}:
+    put:
+      tags:
+      - Office notes
+      summary: 'Change a note''s priority, title, detail and due time; all four are replaced (office_notes_edit). With version, a note changed since (another version) is refused, 409 error.stale_version. A note of another center is not found'
+      operationId: updateOfficeNote
+      parameters:
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveOfficeNoteRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfficeNoteView'
+    delete:
+      tags:
+      - Office notes
+      summary: 'Delete a note, open or done (office_notes_edit)'
+      operationId: deleteOfficeNote
+      parameters:
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '204':
+          description: No Content
+  /v1/office/notes/{noteId}/done:
+    put:
+      tags:
+      - Office notes
+      summary: 'Mark a note done (the 30 days start) or open again (office_notes_edit); marking it as it already is changes nothing'
+      operationId: markOfficeNoteDone
+      parameters:
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfficeNoteDoneRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfficeNoteView'
+  /v1/office/calendar:
+    get:
+      tags:
+      - Office calendar
+      summary: 'The active center''s office agenda between two days (at most 92 apart, both included) as a neutral calendar (calendar_view): office appointments (type APPOINTMENT, id appointment:12) and, for those who also hold meetings_director_view, the booked parent meetings not canceled (type MEETING, id meeting:34, read-only). Lessons are not included: overlay /v1/program/calendar. Dates outside the years 2000 to 2100 give 400 error.date_out_of_range'
+      operationId: getOfficeCalendar
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfficeCalendarView'
+  /v1/office/appointments:
+    post:
+      tags:
+      - Office calendar
+      summary: 'Add an appointment at the active center (calendar_edit)'
+      operationId: createOfficeAppointment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveOfficeAppointmentRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfficeAppointmentView'
+  /v1/office/appointments/{appointmentId}:
+    get:
+      tags:
+      - Office calendar
+      summary: 'One appointment of the active center (calendar_view); one of another center is not found'
+      operationId: getOfficeAppointment
+      parameters:
+      - name: appointmentId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfficeAppointmentView'
+    put:
+      tags:
+      - Office calendar
+      summary: 'Change an appointment; every field is replaced (calendar_edit). With version, an appointment changed since is refused, 409 error.stale_version'
+      operationId: updateOfficeAppointment
+      parameters:
+      - name: appointmentId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveOfficeAppointmentRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfficeAppointmentView'
+    delete:
+      tags:
+      - Office calendar
+      summary: 'Delete an appointment (calendar_edit)'
+      operationId: deleteOfficeAppointment
+      parameters:
+      - name: appointmentId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '204':
+          description: No Content
+  /v1/office/mail:
+    get:
+      tags:
+      - Office mail
+      summary: 'The active center''s webmail address (mail_view); webmailUrl is null until an administrator sets it'
+      operationId: getOfficeMail
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfficeMailView'
+    put:
+      tags:
+      - Office mail
+      summary: 'Set or clear (null or empty) the active center''s webmail address (mail_edit, admin only): a full https address (error.webmail_url_invalid otherwise), at most 500 characters'
+      operationId: saveOfficeMail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveOfficeMailRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfficeMailView'
 components:
   securitySchemes:
     bearerAuth:
@@ -5642,3 +5904,319 @@ components:
           description: 'An OPEN proposal''s steps as they were asked, for whoever may amend it; otherwise null'
           items:
             $ref: '#/components/schemas/ChangeOperation'
+    OfficeNotePriority:
+      type: string
+      enum:
+      - SOS
+      - TASK
+      description: 'SOS: urgent; TASK: a pending task'
+    OfficeNoteView:
+      type: object
+      description: 'An office note of the center (COM-NOTE-001): who added it and when; a done note shows when it will be deleted'
+      required:
+      - version
+      - id
+      - priority
+      - title
+      - done
+      - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        priority:
+          $ref: '#/components/schemas/OfficeNotePriority'
+        title:
+          type: string
+        detail:
+          type: string
+          nullable: true
+        dueAt:
+          type: string
+          format: date-time
+          nullable: true
+        done:
+          type: boolean
+        doneAt:
+          type: string
+          format: date-time
+          nullable: true
+        doneBy:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+        deletedAfter:
+          type: string
+          format: date-time
+          nullable: true
+          description: 'A done note: when the nightly cleanup deletes it (doneAt plus 30 days)'
+        createdBy:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+        createdAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+          description: 'Send it back with a change; a stale one is refused (409, error.stale_version)'
+
+    SaveOfficeNoteRequest:
+      type: object
+      description: 'priority and title are needed (title at most 200 characters, detail at most 2000); detail and dueAt are optional (dueAt in the years 2000 to 2100, else error.date_out_of_range)'
+      properties:
+        priority:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/OfficeNotePriority'
+        title:
+          type: string
+          nullable: true
+        detail:
+          type: string
+          nullable: true
+        dueAt:
+          type: string
+          format: date-time
+          nullable: true
+        version:
+          type: integer
+          format: int64
+          nullable: true
+          description: 'On a change: the version last read; a newer stored one is refused (409, error.stale_version). Not checked when left out'
+
+    OfficeNoteDoneRequest:
+      type: object
+      required:
+      - done
+      properties:
+        done:
+          type: boolean
+    OfficeNoteCounts:
+      type: object
+      description: 'Open notes of the active center by priority (the menu badge shows openSos)'
+      required:
+      - openSos
+      - openTasks
+      properties:
+        openSos:
+          type: integer
+          format: int32
+        openTasks:
+          type: integer
+          format: int32
+    OfficeAppointmentKind:
+      type: string
+      enum:
+      - APPOINTMENT
+      - COUNCIL
+      - DELIVERY
+      - ENROLLMENT_INTERVIEW
+      description: 'APPOINTMENT: a meeting or appointment; COUNCIL: a teachers'' council; DELIVERY; ENROLLMENT_INTERVIEW. School events (trips, seminars) are a separate feature, not office appointments (owner, 2026-12-18)'
+    OfficeAppointmentView:
+      type: object
+      description: 'An office appointment (COM-CAL-001), stored in Malisiova only'
+      required:
+      - version
+      - id
+      - kind
+      - title
+      - start
+      - end
+      - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        kind:
+          $ref: '#/components/schemas/OfficeAppointmentKind'
+        title:
+          type: string
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        place:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        createdBy:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+        createdAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+          description: 'Send it back with a change; a stale one is refused (409, error.stale_version)'
+
+    SaveOfficeAppointmentRequest:
+      type: object
+      description: 'kind, title (at most 200 characters), start and end are needed; end after start on the same day, in the years 2000 to 2100 (error.date_out_of_range); place (at most 200) and notes (at most 2000) are optional'
+      properties:
+        kind:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/OfficeAppointmentKind'
+        title:
+          type: string
+          nullable: true
+        start:
+          type: string
+          format: date-time
+          nullable: true
+        end:
+          type: string
+          format: date-time
+          nullable: true
+        place:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        version:
+          type: integer
+          format: int64
+          nullable: true
+          description: 'On a change: the version last read; a newer stored one is refused (409, error.stale_version). Not checked when left out'
+
+    OfficeCalendarView:
+      type: object
+      description: 'The office agenda in the neutral calendar shape: local dates and times with the center''s timeZone, typed ids'
+      required:
+      - timeZone
+      - range
+      - items
+      properties:
+        timeZone:
+          type: string
+          example: Europe/Athens
+        range:
+          $ref: '#/components/schemas/CalendarRange'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfficeCalendarItem'
+    OfficeCalendarItem:
+      type: object
+      description: 'An office appointment (type APPOINTMENT, id appointment:12, kind one of OfficeAppointmentKind, availableActions open, edit and delete with calendar_edit) or a booked parent meeting (type MEETING, id meeting:34, kind PARENT_MEETING, read-only: open). state SCHEDULED; colorKey office:<kind> or meeting'
+      required:
+      - id
+      - type
+      - kind
+      - date
+      - startTime
+      - endTime
+      - title
+      - state
+      - colorKey
+      - refs
+      - availableActions
+      properties:
+        id:
+          type: string
+          example: 'appointment:12'
+        type:
+          type: string
+          example: APPOINTMENT
+        kind:
+          type: string
+          example: COUNCIL
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+          example: '10:00'
+        endTime:
+          type: string
+          example: '11:00'
+        title:
+          type: string
+        place:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        state:
+          type: string
+          example: SCHEDULED
+        colorKey:
+          type: string
+          example: 'office:COUNCIL'
+        refs:
+          $ref: '#/components/schemas/OfficeCalendarRefs'
+        availableActions:
+          type: array
+          items:
+            type: string
+        version:
+          type: integer
+          format: int64
+          nullable: true
+          description: 'An appointment''s version, to send back with a change; null for a meeting'
+
+    OfficeCalendarRefs:
+      type: object
+      description: 'Plain ids of an item: appointmentId for an appointment; meetingId, teacher, guardian and student for a meeting'
+      properties:
+        appointmentId:
+          type: integer
+          format: int64
+          nullable: true
+        meetingId:
+          type: integer
+          format: int64
+          nullable: true
+        teacher:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+        guardian:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+        student:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+    OfficeMailView:
+      type: object
+      description: 'The active center''s shared office mailbox: its webmail address, shown in a frame (or a new tab when the webmail refuses frames)'
+      required:
+      - centerId
+      - editable
+      properties:
+        centerId:
+          type: integer
+          format: int64
+        webmailUrl:
+          type: string
+          nullable: true
+          example: 'https://webmail.example.gr/'
+        editable:
+          type: boolean
+          description: 'The user holds mail_edit'
+        updatedBy:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/RefDTO'
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+    SaveOfficeMailRequest:
+      type: object
+      properties:
+        webmailUrl:
+          type: string
+          nullable: true

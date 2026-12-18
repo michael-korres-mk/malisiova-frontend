@@ -38,6 +38,24 @@ test('a teacher is offered only the areas the teacher holds a right for', { tag:
   await expect(menu.getByRole('group', { name: 'Γραφείο' })).toHaveCount(0)
 })
 
+test('a teacher who types the users address is refused, and keeps the menu', { tag: '@SEC-NAV-001' }, async ({ page }) => {
+  await page.goto('/users-list')
+  await expect(page.getByRole('heading', { name: 'Δεν επιτρέπεται η πρόσβαση' })).toBeVisible()
+  await expect(page).toHaveURL(/\/users-list$/)
+  await expect(page.locator('.desktopTable')).toHaveCount(0)
+  await expect(page.locator('.mv-sidebar').getByRole('link', { name: 'Χρήστες' })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Επιστροφή στην αρχική' }).click()
+  await expect(page).toHaveURL(/\/admin$/)
+})
+
+test('events have a menu entry for staff with the right', { tag: '@SEC-NAV-001' }, async ({ page }) => {
+  await page.goto('/admin')
+  const menu = page.locator('.mv-sidebar').getByRole('navigation', { name: 'Κύριο μενού' })
+  await menu.getByRole('link', { name: 'Εκδηλώσεις' }).click()
+  await expect(page).toHaveURL(/\/admin\/events-list/)
+  await expect(menu.getByRole('link', { name: 'Εκδηλώσεις' })).toHaveAttribute('aria-current', 'page')
+})
+
 test('the search box takes Ctrl K and says search is coming', { tag: '@SEC-NAV-001' }, async ({ page }) => {
   await page.goto('/admin')
   const search = page.getByRole('searchbox', { name: 'Αναζήτηση παντού' })

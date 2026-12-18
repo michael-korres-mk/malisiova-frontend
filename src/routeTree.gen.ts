@@ -47,6 +47,9 @@ import { Route as StaffAdminSchoolYearsListRouteImport } from './routes/_staff/a
 import { Route as StaffAdminStaffListRouteImport } from './routes/_staff/admin/staff-list'
 import { Route as StaffAdminStudentsListRouteImport } from './routes/_staff/admin/students-list'
 import { Route as StaffAdminTaughtMaterialsListRouteImport } from './routes/_staff/admin/taught-materials-list'
+import { Route as StaffOfficeCalendarRouteImport } from './routes/_staff/office/calendar'
+import { Route as StaffOfficeMailRouteImport } from './routes/_staff/office/mail'
+import { Route as StaffOfficeNotesRouteImport } from './routes/_staff/office/notes'
 import { Route as StaffStaffAttendanceRouteImport } from './routes/_staff/staff/attendance'
 import { Route as StaffStaffEvaluationsRouteImport } from './routes/_staff/staff/evaluations'
 import { Route as StaffStaffGradesRouteImport } from './routes/_staff/staff/grades'
@@ -267,6 +270,21 @@ const StaffAdminTaughtMaterialsListRoute =
     path: '/admin/taught-materials-list',
     getParentRoute: () => StaffRoute,
   } as any)
+const StaffOfficeCalendarRoute = StaffOfficeCalendarRouteImport.update({
+  id: '/office/calendar',
+  path: '/office/calendar',
+  getParentRoute: () => StaffRoute,
+} as any)
+const StaffOfficeMailRoute = StaffOfficeMailRouteImport.update({
+  id: '/office/mail',
+  path: '/office/mail',
+  getParentRoute: () => StaffRoute,
+} as any)
+const StaffOfficeNotesRoute = StaffOfficeNotesRouteImport.update({
+  id: '/office/notes',
+  path: '/office/notes',
+  getParentRoute: () => StaffRoute,
+} as any)
 const StaffStaffAttendanceRoute = StaffStaffAttendanceRouteImport.update({
   id: '/staff/attendance',
   path: '/staff/attendance',
@@ -422,6 +440,9 @@ export interface FileRoutesByFullPath {
   '/admin/staff-list': typeof StaffAdminStaffListRoute
   '/admin/students-list': typeof StaffAdminStudentsListRoute
   '/admin/taught-materials-list': typeof StaffAdminTaughtMaterialsListRoute
+  '/office/calendar': typeof StaffOfficeCalendarRoute
+  '/office/mail': typeof StaffOfficeMailRoute
+  '/office/notes': typeof StaffOfficeNotesRoute
   '/staff/attendance': typeof StaffStaffAttendanceRoute
   '/staff/evaluations': typeof StaffStaffEvaluationsRoute
   '/staff/grades': typeof StaffStaffGradesRoute
@@ -480,6 +501,9 @@ export interface FileRoutesByTo {
   '/admin/staff-list': typeof StaffAdminStaffListRoute
   '/admin/students-list': typeof StaffAdminStudentsListRoute
   '/admin/taught-materials-list': typeof StaffAdminTaughtMaterialsListRoute
+  '/office/calendar': typeof StaffOfficeCalendarRoute
+  '/office/mail': typeof StaffOfficeMailRoute
+  '/office/notes': typeof StaffOfficeNotesRoute
   '/staff/attendance': typeof StaffStaffAttendanceRoute
   '/staff/evaluations': typeof StaffStaffEvaluationsRoute
   '/staff/grades': typeof StaffStaffGradesRoute
@@ -541,6 +565,9 @@ export interface FileRoutesById {
   '/_staff/admin/staff-list': typeof StaffAdminStaffListRoute
   '/_staff/admin/students-list': typeof StaffAdminStudentsListRoute
   '/_staff/admin/taught-materials-list': typeof StaffAdminTaughtMaterialsListRoute
+  '/_staff/office/calendar': typeof StaffOfficeCalendarRoute
+  '/_staff/office/mail': typeof StaffOfficeMailRoute
+  '/_staff/office/notes': typeof StaffOfficeNotesRoute
   '/_staff/staff/attendance': typeof StaffStaffAttendanceRoute
   '/_staff/staff/evaluations': typeof StaffStaffEvaluationsRoute
   '/_staff/staff/grades': typeof StaffStaffGradesRoute
@@ -602,6 +629,9 @@ export interface FileRouteTypes {
     | '/admin/staff-list'
     | '/admin/students-list'
     | '/admin/taught-materials-list'
+    | '/office/calendar'
+    | '/office/mail'
+    | '/office/notes'
     | '/staff/attendance'
     | '/staff/evaluations'
     | '/staff/grades'
@@ -660,6 +690,9 @@ export interface FileRouteTypes {
     | '/admin/staff-list'
     | '/admin/students-list'
     | '/admin/taught-materials-list'
+    | '/office/calendar'
+    | '/office/mail'
+    | '/office/notes'
     | '/staff/attendance'
     | '/staff/evaluations'
     | '/staff/grades'
@@ -720,6 +753,9 @@ export interface FileRouteTypes {
     | '/_staff/admin/staff-list'
     | '/_staff/admin/students-list'
     | '/_staff/admin/taught-materials-list'
+    | '/_staff/office/calendar'
+    | '/_staff/office/mail'
+    | '/_staff/office/notes'
     | '/_staff/staff/attendance'
     | '/_staff/staff/evaluations'
     | '/_staff/staff/grades'
@@ -1018,6 +1054,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffAdminTaughtMaterialsListRouteImport
       parentRoute: typeof StaffRoute
     }
+    '/_staff/office/calendar': {
+      id: '/_staff/office/calendar'
+      path: '/office/calendar'
+      fullPath: '/office/calendar'
+      preLoaderRoute: typeof StaffOfficeCalendarRouteImport
+      parentRoute: typeof StaffRoute
+    }
+    '/_staff/office/mail': {
+      id: '/_staff/office/mail'
+      path: '/office/mail'
+      fullPath: '/office/mail'
+      preLoaderRoute: typeof StaffOfficeMailRouteImport
+      parentRoute: typeof StaffRoute
+    }
+    '/_staff/office/notes': {
+      id: '/_staff/office/notes'
+      path: '/office/notes'
+      fullPath: '/office/notes'
+      preLoaderRoute: typeof StaffOfficeNotesRouteImport
+      parentRoute: typeof StaffRoute
+    }
     '/_staff/staff/attendance': {
       id: '/_staff/staff/attendance'
       path: '/staff/attendance'
@@ -1225,6 +1282,9 @@ interface StaffRouteChildren {
   StaffAdminStaffListRoute: typeof StaffAdminStaffListRoute
   StaffAdminStudentsListRoute: typeof StaffAdminStudentsListRoute
   StaffAdminTaughtMaterialsListRoute: typeof StaffAdminTaughtMaterialsListRoute
+  StaffOfficeCalendarRoute: typeof StaffOfficeCalendarRoute
+  StaffOfficeMailRoute: typeof StaffOfficeMailRoute
+  StaffOfficeNotesRoute: typeof StaffOfficeNotesRoute
   StaffStaffAttendanceRoute: typeof StaffStaffAttendanceRoute
   StaffStaffEvaluationsRoute: typeof StaffStaffEvaluationsRoute
   StaffStaffGradesRoute: typeof StaffStaffGradesRoute
@@ -1268,6 +1328,9 @@ const StaffRouteChildren: StaffRouteChildren = {
   StaffAdminStaffListRoute: StaffAdminStaffListRoute,
   StaffAdminStudentsListRoute: StaffAdminStudentsListRoute,
   StaffAdminTaughtMaterialsListRoute: StaffAdminTaughtMaterialsListRoute,
+  StaffOfficeCalendarRoute: StaffOfficeCalendarRoute,
+  StaffOfficeMailRoute: StaffOfficeMailRoute,
+  StaffOfficeNotesRoute: StaffOfficeNotesRoute,
   StaffStaffAttendanceRoute: StaffStaffAttendanceRoute,
   StaffStaffEvaluationsRoute: StaffStaffEvaluationsRoute,
   StaffStaffGradesRoute: StaffStaffGradesRoute,

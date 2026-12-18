@@ -6,6 +6,7 @@ import logo from '@/assets/images/malisiova-logo.png' // white on transparent: d
 import { groupNav, isNavActive, type NavItem } from '@/lib/navigation'
 import { useSession } from '@/lib/session'
 import { useCurrentSchoolYear } from '@/features/organization/queries'
+import { useNoteCounts } from '@/features/office/notes'
 import { useNav } from './layout'
 
 /** The menu entries in their sections (School, Office); a section without entries is left out. */
@@ -33,6 +34,7 @@ export function NavList({ items, onNavigate }: { items: NavItem[], onNavigate?: 
                 >
                   <Icon fontSize="small" />
                   <span>{t(item.title)}</span>
+                  {item.counter === 'sos' && <SosCounter />}
                 </Link>
               )
             })}
@@ -41,6 +43,14 @@ export function NavList({ items, onNavigate }: { items: NavItem[], onNavigate?: 
       })}
     </nav>
   )
+}
+
+/** Open SOS notes beside the Notes entry (red); nothing while there are none. */
+function SosCounter() {
+  const { t } = useTranslation()
+  const { sos } = useNoteCounts()
+  if (!sos) return null
+  return <span className="mv-sidenav__count mv-sidenav__count--danger" aria-label={t('{count} open SOS notes', { count: sos })}>{sos}</span>
 }
 
 /**
