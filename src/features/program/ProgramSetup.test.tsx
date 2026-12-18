@@ -58,7 +58,7 @@ describe('program setup', () => {
       { slotId: 4, label: 'Μαθηματικά — Α1', when: 'κάθε Δευτέρα 16:05–16:50', offGrid: true, outsideDay: false },
     ] })
     const { user } = await renderPage(<ProgramSetup />, { path: '/admin/program-setup' })
-    const section = await screen.findByRole('region', { name: 'Ώρες' })
+    const section = await screen.findByRole('region', { name: 'Ελεύθερες ώρες' })
     const save = within(section).getByRole('button', { name: 'Αποθήκευση' })
     expect(save).toBeDisabled()
     const length = within(section).getByRole('spinbutton', { name: 'Διάρκεια μαθήματος (λεπτά)' })

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import api from '@/lib/api'
 import type { components } from '@/api/v1'
 import type { Option } from '@/components/records/types'
+import { hourTimes } from '@/features/program/hours'
 
 export type DayLesson = components['schemas']['DayLessonView']
 
@@ -16,11 +17,11 @@ export function useDayLessons(groupId: unknown, date: unknown) {
   })
 }
 
-/** "16:00–16:45 Μαθηματικά", marked when canceled or not held. */
+/** "16:00–16:45 Μαθηματικά" ("3η–4η (17:00–18:40) Μαθηματικά" on numbered hours), marked when canceled or not held. */
 export function dayLessonOptions(lessons: DayLesson[] | undefined, t: (key: string) => string): Option[] {
   return (lessons ?? []).map(lesson => ({
     id: lesson.sessionId,
-    title: `${lesson.startTime}–${lesson.endTime} ${lesson.lesson.title}`
+    title: `${hourTimes(lesson)} ${lesson.lesson.title}`
       + (lesson.status === 'CANCELED' ? ` (${t('canceled')})` : lesson.held === false ? ` (${t('not held')})` : ''),
   }))
 }

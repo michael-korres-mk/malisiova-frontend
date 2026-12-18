@@ -18,7 +18,10 @@ import type { components } from '@/api/v1'
 import { useGroups } from '@/features/organization/queries'
 import { groupOptions, lessonOptionsOf } from '@/features/organization/groupOptions'
 import { usePeopleOptions } from '@/features/organization/forms'
-import { PROGRAM_KEY, useRooms, type ViolationView } from './queries'
+import { PROGRAM_KEY, useHourSets, useRooms, type ViolationView } from './queries'
+import HourTimes from './HourTimes'
+import { choiceOfTime, choiceReady, hoursOf, onDay, initialChoice, timeFields, type TimeChoice } from './timeChoice'
+import { dayOfWeek } from './layout'
 import { idempotencyKey, previewChange, violationsOf, type ChangeOperation, type ChangePreview, clearingSteps, meetingsInWay, type MeetingInWay } from './changes'
 import FreeTimes from './FreeTimes'
 import Violations from './Violations'
@@ -56,8 +59,9 @@ export default function NewLessonDialog({ target, onClose }: { target: NewLesson
   const [teacherId, setTeacherId] = useState(text(makeup?.teacher.id ?? target.teacherId))
   const [roomId, setRoomId] = useState(text(makeup?.room?.id ?? target.roomId))
   const [date, setDate] = useState(target.date ?? '')
-  const [startTime, setStartTime] = useState(target.startTime ?? '')
-  const [endTime, setEndTime] = useState('')
+  /** Null until chosen by hand: it then follows the date and the group (SCH-TT-002; one-to-one: free time). */
+  const [chosen, setChosen] = useState<TimeChoice | null>(null)
+  const hourSets = useHourSets()
   const [note, setNote] = useState('')
   const [overrideReason, setOverrideReason] = useState('')
   const [notify, setNotify] = useState(true)
@@ -69,10 +73,16 @@ export default function NewLessonDialog({ target, onClose }: { target: NewLesson
   const [key] = useState(idempotencyKey)
   const [cleared, setCleared] = useState<MeetingInWay[]>([])
 
-  const operations = useMemo<ChangeOperation[]>(() => (groupId && lessonId && date && startTime ? [{
+  const day = date ? hoursOf(hourSets.data ?? [], dayOfWeek(date), date, chosen?.byHours ? chosen.hourSetId : null) : { hourSetId: null, hours: [] }
+  const oneToOne = (groups.data ?? []).find(group => String(group.id) === groupId)?.kind === 'ONE_TO_ONE'
+  // A makeup takes as many hours as the canceled lesson (else a double, Q9).
+  const count = makeup?.firstHour != null ? (makeup.lastHour ?? makeup.firstHour) - makeup.firstHour + 1 : 2
+  const time = onDay(chosen ?? initialChoice(day, oneToOne, target.startTime ?? '', '', count), day)
+
+  const operations = useMemo<ChangeOperation[]>(() => (groupId && lessonId && date && choiceReady(time) && hourSets.isFetched ? [{
     type: 'ADD_SESSION', groupId: Number(groupId), lessonId: Number(lessonId), teacherId: id(teacherId), roomId: id(roomId),
-    date, startTime, endTime: endTime || undefined, makeupForId: makeup?.id,
-  }, ...clearingSteps(cleared, note)] : []), [groupId, lessonId, teacherId, roomId, date, startTime, endTime, makeup, cleared, note])
+    date, ...timeFields(time), makeupForId: makeup?.id,
+  }, ...clearingSteps(cleared, note)] : []), [groupId, lessonId, teacherId, roomId, date, time, makeup, cleared, note, hourSets.isFetched])
 
   // The preview, a moment after the last edit.
   const previewKey = operations.length ? JSON.stringify(operations) : ''
@@ -138,14 +148,10 @@ export default function NewLessonDialog({ target, onClose }: { target: NewLesson
           {select(t('Teacher'), teacherId, setTeacherId, [{ id: '', title: t("The group's teacher for the lesson") }, ...teachers])}
           {select(t('Room'), roomId, setRoomId, [{ id: '', title: t('No room') }, ...(rooms.data ?? []).filter(room => room.enabled)])}
           <TextField type="date" label={t('Date')} required value={date} slotProps={{ inputLabel: { shrink: true } }} onChange={event => setDate(event.target.value)} />
-          <div className="mv-slot-form__pair">
-            <TextField type="time" label={t('Start')} required value={startTime} slotProps={{ inputLabel: { shrink: true } }} onChange={event => setStartTime(event.target.value)} />
-            <TextField type="time" label={t('End')} value={endTime} slotProps={{ inputLabel: { shrink: true } }}
-              helperText={t('Empty: the lesson length')} onChange={event => setEndTime(event.target.value)} />
-          </div>
+          <HourTimes choice={time} day={day} onChange={setChosen} endHelp={t('Empty: the lesson length')} required />
           {groupId && lessonId && (
             <FreeTimes lesson={{ groupId: Number(groupId), lessonId: Number(lessonId), teacherId: id(teacherId) }} near={date || makeup?.date || ''}
-              onPick={time => { setDate(time.date); setStartTime(time.startTime); setEndTime(time.endTime); if (time.room) setRoomId(String(time.room.id)) }} />
+              onPick={free => { setDate(free.date); setChosen(choiceOfTime(free)); if (free.room) setRoomId(String(free.room.id)) }} />
           )}
           {!operations.length ? null : refused ? <Alert severity="warning">{refused}</Alert> : !shown ? <p className="mv-body-s">{t('Checking…')}</p> : (
             <>

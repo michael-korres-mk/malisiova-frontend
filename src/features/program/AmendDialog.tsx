@@ -12,14 +12,16 @@ import TextField from '@mui/material/TextField'
 import api, { apiErrorMessage } from '@/lib/api'
 import { isoDate } from '@/lib/format'
 import { successToast } from '@/lib/toast'
-import { PROGRAM_KEY } from './queries'
+import { PROGRAM_KEY, useHourSets } from './queries'
+import HourTimes from './HourTimes'
+import { choiceOfTime, hoursOf, onDay, timeFields, type TimeChoice } from './timeChoice'
 import type { ChangeOperation, ChangeView } from './changes'
-import { toMinutes, toTime } from './layout'
+import { dayOfWeek, toMinutes } from './layout'
 import { DAY_NAMES, DAYS, OPERATION_NAMES } from './texts'
 
 /**
  * Amending an open proposal (SCH-RES-001): its reason, answer-by date and the steps' days, times and cancel reasons;
- * other parts of a step stay as proposed. Every answer is asked again (the next revision).
+ * other parts of a step stay as proposed. A step by numbered hours stays by hours unless switched (SCH-TT-002). Every answer is asked again (the next revision).
  */
 export default function AmendDialog({ change, onClose }: { change: ChangeView; onClose: () => void }) {
   const { t } = useTranslation()
@@ -33,12 +35,15 @@ export default function AmendDialog({ change, onClose }: { change: ChangeView; o
 
   const set = (index: number, changes: Partial<ChangeOperation>) =>
     setSteps(previous => previous.map((step, at) => (at === index ? { ...step, ...changes } : step)))
-  /** A new start keeps the step's length as proposed. */
-  const start = (index: number, value: string) => {
-    const asked = change.proposedSteps?.[index]
-    const span = asked?.startTime && asked.endTime ? toMinutes(asked.endTime) - toMinutes(asked.startTime) : 0
-    set(index, value && span > 0 ? { startTime: value, endTime: toTime(toMinutes(value) + span) } : { startTime: value })
-  }
+  const hourSets = useHourSets()
+  /** A step's hours or times as a choice; a new start keeps the step's length as proposed. */
+  const choiceOf = (step: ChangeOperation): TimeChoice => choiceOfTime({ ...step, startTime: step.startTime ?? '', endTime: step.endTime ?? '' })
+  const choose = (index: number, choice: TimeChoice) => setSteps(previous => previous.map((step, at) => {
+    if (at !== index) return step
+    // Only the fields of the chosen way: a step by hours carries no times, one at free times no hours.
+    const { startTime: _start, endTime: _end, hourSetId: _set, firstHour: _first, lastHour: _last, ...rest } = step
+    return { ...rest, ...timeFields(choice) }
+  }))
 
   const save = async () => {
     setBusy(true)
@@ -55,12 +60,14 @@ export default function AmendDialog({ change, onClose }: { change: ChangeView; o
     }
   }
 
-  const times = (index: number, step: ChangeOperation) => (
-    <div className="mv-slot-form__pair">
-      <TextField type="time" label={t('Start')} value={step.startTime ?? ''} slotProps={{ inputLabel: { shrink: true } }} onChange={event => start(index, event.target.value)} />
-      <TextField type="time" label={t('End')} value={step.endTime ?? ''} slotProps={{ inputLabel: { shrink: true } }} onChange={event => set(index, { endTime: event.target.value })} />
-    </div>
-  )
+  const times = (index: number, step: ChangeOperation) => {
+    const asked = change.proposedSteps?.[index]
+    const span = asked?.startTime && asked.endTime ? toMinutes(asked.endTime) - toMinutes(asked.startTime) : undefined
+    const date = step.date ?? step.fromDate ?? change.createdAt?.slice(0, 10) ?? ''
+    const weekday = step.dayOfWeek ?? (date ? dayOfWeek(date) : '')
+    const day = hoursOf(hourSets.data ?? [], weekday, date, step.hourSetId)
+    return <HourTimes choice={onDay(choiceOf(step), day)} day={day} keepLength={span} onChange={choice => choose(index, choice)} />
+  }
 
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="amend-dialog-title">

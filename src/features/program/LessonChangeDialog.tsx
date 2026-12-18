@@ -18,7 +18,10 @@ import { successToast } from '@/lib/toast'
 import { formatDate, isoDate } from '@/lib/format'
 import { useSession } from '@/lib/session'
 import { usePeopleOptions } from '@/features/organization/forms'
-import { PROGRAM_KEY, useRooms, type CalendarItem, type ViolationView } from './queries'
+import { PROGRAM_KEY, useHourSets, useRooms, type CalendarItem, type ViolationView } from './queries'
+import HourTimes from './HourTimes'
+import { choiceChanged, choiceOfTime, onDay, choiceReady, choiceTimes, hoursOf, initialChoice, timeFields, type TimeChoice } from './timeChoice'
+import { hourTimes } from './hours'
 import { idempotencyKey, lessonOf, previewChange, violationsOf, type ChangeOperation, type ChangePreview, type ChangeView, clearingSteps, meetingsInWay, type MeetingInWay } from './changes'
 import { dayOfWeek, toMinutes, toTime } from './layout'
 import Violations from './Violations'
@@ -56,11 +59,30 @@ export default function LessonChangeDialog({ item, drop, onClose }: { item: Cale
   const [how, setHow] = useState<How>(canApply ? 'apply' : 'ask')
   const [respondBy, setRespondBy] = useState('')
   const [action, setAction] = useState<Action>('change')
-  const [scope, setScope] = useState<Scope>('once')
   const [date, setDate] = useState(drop?.date ?? item.date)
   const [day, setDay] = useState<string>(dayOfWeek(drop?.date ?? item.date))
-  const [startTime, setStartTime] = useState(drop?.startTime ?? item.startTime)
-  const [endTime, setEndTime] = useState(drop ? toTime(toMinutes(drop.startTime) + length) : item.endTime)
+  const [scope, setScope] = useState<Scope>('once')
+  const onwards = scope === 'onwards' && weekly
+  const hourSets = useHourSets()
+  const sets = hourSets.data ?? []
+  const itemHours = item.firstHour == null ? 0 : (item.lastHour ?? item.firstHour) - item.firstHour + 1
+  /**
+   * When it takes place (SCH-TT-002): its own hours or times; dropped elsewhere, a lesson by hours keeps its number of
+   * hours from the hour the drop falls in (on a day with hours), else the drop's time and its own length.
+   */
+  const [chosen, setChosen] = useState<TimeChoice | null>(null)
+  const initial = (): TimeChoice => {
+    const own = choiceOfTime(item)
+    if (!drop) return own
+    const end = toTime(toMinutes(drop.startTime) + length)
+    if (item.firstHour == null) return { ...own, startTime: drop.startTime, endTime: end }
+    // On the day now asked (the date or weekday may change after the drop), in the lesson's own set, as the server reads it.
+    const dropped = initialChoice(hoursOf(sets, onwards ? day : dayOfWeek(date), onwards ? item.date : date, item.hourSetId),
+      false, drop.startTime, end, itemHours)
+    return dropped.byHours ? { ...dropped, hourSetId: item.hourSetId } : { ...own, byHours: false, startTime: drop.startTime, endTime: end }
+  }
+  const asked = chosen ?? initial()
+  const setTime = (next: TimeChoice) => setChosen(next)
   const [teacherId, setTeacherId] = useState(text(item.refs.teacherId))
   const [roomId, setRoomId] = useState(text(item.refs.roomId))
   const [reason, setReason] = useState('')
@@ -78,6 +100,12 @@ export default function LessonChangeDialog({ item, drop, onClose }: { item: Cale
   const [cleared, setCleared] = useState<MeetingInWay[]>([])
 
   const lesson = lessonOf(item)
+  const dayHours = onwards
+    ? hoursOf(sets, day, item.date, asked.byHours ? asked.hourSetId : null)
+    : hoursOf(sets, dayOfWeek(date), date, asked.byHours ? asked.hourSetId : null)
+  const time = onDay(asked, dayHours)
+  const shownTimes = choiceTimes(time, dayHours)
+  const minutes = shownTimes.startTime && shownTimes.endTime ? toMinutes(shownTimes.endTime) - toMinutes(shownTimes.startTime) : 0
   const lessonSteps = useMemo<ChangeOperation[]>(() => {
     if (action === 'cancel') {
       return scope === 'onwards' && weekly
@@ -87,28 +115,28 @@ export default function LessonChangeDialog({ item, drop, onClose }: { item: Cale
     if (scope === 'onwards' && weekly) {
       const step: ChangeOperation = { type: 'CHANGE_SLOT_FROM', slotId: item.refs.slotId!, fromDate: item.date }
       if (day !== dayOfWeek(item.date)) step.dayOfWeek = day as ChangeOperation['dayOfWeek']
-      if (startTime !== item.startTime) step.startTime = startTime
-      if (endTime !== item.endTime) step.endTime = endTime
+      if (choiceChanged(time, item)) Object.assign(step, timeFields(time))
       if (teacherId !== text(item.refs.teacherId)) step.teacherId = Number(teacherId)
       if (roomId && roomId !== text(item.refs.roomId)) step.roomId = Number(roomId)
       return Object.keys(step).length > 3 ? [step] : []
     }
     const steps: ChangeOperation[] = []
-    if (date !== item.date || startTime !== item.startTime || endTime !== item.endTime) {
-      steps.push({ type: 'MOVE_SESSION', ...lesson, date, startTime, endTime })
+    // A lesson by hours moved to another day with the same hours keeps them there (the server gives their times).
+    if (date !== item.date || choiceChanged(time, item)) {
+      steps.push({ type: 'MOVE_SESSION', ...lesson, date, ...(choiceChanged(time, item) || item.firstHour == null ? timeFields(time) : {}) })
     }
     if (teacherId !== text(item.refs.teacherId)) steps.push({ type: 'CHANGE_TEACHER', ...lesson, teacherId: Number(teacherId) })
     if (roomId !== text(item.refs.roomId)) steps.push({ type: 'CHANGE_ROOM', ...lesson, roomId: roomId ? Number(roomId) : undefined })
     return steps
     // `lesson` is derived from `item`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [action, scope, weekly, item, reason, date, day, startTime, endTime, teacherId, roomId])
+  }, [action, scope, weekly, item, reason, date, day, time, teacherId, roomId])
   /** Meetings cleared out of the way go with the lesson's own steps, and only while there are any. */
   const operations = useMemo<ChangeOperation[]>(() => (lessonSteps.length && action === 'change'
     ? [...lessonSteps, ...clearingSteps(cleared, note)] : lessonSteps), [lessonSteps, action, cleared, note])
 
   // The preview, a moment after the last edit.
-  const previewKey = canApply && operations.length && startTime && endTime ? JSON.stringify(operations) : ''
+  const previewKey = canApply && operations.length && choiceReady(time) && hourSets.isFetched ? JSON.stringify(operations) : ''
   useEffect(() => {
     if (!previewKey) return
     let current = true
@@ -161,7 +189,7 @@ export default function LessonChangeDialog({ item, drop, onClose }: { item: Cale
     <Dialog open onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="change-dialog-title">
       <DialogTitle id="change-dialog-title">{canApply ? t('Change lesson') : t('Propose a change')}: {item.title}</DialogTitle>
       <DialogContent>
-        <p className="mv-body-s">{t(DAY_NAMES[dayOfWeek(item.date)])} {formatDate(item.date)}, {item.startTime}–{item.endTime}</p>
+        <p className="mv-body-s">{t(DAY_NAMES[dayOfWeek(item.date)])} {formatDate(item.date)}, {hourTimes(item)}</p>
         <div className="mv-slot-form">
           {canApply && (
             <ToggleButtonGroup exclusive size="small" value={how} onChange={(_, value: How | null) => value && setHow(value)} aria-label={t('How')}>
@@ -190,20 +218,10 @@ export default function LessonChangeDialog({ item, drop, onClose }: { item: Cale
                   {DAYS.map(name => <MenuItem key={name} value={name}>{t(DAY_NAMES[name])}</MenuItem>)}
                 </TextField>
               )}
-              <div className="mv-slot-form__pair">
-                <TextField type="time" label={t('Start')} value={startTime} slotProps={{ inputLabel: { shrink: true } }}
-                  onChange={event => {
-                    const value = event.target.value
-                    setStartTime(value)
-                    // Keep the lesson's length; while the start was cleared, its length is the lesson's own.
-                    const span = startTime && endTime ? toMinutes(endTime) - toMinutes(startTime) : length
-                    if (value) setEndTime(toTime(toMinutes(value) + span))
-                  }} />
-                <TextField type="time" label={t('End')} value={endTime} slotProps={{ inputLabel: { shrink: true } }} onChange={event => setEndTime(event.target.value)} />
-              </div>
+              <HourTimes choice={time} day={dayHours} onChange={setTime} keepLength={length} />
               {canApply && scope === 'once' && (
-                <FreeTimes lesson={{ ...lesson, minutes: startTime && endTime ? toMinutes(endTime) - toMinutes(startTime) : length }} near={item.date}
-                  onPick={time => { setDate(time.date); setStartTime(time.startTime); setEndTime(time.endTime); setRoomId(time.room ? String(time.room.id) : '') }} />
+                <FreeTimes lesson={{ ...lesson, minutes: minutes || length }} near={item.date}
+                  onPick={free => { setDate(free.date); setChosen(choiceOfTime(free)); setRoomId(free.room ? String(free.room.id) : '') }} />
               )}
               {canApply && (
                 <TextField select label={t('Teacher')} value={teacherId} onChange={event => setTeacherId(event.target.value)}>

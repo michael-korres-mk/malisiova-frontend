@@ -678,7 +678,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Correct a version of a set's hour times. No lesson is placed by hours yet, so this moves nothing; changing the hours of lessons placed by hours comes later. Staff (program_edit) */
+        /** Correct a version of a set's hour times in place, only while no timetable line, lesson or open proposal step takes the set's hours (it then moves nothing); otherwise refused (HOUR_SET_IN_USE): hours in use change through a change of the hours (later slice). A set has one version for now. Staff (program_edit) */
         put: operations["updateHourTiming"];
         post?: never;
         delete?: never;
@@ -1673,7 +1673,7 @@ export interface components {
             justified: boolean;
             note?: string | null;
         };
-        /** @description One of a group's lessons on a day; recorded: students with attendance recorded; held null until confirmed */
+        /** @description One of a group's lessons on a day; recorded: students with attendance recorded; held null until confirmed; hourSetId, firstHour, lastHour: its numbered hours (SCH-TT-002), null at free times */
         DayLessonView: {
             /** Format: int64 */
             sessionId: number;
@@ -1690,6 +1690,12 @@ export interface components {
             held?: boolean | null;
             /** Format: int32 */
             recorded: number;
+            /** Format: int64 */
+            hourSetId?: number | null;
+            /** Format: int32 */
+            firstHour?: number | null;
+            /** Format: int32 */
+            lastHour?: number | null;
         };
         AttendanceMark: {
             /** Format: int64 */
@@ -1736,7 +1742,14 @@ export interface components {
             /** Format: date-time */
             confirmedAt?: string | null;
             entries: components["schemas"]["AttendanceEntryDTO"][];
+            /** Format: int64 */
+            hourSetId?: number | null;
+            /** Format: int32 */
+            firstHour?: number | null;
+            /** Format: int32 */
+            lastHour?: number | null;
         };
+        /** @description Attendance totals, counted per hour (owner, items 161-162): a lesson of numbered hours counts as many as it takes (3η–4η ώρα: 2), a free-time lesson counts 1, whatever its length (owner, 2026-12-18); one mark per lesson counts for all its hours */
         AttendanceTotalsDTO: {
             /** Format: int64 */
             present: number;
@@ -1749,6 +1762,7 @@ export interface components {
             /** Format: int64 */
             unjustifiedAbsences: number;
         };
+        /** @description One recorded attendance. hourCount: how many hours the mark counts in the totals (owner Q8/Q18): the lesson's numbered hours (hourSetId, firstHour, lastHour; null at free times), else 1 */
         AttendanceRecordDTO: {
             /** Format: int64 */
             id: number;
@@ -1763,6 +1777,14 @@ export interface components {
             status: components["schemas"]["AttendanceStatus"];
             justified: boolean;
             note?: string | null;
+            /** Format: int64 */
+            hourSetId?: number | null;
+            /** Format: int32 */
+            firstHour?: number | null;
+            /** Format: int32 */
+            lastHour?: number | null;
+            /** Format: int32 */
+            hourCount: number;
         };
         /** @description A student's attendance with totals; records only in a student's history */
         StudentAttendanceDTO: {
@@ -2236,7 +2258,7 @@ export interface components {
             /** Format: date */
             toDate: string;
         };
-        /** @description A timetable line. teacherId: one assigned to the lesson in the group (default: the only one). endTime: default one lesson length. validFrom/validTo: default the group's school year. The group of an existing line does not change. version: the version last read (a newer stored one is refused, 409). overrideReason: needed once the program is published, when there are hard conflicts (SCH-CHK-001) */
+        /** @description A timetable line. teacherId: one assigned to the lesson in the group (default: the only one). endTime: default one lesson length. validFrom/validTo: default the group's school year. The group of an existing line does not change. version: the version last read (a newer stored one is refused, 409). overrideReason: needed once the program is published, when there are hard conflicts (SCH-CHK-001). By numbered hours (SCH-TT-002): hourSetId, firstHour, lastHour instead of startTime/endTime (both refused, INVALID_REQUEST); hourSetId defaults to the weekday's set (else, on a line by hours, its own), lastHour to as many hours as the line had (one for a new line); the hours must exist from validFrom on (HOUR_TIMING_MISSING, HOUR_UNKNOWN, HOUR_ORDER). A line by hours updated with neither, or with the very times it has (today's or its first day's, as a client echoes them), keeps its hours; given other times, it becomes a free-time line. startTime is needed unless hours are given */
         SlotRequest: {
             /** Format: int64 */
             groupId: number;
@@ -2248,7 +2270,7 @@ export interface components {
             roomId?: number | null;
             dayOfWeek: components["schemas"]["DayOfWeek"];
             /** @example 17:00 */
-            startTime: string;
+            startTime?: string;
             /** @example 17:00 */
             endTime?: string | null;
             /** Format: date */
@@ -2258,8 +2280,14 @@ export interface components {
             /** Format: int64 */
             version?: number | null;
             overrideReason?: string | null;
+            /** Format: int64 */
+            hourSetId?: number | null;
+            /** Format: int32 */
+            firstHour?: number | null;
+            /** Format: int32 */
+            lastHour?: number | null;
         };
-        /** @description A line of the weekly timetable (SCH-TT-001). violations: what the checker found when it was saved (empty in lists) */
+        /** @description A line of the weekly timetable (SCH-TT-001). violations: what the checker found when it was saved (empty in lists). By numbered hours (SCH-TT-002): hourSetId, firstHour, lastHour (null at free times); startTime/endTime are its hours' times on today's date inside its period (or its nearest end), since they are worked out per date; periods: its times per period when its hour times change while it runs (empty otherwise) */
         SlotView: {
             /** Format: int64 */
             id: number;
@@ -2280,8 +2308,26 @@ export interface components {
             /** Format: int64 */
             version: number;
             violations: components["schemas"]["ViolationView"][];
+            /** Format: int64 */
+            hourSetId?: number | null;
+            /** Format: int32 */
+            firstHour?: number | null;
+            /** Format: int32 */
+            lastHour?: number | null;
+            periods: components["schemas"]["SlotPeriodView"][];
         };
-        /** @description A dated session (SCH-SES-001). slotId/originalDate: the line and day it comes from (null for EXTRA); detached: changed on its own. violations: found when saved (empty in lists). makeupForId: the canceled lesson it makes up for; held: null until confirmed when attendance is taken */
+        /** @description The times of a timetable line by numbered hours from one day to another, both included (SCH-TT-002) */
+        SlotPeriodView: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @example 17:05 */
+            startTime: string;
+            /** @example 18:45 */
+            endTime: string;
+        };
+        /** @description A dated session (SCH-SES-001). slotId/originalDate: the line and day it comes from (null for EXTRA); detached: changed on its own. violations: found when saved (empty in lists). makeupForId: the canceled lesson it makes up for; held: null until confirmed when attendance is taken. hourSetId, firstHour, lastHour: the numbered hours it takes (SCH-TT-002), null at free times */
         SessionView: {
             /** Format: int64 */
             id: number;
@@ -2313,6 +2359,12 @@ export interface components {
             /** Format: int64 */
             makeupForId?: number | null;
             held?: boolean | null;
+            /** Format: int64 */
+            hourSetId?: number | null;
+            /** Format: int32 */
+            firstHour?: number | null;
+            /** Format: int32 */
+            lastHour?: number | null;
         };
         /** @description A rule break (SCH-CHK-001), reported and never blocking in a draft (plan D7); once the program is published, saving with HARD ones needs an override reason (approval item 48). code is stable: TEACHER_CLASH, ROOM_CLASH, STUDENT_CLASH, ROOM_CAPACITY, CLOSED, PERSON_UNAVAILABLE, TEACHER_MEETING (a free meeting slot), TEACHER_MEETING_BOOKED (a booked meeting; plan D11), OTHER_COMMITMENT (the teacher or a student has a lesson at another center then, no details; only when sharing between centers is on) (hard), OUTSIDE_DAY_HOURS, PERSON_PREFERS_NOT (soft); more may be added; message is its text in the request language; the ids name the other slots, sessions, students and meetings involved */
         ViolationView: {
@@ -2443,7 +2495,7 @@ export interface components {
             title: string;
             colorKey: string;
         };
-        /** @description A session (type SESSION, id session:812, state SCHEDULED or CANCELED) or, while the program is a draft, a timetable line on one of its days (type SLOT_OCCURRENCE, id slot:12:2027-01-12, state DRAFT, action edit changes the line); badges (conflicts, staff only), availableActions (open, move, resize, cancel), version to send back with a change, published */
+        /** @description A session (type SESSION, id session:812, state SCHEDULED or CANCELED) or, while the program is a draft, a timetable line on one of its days (type SLOT_OCCURRENCE, id slot:12:2027-01-12, state DRAFT, action edit changes the line); badges (conflicts, staff only), availableActions (open, move, resize, cancel), version to send back with a change, published; hourSetId, firstHour, lastHour: the numbered hours the lesson or line takes when it takes hours (SCH-TT-002), else those its times match (a label only) */
         CalendarItem: {
             /** @example session:812 */
             id: string;
@@ -2701,11 +2753,11 @@ export interface components {
             pending: number;
         };
         /**
-         * @description A step of a change. REMOVE_MEETING_SLOT and CANCEL_MEETING clear a teacher's meeting out of a lesson's way (SCH-MTG-001, plan D11). RESTORE_SESSION, REMOVE_SESSION, RESTORE_SLOT_END, REMOVE_SLOT, RESTORE_MEETING_SLOT and RESTORE_MEETING are written only by undo
+         * @description A step of a change. REMOVE_MEETING_SLOT and CANCEL_MEETING clear a teacher's meeting out of a lesson's way (SCH-MTG-001, plan D11). SET_SLOT_HOURS gives a free-time line the numbered hours its times already are (SCH-TT-002). RESTORE_SESSION, REMOVE_SESSION, RESTORE_SLOT_END, REMOVE_SLOT, RESTORE_MEETING_SLOT, RESTORE_MEETING and CLEAR_SLOT_HOURS are written only by undo
          * @enum {string}
          */
-        ChangeOperationType: "MOVE_SESSION" | "CHANGE_ROOM" | "CHANGE_TEACHER" | "CANCEL_SESSION" | "ADD_SESSION" | "CHANGE_PARTICIPANTS" | "CHANGE_SLOT_FROM" | "END_SLOT_FROM" | "ADD_SLOT" | "REMOVE_MEETING_SLOT" | "CANCEL_MEETING" | "RESTORE_SESSION" | "REMOVE_SESSION" | "RESTORE_SLOT_END" | "REMOVE_SLOT" | "RESTORE_MEETING_SLOT" | "RESTORE_MEETING";
-        /** @description One step, with the fields its type uses. MOVE_SESSION: sessionId, date, startTime, endTime (default same length). CHANGE_ROOM: sessionId, roomId (none: no room). CHANGE_TEACHER: sessionId, teacherId. CANCEL_SESSION: sessionId, reason. ADD_SESSION: groupId, lessonId, teacherId, roomId, date, startTime, endTime; with makeupForId, a makeup for that canceled lesson of the same group and lesson (groupId and lessonId default to its own). CHANGE_SLOT_FROM: slotId, fromDate and any of dayOfWeek, startTime, endTime, teacherId, roomId (the line ends the day before, a new one starts). END_SLOT_FROM: slotId, fromDate. CHANGE_PARTICIPANTS: sessionId, addStudentIds (from other groups of the center), removeStudentIds (of the group), for that lesson only. ADD_SLOT: groupId, lessonId, teacherId, roomId, dayOfWeek, startTime, endTime, fromDate (a new line from that day to the end of the year). REMOVE_MEETING_SLOT: meetingId (a teacher's free meeting slot). CANCEL_MEETING: meetingId, reason (default the change's note): a booked meeting, its guardian told at once. A lesson beyond the window of stored sessions has no sessionId yet: name it by slotId and occurrenceDate (its day in the timetable) instead */
+        ChangeOperationType: "MOVE_SESSION" | "CHANGE_ROOM" | "CHANGE_TEACHER" | "CANCEL_SESSION" | "ADD_SESSION" | "CHANGE_PARTICIPANTS" | "CHANGE_SLOT_FROM" | "END_SLOT_FROM" | "ADD_SLOT" | "REMOVE_MEETING_SLOT" | "CANCEL_MEETING" | "SET_SLOT_HOURS" | "RESTORE_SESSION" | "REMOVE_SESSION" | "RESTORE_SLOT_END" | "REMOVE_SLOT" | "RESTORE_MEETING_SLOT" | "RESTORE_MEETING" | "CLEAR_SLOT_HOURS";
+        /** @description One step, with the fields its type uses. MOVE_SESSION: sessionId, date, startTime, endTime (default same length). CHANGE_ROOM: sessionId, roomId (none: no room). CHANGE_TEACHER: sessionId, teacherId. CANCEL_SESSION: sessionId, reason. ADD_SESSION: groupId, lessonId, teacherId, roomId, date, startTime, endTime; with makeupForId, a makeup for that canceled lesson of the same group and lesson (groupId and lessonId default to its own). CHANGE_SLOT_FROM: slotId, fromDate and any of dayOfWeek, startTime, endTime, teacherId, roomId (the line ends the day before, a new one starts). END_SLOT_FROM: slotId, fromDate. CHANGE_PARTICIPANTS: sessionId, addStudentIds (from other groups of the center), removeStudentIds (of the group), for that lesson only. ADD_SLOT: groupId, lessonId, teacherId, roomId, dayOfWeek, startTime, endTime, fromDate (a new line from that day to the end of the year). REMOVE_MEETING_SLOT: meetingId (a teacher's free meeting slot). CANCEL_MEETING: meetingId, reason (default the change's note): a booked meeting, its guardian told at once. SET_SLOT_HOURS: slotId, hourSetId (default the weekday's set), firstHour, lastHour (default as many hours as the line's length): a free-time line follows numbered hours from now on, refused unless they give its own times on every day it has left (HOURS_DIFFER_FROM_TIMES); nothing moves, nobody is told. Numbered hours (SCH-TT-002): MOVE_SESSION, ADD_SESSION, CHANGE_SLOT_FROM and ADD_SLOT take hourSetId, firstHour, lastHour instead of times (both refused, INVALID_REQUEST), resolved for the date; hourSetId defaults to the target's own set, else the weekday's; lastHour to as many hours as the target had (the same length; a makeup: the canceled lesson's; a new lesson or line: one hour). A lesson or line by hours given neither keeps its hours (on another day, their times there); given times, it leaves the hours (CHANGE_SLOT_FROM then says so). A lesson beyond the window of stored sessions has no sessionId yet: name it by slotId and occurrenceDate (its day in the timetable) instead */
         ChangeOperation: {
             type: components["schemas"]["ChangeOperationType"];
             /** Format: int64 */
@@ -2738,6 +2790,12 @@ export interface components {
             /** Format: int64 */
             makeupForId?: number | null;
             reason?: string | null;
+            /** Format: int64 */
+            hourSetId?: number | null;
+            /** Format: int32 */
+            firstHour?: number | null;
+            /** Format: int32 */
+            lastHour?: number | null;
         };
         /** @description A change to a published program: up to 50 steps, a note, an override reason for hard conflicts, whether to notify people (notifyPeople, default true), people unticked from the notice, and sendNow to send the notices without the wait */
         ChangeRequest: {

@@ -103,3 +103,18 @@ export function hoursOn(sets: HourSetLike[], date: string): NumberedHour[] {
 /** Minutes between an hour and the one before it (none for the first). */
 export const breakBefore = (hours: NumberedHour[], index: number) =>
   index > 0 ? toMinutes(hours[index].startTime) - toMinutes(hours[index - 1].endTime) : null
+
+/** The start of the hour a time falls in, else (in a break, before or after the hours) of the nearest hour (SCH-TT-002). */
+export function hourStartAt(hours: NumberedHour[], minutes: number): string | undefined {
+  const holding = hours.find(hour => minutes >= toMinutes(hour.startTime) && minutes < toMinutes(hour.endTime))
+  return holding?.startTime ?? nearestHourStart(hours, minutes)
+}
+
+/** The hour start nearest to a time: where a lesson dragged on a day with hours lands (SCH-TT-002). */
+export function nearestHourStart(hours: NumberedHour[], minutes: number): string | undefined {
+  let best: NumberedHour | undefined
+  for (const hour of hours) {
+    if (!best || Math.abs(toMinutes(hour.startTime) - minutes) < Math.abs(toMinutes(best.startTime) - minutes)) best = hour
+  }
+  return best?.startTime
+}

@@ -133,4 +133,42 @@ describe('program calendar', () => {
     expect(within(days[0]).getByTitle('1η ώρα 15:15–16:00')).toHaveTextContent('1η 15:15–16:00')
     expect(within(days[3]).getByTitle('1η ώρα 14:00–14:45')).toHaveTextContent('1η 14:00–14:45')
   })
+
+  it('adds a weekly lesson on numbered hours: a click falls on an hour, a double by default, free time one click away', async () => {
+    const hours = [{ number: 1, startTime: '15:15', endTime: '16:00' }, { number: 2, startTime: '16:05', endTime: '16:50' },
+      { number: 3, startTime: '17:00', endTime: '17:45' }]
+    const afternoon = { id: 2, name: 'Απογευματινό', defaultDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'], sortOrder: 0,
+      enabled: true, version: 0, timings: [{ id: 5, validFrom: '2026-10-05', validTo: null, note: null, hours }] }
+    const answers: Record<string, unknown> = {
+      'v1/program/calendar': { ...calendar, grid: { ...calendar.grid, hourSets: [afternoon] }, items: [], background: [] },
+      'v1/program/publication': publication, 'v1/program/rooms': [], 'v1/program/hour-sets': [afternoon],
+      'v1/groups': [group(5, 'Α1', [[3, 'Μαθηματικά']])], 'v1/teachers': [],
+    }
+    vi.mocked(api.get).mockImplementation(path => Promise.resolve({ data: answers[path] ?? [] }))
+    vi.mocked(api.post).mockResolvedValue({ data: [] })
+    const { user, container } = await renderPage(<ProgramCalendar />, { path: '/admin/program?week=2026-12-17' })
+    await screen.findAllByTitle('1η ώρα 15:15–16:00')
+    await user.click(container.querySelector('.mv-calendar__day') as HTMLElement)
+    const dialog = await screen.findByRole('dialog', { name: 'Νέο μάθημα' })
+    await user.click(within(dialog).getByRole('combobox', { name: /Τμήμα/ }))
+    await user.click(screen.getByRole('option', { name: 'Α1' }))
+    await user.click(within(dialog).getByRole('combobox', { name: /Μάθημα/ }))
+    await user.click(screen.getByRole('option', { name: 'Μαθηματικά' }))
+    expect(within(dialog).getByRole('button', { name: 'Με ώρες' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(dialog).getByRole('combobox', { name: /Από ώρα/ })).toHaveTextContent('1η (15:15–16:00)')
+    expect(within(dialog).getByRole('combobox', { name: /Έως ώρα/ })).toHaveTextContent('2η (16:05–16:50)')
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('v1/program/slots/check',
+      expect.objectContaining({ groupId: 5, lessonId: 3, dayOfWeek: 'MONDAY', firstHour: 1, lastHour: 2 }), { params: {} }))
+
+    // Free time keeps the hours' times; back on hours, the times pick their hours again.
+    await user.click(within(dialog).getByRole('button', { name: 'Ελεύθερη ώρα' }))
+    expect(within(dialog).getByLabelText(/Έναρξη/)).toHaveValue('15:15')
+    expect(within(dialog).getByLabelText(/Λήξη/)).toHaveValue('16:50')
+    await user.click(within(dialog).getByRole('button', { name: 'Με ώρες' }))
+    expect(within(dialog).getByRole('combobox', { name: /Έως ώρα/ })).toHaveTextContent('2η (16:05–16:50)')
+
+    await user.click(within(dialog).getByRole('button', { name: 'Αποθήκευση' }))
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('v1/program/slots', expect.objectContaining({ firstHour: 1, lastHour: 2 })))
+    expect(vi.mocked(api.post).mock.calls.find(([path]) => path === 'v1/program/slots')?.[1]).not.toHaveProperty('startTime')
+  })
 })

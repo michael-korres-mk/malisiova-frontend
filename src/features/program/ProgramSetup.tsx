@@ -116,6 +116,9 @@ const requestOf = ({ lessonMinutes, breakMinutes, dayStart, dayEnd, gridMinutes 
 function Settings({ canEdit }: { canEdit: boolean }) {
   const { t } = useTranslation()
   const save = useSave()
+  // With numbered hours the breaks follow from them (item 159): the break setting is shown, not changed.
+  const hourSets = useHourSets()
+  const byHours = (hourSets.data ?? []).some(set => set.enabled)
   const settings = useQuery({
     queryKey: [PROGRAM_KEY, 'settings'],
     queryFn: async () => (await api.get<SettingsView>(SETTINGS)).data,
@@ -140,20 +143,21 @@ function Settings({ canEdit }: { canEdit: boolean }) {
   }, [checkKey])
   const affected = checkKey && impact?.key === checkKey ? impact.lessons : []
   if (!form) return <p className="mv-body-s">{t('Loading…')}</p>
-  const number = (key: 'lessonMinutes' | 'breakMinutes', label: string) => (
-    <TextField type="number" label={label} value={form[key]} disabled={!canEdit}
+  const number = (key: 'lessonMinutes' | 'breakMinutes', label: string, extra: object = {}) => (
+    <TextField type="number" label={label} value={form[key]} disabled={!canEdit} {...extra}
       onChange={event => setForm({ ...form, [key]: Number(event.target.value) })} slotProps={{ htmlInput: { min: 0, step: 5 } }} />
   )
   const submit = async () => {
     if (await save.run(() => api.put(SETTINGS, requestOf(form)), t('The settings were saved'))) setForm(null)
   }
   return (
-    <section aria-label={t('Time settings')}>
-      <h2 className="mv-heading-s">{t('Time settings')}</h2>
+    <section aria-label={t('Free-time settings')}>
+      <h2 className="mv-heading-s">{t('Free-time settings')}</h2>
       <p className="mv-body-s">{t('Time settings help')}</p>
       <div className="mv-setup__settings">
         {number('lessonMinutes', t('Lesson length (minutes)'))}
-        {number('breakMinutes', t('Break between lessons (minutes)'))}
+        {number('breakMinutes', t('Break between lessons (minutes)'), byHours
+          ? { disabled: true, helperText: t('The breaks follow from the lesson hours') } : {})}
         <TextField type="time" label={t('Day starts')} value={form.dayStart} disabled={!canEdit}
           onChange={event => setForm({ ...form, dayStart: event.target.value })} />
         <TextField type="time" label={t('Day ends')} value={form.dayEnd} disabled={!canEdit}

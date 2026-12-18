@@ -14,7 +14,9 @@ import { successToast } from '@/lib/toast'
 import { useGroups } from '@/features/organization/queries'
 import { groupOptions, lessonOptionsOf } from '@/features/organization/groupOptions'
 import { usePeopleOptions } from '@/features/organization/forms'
-import { checkSlot, PROGRAM_KEY, useRooms, type SlotRequest, type SlotView, type ViolationView } from './queries'
+import { checkSlot, PROGRAM_KEY, useHourSets, useRooms, type SlotRequest, type SlotView, type ViolationView } from './queries'
+import HourTimes from './HourTimes'
+import { choiceReady, hoursOf, onDay, initialChoice, timeFields, type TimeChoice } from './timeChoice'
 import Violations from './Violations'
 import { DAY_NAMES, DAYS } from './texts'
 
@@ -27,8 +29,12 @@ interface Draft {
   teacherId: string
   roomId: string
   dayOfWeek: SlotRequest['dayOfWeek']
-  startTime: string
-  endTime: string
+  /** By numbered hours or at free times (SCH-TT-002); null on a new line until chosen by hand: it then follows the day and the group (one-to-one: free time). */
+  time: TimeChoice | null
+  /** The time clicked in the calendar, for the first choice. */
+  clicked: string
+  /** The line was by hours when opened: free times equal to its own leave it on them (the server reads an echo). */
+  byHours?: boolean
   validFrom: string
   validTo: string
   version?: number
@@ -39,17 +45,22 @@ const id = (value: string) => (value ? Number(value) : null)
 
 const fromSlot = (slot: SlotView): Draft => ({
   groupId: text(slot.group.id), lessonId: text(slot.lesson.id), teacherId: text(slot.teacher?.id), roomId: text(slot.room?.id),
-  dayOfWeek: slot.dayOfWeek, startTime: slot.startTime, endTime: slot.endTime ?? '', validFrom: slot.validFrom ?? '',
-  validTo: slot.validTo ?? '', version: slot.version ?? undefined,
+  dayOfWeek: slot.dayOfWeek, clicked: slot.startTime, byHours: slot.firstHour != null,
+  time: slot.firstHour != null
+    ? { byHours: true, hourSetId: slot.hourSetId, firstHour: String(slot.firstHour), lastHour: String(slot.lastHour ?? slot.firstHour), startTime: slot.startTime, endTime: slot.endTime ?? '' }
+    : { byHours: false, firstHour: '', lastHour: '', startTime: slot.startTime, endTime: slot.endTime ?? '' },
+  validFrom: slot.validFrom ?? '', validTo: slot.validTo ?? '', version: slot.version ?? undefined,
 })
 
-const toRequest = (draft: Draft): SlotRequest => ({
+const toRequest = (draft: Draft, time: TimeChoice): SlotRequest => ({
   groupId: Number(draft.groupId), lessonId: Number(draft.lessonId), teacherId: id(draft.teacherId), roomId: id(draft.roomId),
-  dayOfWeek: draft.dayOfWeek, startTime: draft.startTime, endTime: draft.endTime || null,
+  dayOfWeek: draft.dayOfWeek, ...timeFields(time), ...(time.byHours ? {} : { endTime: time.endTime || null }),
   validFrom: draft.validFrom || null, validTo: draft.validTo || null, version: draft.version ?? null,
 })
 
-const ready = (draft: Draft) => !!(draft.groupId && draft.lessonId && draft.dayOfWeek && draft.startTime)
+const ready = (draft: Draft, time: TimeChoice) => !!(draft.groupId && draft.lessonId && draft.dayOfWeek && choiceReady(time))
+
+const today = () => new Date().toISOString().slice(0, 10)
 
 /**
  * A line of the draft timetable (SCH-TT-001): group, lesson, teacher, room, day and time. The checker runs as it is
@@ -61,7 +72,7 @@ export default function SlotDialog({ target, onClose }: { target: SlotTarget; on
   const slotId = 'slotId' in target ? target.slotId : undefined
   const [draft, setDraft] = useState<Draft | null>('slotId' in target ? null : {
     groupId: text(target.groupId), lessonId: '', teacherId: text(target.teacherId), roomId: text(target.roomId),
-    dayOfWeek: target.dayOfWeek, startTime: target.startTime, endTime: '', validFrom: '', validTo: '',
+    dayOfWeek: target.dayOfWeek, clicked: target.startTime, time: null, validFrom: '', validTo: '',
   })
   const [violations, setViolations] = useState<ViolationView[] | null>(null)
   /** Why the checker refused the line (e.g. a teacher not assigned to the lesson): saving would be refused too. */
@@ -72,6 +83,14 @@ export default function SlotDialog({ target, onClose }: { target: SlotTarget; on
   const groups = useGroups()
   const teachers = usePeopleOptions('v1/teachers')
   const rooms = useRooms(true)
+  const hourSets = useHourSets()
+
+  // The hours of the line's weekday as of its first day (SCH-TT-002); a new line starts on them unless one-to-one.
+  const day = draft ? hoursOf(hourSets.data ?? [], draft.dayOfWeek, draft.validFrom || today(), draft.time?.byHours ? draft.time.hourSetId : null) : null
+  const oneToOne = (groups.data ?? []).find(group => String(group.id) === draft?.groupId)?.kind === 'ONE_TO_ONE'
+  const asked = draft?.time ?? (day ? initialChoice(day, oneToOne, draft?.clicked) : null)
+  const time = asked && day ? onDay(asked, day) : asked
+  const setTime = (next: TimeChoice) => setDraft(previous => (previous ? { ...previous, time: next } : previous))
 
   useEffect(() => {
     if (!slotId) return
@@ -83,7 +102,7 @@ export default function SlotDialog({ target, onClose }: { target: SlotTarget; on
   }, [slotId, t])
 
   // The checker, a moment after the last change.
-  const checkKey = draft && ready(draft) ? JSON.stringify(toRequest(draft)) : ''
+  const checkKey = draft && time && hourSets.isFetched && ready(draft, time) ? JSON.stringify(toRequest(draft, time)) : ''
   useEffect(() => {
     if (!checkKey) return
     let current = true
@@ -99,7 +118,7 @@ export default function SlotDialog({ target, onClose }: { target: SlotTarget; on
     return () => { current = false; clearTimeout(timer) }
   }, [checkKey, slotId, t])
 
-  const set = (field: keyof Draft, value: string) => setDraft(previous => {
+  const set = (field: Exclude<keyof Draft, 'time'>, value: string) => setDraft(previous => {
     if (!previous) return previous
     const next = { ...previous, [field]: value }
     if (field === 'groupId') next.lessonId = ''
@@ -123,13 +142,13 @@ export default function SlotDialog({ target, onClose }: { target: SlotTarget; on
       setBusy(false)
     }
   }
-  const save = () => draft && run(
-    () => (slotId ? api.put(`v1/program/slots/${slotId}`, toRequest(draft)) : api.post('v1/program/slots', toRequest(draft))),
+  const save = () => draft && time && run(
+    () => (slotId ? api.put(`v1/program/slots/${slotId}`, toRequest(draft, time)) : api.post('v1/program/slots', toRequest(draft, time))),
     t('Lesson saved'))
   const remove = () => slotId && run(() => api.delete(`v1/program/slots/${slotId}`), t('Lesson removed'))
 
   const lessons = lessonOptionsOf(groups.data ?? [], draft?.groupId)
-  const select = (field: keyof Draft, label: string, options: { id: unknown; title: string }[], extra: object = {}) => (
+  const select = (field: Exclude<keyof Draft, 'time'>, label: string, options: { id: unknown; title: string }[], extra: object = {}) => (
     <TextField select fullWidth label={label} value={draft?.[field] ?? ''} onChange={event => set(field, event.target.value)}
       slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }} {...extra}>
       {options.map(option => <MenuItem key={String(option.id)} value={String(option.id)}>{option.title}</MenuItem>)}
@@ -147,19 +166,14 @@ export default function SlotDialog({ target, onClose }: { target: SlotTarget; on
             {select('teacherId', t('Teacher'), [{ id: '', title: t("The group's teacher for the lesson") }, ...teachers])}
             {select('roomId', t('Room'), [{ id: '', title: t('No room') }, ...(rooms.data ?? []).filter(room => room.enabled)])}
             {select('dayOfWeek', t('Day'), DAYS.map(day => ({ id: day, title: t(DAY_NAMES[day]) })), { required: true })}
-            <div className="mv-slot-form__pair">
-              <TextField type="time" label={t('Start')} required value={draft.startTime} slotProps={{ inputLabel: { shrink: true } }}
-                onChange={event => set('startTime', event.target.value)} />
-              <TextField type="time" label={t('End')} value={draft.endTime} slotProps={{ inputLabel: { shrink: true } }}
-                helperText={t('Empty: the lesson length')} onChange={event => set('endTime', event.target.value)} />
-            </div>
+            {time && day && <HourTimes choice={time} day={day} onChange={setTime} endHelp={draft?.byHours && !time.byHours ? t('Other times than its hours make it a free-time line; the same times keep its hours') : t('Empty: the lesson length')} required />}
             <div className="mv-slot-form__pair">
               <TextField type="date" label={t('From')} value={draft.validFrom} slotProps={{ inputLabel: { shrink: true } }}
                 helperText={t('Empty: the whole school year')} onChange={event => set('validFrom', event.target.value)} />
               <TextField type="date" label={t('Until')} value={draft.validTo} slotProps={{ inputLabel: { shrink: true } }}
                 onChange={event => set('validTo', event.target.value)} />
             </div>
-            {ready(draft) && (refused ? <Alert severity="warning">{refused}</Alert> : <Violations violations={violations} />)}
+            {time && ready(draft, time) && (refused ? <Alert severity="warning">{refused}</Alert> : <Violations violations={violations} />)}
             {error && <Alert severity="error">{error}</Alert>}
           </div>
         )}
@@ -174,7 +188,7 @@ export default function SlotDialog({ target, onClose }: { target: SlotTarget; on
           </Button>
         )}
         <Button onClick={onClose}>{t('Cancel')}</Button>
-        <Button variant="contained" onClick={() => void save()} disabled={busy || !draft || !ready(draft)}>{t('Save')}</Button>
+        <Button variant="contained" onClick={() => void save()} disabled={busy || !draft || !time || !ready(draft, time)}>{t('Save')}</Button>
       </DialogActions>
     </Dialog>
   )

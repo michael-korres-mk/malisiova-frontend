@@ -20,7 +20,7 @@ import { useGroups } from '@/features/organization/queries'
 import { groupOptions } from '@/features/organization/groupOptions'
 import { usePeopleOptions } from '@/features/organization/forms'
 import { programSearchSchema } from './search'
-import { dayOfWeek, gridHours, hoursOn, mondayOf, placeDay, toMinutes, toTime, weekDays, type NumberedHour } from './layout'
+import { dayOfWeek, gridHours, hourStartAt, hoursOn, mondayOf, nearestHourStart, placeDay, toMinutes, toTime, weekDays, type NumberedHour } from './layout'
 import { hourLabel, ordinal } from './hours'
 import { useCalendar, usePublication, useRooms, type CalendarItem, type Perspective } from './queries'
 import SlotDialog, { type SlotTarget } from './SlotDialog'
@@ -111,7 +111,9 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
     const offset = event.nativeEvent.offsetY / SCALE
     const minutes = Math.min(hours.to - SNAP, hours.from + Math.floor(offset / SNAP) * SNAP)
     const of = (wanted: Perspective) => (perspective === wanted ? search.id : undefined)
-    const at = { startTime: toTime(minutes), groupId: of('GROUP'), teacherId: of('TEACHER'), roomId: of('ROOM') }
+    // On a day with numbered hours a click falls on the hour it is in (SCH-TT-002); free-time days snap to a quarter.
+    const startTime = hourStartAt(dayHours.get(date) ?? [], hours.from + offset) ?? toTime(minutes)
+    const at = { startTime, groupId: of('GROUP'), teacherId: of('TEACHER'), roomId: of('ROOM') }
     if (editable) setSlot({ dayOfWeek: dayOfWeek(date) as never, ...at })
     else setAdding({ date, ...at })
   }
@@ -129,7 +131,8 @@ export default function ProgramCalendar({ area = 'admin' }: { area?: 'admin' | '
     const length = toMinutes(moving.item.endTime) - toMinutes(moving.item.startTime)
     const minutes = Math.max(hours.from, Math.min(hours.to - length, hours.from + Math.round(offset / SNAP) * SNAP))
     if (Number.isNaN(minutes)) return
-    const startTime = toTime(minutes)
+    // On a day with numbered hours a lesson lands on the nearest hour start; its dialog keeps its number of hours.
+    const startTime = nearestHourStart(dayHours.get(date) ?? [], hours.from + offset) ?? toTime(minutes)
     if (date === moving.item.date && startTime === moving.item.startTime) return
     setChanging({ item: moving.item, drop: { date, startTime } })
   }
